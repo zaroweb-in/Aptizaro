@@ -28,7 +28,7 @@ These are catalogue entries only; playable game engines are future work.
 
 ## Requirements
 
-- Node.js `22.12+` (or `24+`) and npm (app build/dev also runs on `20.19+`; Vitest 5 requires `22.12+`)
+- Node.js `22.12+` (`.nvmrc` pins `22.23.5`) and npm
 
 ## Getting started
 
