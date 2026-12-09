@@ -1,0 +1,145 @@
+export type DifficultyLevel = 'foundational' | 'intermediate' | 'advanced'
+
+export type SkillGroup = 'reasoning' | 'quantitative' | 'verbal' | 'memory-strategy'
+
+export type GameSlug =
+  | 'motion-challenge'
+  | 'geo-sudoku'
+  | 'inductive-challenge'
+  | 'grid-challenge'
+  | 'switch-challenge'
+  | 'tab-based-di'
+  | 'tab-based-rc'
+  | 'queens-challenge'
+
+export interface GameDefinition {
+  number: string
+  slug: GameSlug
+  name: string
+  area: string
+  skillGroup: SkillGroup
+  difficulty: DifficultyLevel
+  description: string
+  overview: string
+  focusSkills: readonly string[]
+  sessionFormat: string
+}
+
+export const GAMES_CATALOGUE: readonly GameDefinition[] = [
+  {
+    number: '01',
+    slug: 'motion-challenge',
+    name: 'Motion Challenge',
+    area: 'Logical reasoning',
+    skillGroup: 'reasoning',
+    difficulty: 'intermediate',
+    description: 'Think ahead, plan moves, and find the shortest path.',
+    overview:
+      'Navigate a target block across a constrained board by sliding obstacles out of the way in as few moves as possible.',
+    focusSkills: ['Spatial planning', 'Look-ahead logic', 'Step minimization'],
+    sessionFormat: 'Sequential pathfinding puzzles with move-count awareness',
+  },
+  {
+    number: '02',
+    slug: 'geo-sudoku',
+    name: 'Geo Sudoku',
+    area: 'Quantitative aptitude',
+    skillGroup: 'quantitative',
+    difficulty: 'intermediate',
+    description: 'Build pattern recognition through number placement.',
+    overview:
+      'Complete Latin-square grids using deductive elimination across rows, columns, and geometric sub-regions.',
+    focusSkills: ['Deductive elimination', 'Constraint checking', 'Pattern speed'],
+    sessionFormat: 'Timed grid completion across progressive board sizes',
+  },
+  {
+    number: '03',
+    slug: 'inductive-challenge',
+    name: 'Inductive Challenge',
+    area: 'Abstract reasoning',
+    skillGroup: 'reasoning',
+    difficulty: 'advanced',
+    description: 'Discover the rule behind visual patterns.',
+    overview:
+      'Compare symbol grids and sequences to infer the underlying transformation rule and select the matching continuation.',
+    focusSkills: ['Rule induction', 'Visual transformation', 'Hypothesis testing'],
+    sessionFormat: 'Multi-pattern visual comparison rounds',
+  },
+  {
+    number: '04',
+    slug: 'grid-challenge',
+    name: 'Grid Challenge',
+    area: 'Memory & focus',
+    skillGroup: 'memory-strategy',
+    difficulty: 'foundational',
+    description: 'Train your working memory with grid-based tasks.',
+    overview:
+      'Recall highlighted cell positions and spatial sequences accurately after brief visual exposure and distraction prompts.',
+    focusSkills: ['Working memory', 'Sustained attention', 'Spatial recall'],
+    sessionFormat: 'Short recall rounds with dual-task focus checks',
+  },
+  {
+    number: '05',
+    slug: 'switch-challenge',
+    name: 'Switch Challenge',
+    area: 'Problem solving',
+    skillGroup: 'reasoning',
+    difficulty: 'intermediate',
+    description: 'Use sequence and state changes to reach a goal.',
+    overview:
+      'Trace how layered permutation operators reorder an input sequence of symbols to produce the target output order.',
+    focusSkills: ['Symbolic mapping', 'Sequential decoding', 'Mental simulation'],
+    sessionFormat: 'Layered operator decoding rounds',
+  },
+  {
+    number: '06',
+    slug: 'tab-based-di',
+    name: 'Tab Based DI',
+    area: 'Data interpretation',
+    skillGroup: 'quantitative',
+    difficulty: 'advanced',
+    description: 'Read tables and turn data into decisions.',
+    overview:
+      'Switch between structured tables, charts, and notes to synthesize ratios, percentages, and trends accurately.',
+    focusSkills: ['Numerical synthesis', 'Cross-tab comparison', 'Decision accuracy'],
+    sessionFormat: 'Multi-tab case sets with analytical questions',
+  },
+  {
+    number: '07',
+    slug: 'tab-based-rc',
+    name: 'Tab Based RC',
+    area: 'Verbal ability',
+    skillGroup: 'verbal',
+    difficulty: 'foundational',
+    description: 'Read carefully and answer from the evidence.',
+    overview:
+      'Evaluate multi-source passages and reference tabs to distinguish supported inferences from unsupported claims.',
+    focusSkills: ['Evidence evaluation', 'Critical reading', 'Inference clarity'],
+    sessionFormat: 'Passage-and-exhibit comprehension sets',
+  },
+  {
+    number: '08',
+    slug: 'queens-challenge',
+    name: 'Queens Challenge',
+    area: 'Strategic reasoning',
+    skillGroup: 'memory-strategy',
+    difficulty: 'advanced',
+    description: 'Apply constraints to solve the queens puzzle.',
+    overview:
+      'Place one queen per row, column, and colored region while preventing any two queens from touching diagonally or orthogonally.',
+    focusSkills: ['Constraint satisfaction', 'Backtracking strategy', 'Logical pruning'],
+    sessionFormat: 'Region-constrained placement puzzles',
+  },
+] as const
+
+export const SKILL_GROUP_LABELS: Record<SkillGroup, string> = {
+  reasoning: 'Reasoning & Logic',
+  quantitative: 'Quantitative & DI',
+  verbal: 'Verbal Ability',
+  'memory-strategy': 'Memory & Strategy',
+}
+
+export function getGameBySlug(slug: string | undefined): GameDefinition | undefined {
+  if (!slug) return undefined
+  return GAMES_CATALOGUE.find((game) => game.slug === slug)
+}
