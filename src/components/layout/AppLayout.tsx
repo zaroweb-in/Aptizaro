@@ -2,12 +2,36 @@ import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { Footer } from '@/components/layout/Footer'
 import { Navbar } from '@/components/layout/Navbar'
+import { getGameBySlug } from '@/features/games/registry'
+
+const ROUTE_TITLES: Record<string, string> = {
+  '/': 'AptiZaro — Practice. Progress. Get Placed.',
+  '/games': 'Games Catalogue — AptiZaro',
+  '/companies': 'Company Prep — AptiZaro',
+  '/daily': 'Daily Challenge — AptiZaro',
+  '/leaderboard': 'Leaderboard — AptiZaro',
+  '/about': 'About — AptiZaro',
+}
+
+function getDocumentTitle(pathname: string): string {
+  const staticTitle = ROUTE_TITLES[pathname]
+  if (staticTitle) return staticTitle
+
+  if (pathname.startsWith('/games/')) {
+    const slug = pathname.slice('/games/'.length)
+    const game = getGameBySlug(slug)
+    return game ? `${game.name} — AptiZaro` : 'Challenge Not Found — AptiZaro'
+  }
+
+  return 'Page Not Found — AptiZaro'
+}
 
 export function AppLayout() {
   const { pathname } = useLocation()
 
   useEffect(() => {
     window.scrollTo(0, 0)
+    document.title = getDocumentTitle(pathname)
   }, [pathname])
 
   return (

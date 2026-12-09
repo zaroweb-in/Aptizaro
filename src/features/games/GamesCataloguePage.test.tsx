@@ -28,4 +28,12 @@ describe('GamesCataloguePage', () => {
     await user.click(screen.getByRole('button', { name: /reset filters/i }))
     expect(screen.getAllByRole('link', { name: /practice now/i })).toHaveLength(8)
   })
+
+  it('respects the initial group query parameter from hero deep links', () => {
+    renderCatalogue('/games?group=quantitative')
+
+    expect(screen.getAllByRole('link', { name: /practice now/i })).toHaveLength(2)
+    expect(screen.getByRole('heading', { name: 'Geo Sudoku' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Tab Based DI' })).toBeInTheDocument()
+  })
 })
