@@ -8,6 +8,7 @@ import { Container } from '@/components/ui/Container'
 import { DifficultyIndicator } from '@/features/games/components/DifficultyIndicator'
 import { GamePreview } from '@/features/games/components/GamePreview'
 import { GeoSudokuGame } from '@/features/games/engines/geo-sudoku/GeoSudokuGame'
+import { MotionChallengeGame } from '@/features/games/engines/motion-challenge/MotionChallengeGame'
 import { SwitchChallengeGame } from '@/features/games/engines/switch-challenge/SwitchChallengeGame'
 import { getGameBySlug } from '@/features/games/registry'
 
@@ -33,15 +34,25 @@ export function GameDetailPage() {
     )
   }
 
-  if (game.slug === 'geo-sudoku' || game.slug === 'switch-challenge') {
+  if (
+    game.slug === 'geo-sudoku' ||
+    game.slug === 'switch-challenge' ||
+    game.slug === 'motion-challenge'
+  ) {
     return (
-      <section className="py-3 sm:py-5">
+      <section className="py-2 sm:py-3">
         <Container className="max-w-5xl">
-          <ButtonLink to="/games" variant="ghost" size="sm" className="-ml-3 mb-2.5">
+          <ButtonLink to="/games" variant="ghost" size="sm" className="-ml-3 mb-1.5">
             <ArrowLeft className="size-4" aria-hidden="true" />
             <span>Back to Games Catalogue</span>
           </ButtonLink>
-          {game.slug === 'geo-sudoku' ? <GeoSudokuGame /> : <SwitchChallengeGame />}
+          {game.slug === 'geo-sudoku' ? (
+            <GeoSudokuGame />
+          ) : game.slug === 'switch-challenge' ? (
+            <SwitchChallengeGame />
+          ) : (
+            <MotionChallengeGame />
+          )}
         </Container>
       </section>
     )

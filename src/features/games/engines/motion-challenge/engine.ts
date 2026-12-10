@@ -33,7 +33,9 @@ export function isBoardSolved(board: MotionBoardState): boolean {
   return board.ball.row === board.target.row && board.ball.col === board.target.col
 }
 
-export function getBlockCells(block: Pick<MotionBlock, 'row' | 'col' | 'length' | 'orientation'>): MotionCoordinate[] {
+export function getBlockCells(
+  block: Pick<MotionBlock, 'row' | 'col' | 'length' | 'orientation'>,
+): MotionCoordinate[] {
   const cells: MotionCoordinate[] = []
   for (let offset = 0; offset < block.length; offset += 1) {
     cells.push({
@@ -328,4 +330,15 @@ export function encodeMotionState(board: MotionBoardState): string {
 
 export function boardsEqual(a: MotionBoardState, b: MotionBoardState): boolean {
   return encodeMotionState(a) === encodeMotionState(b)
+}
+
+export function calculateMotionScore(
+  movesUsed: number,
+  optimalMoves: number,
+  autoSolved: boolean,
+): number {
+  if (autoSolved) return 0
+  if (movesUsed <= optimalMoves) return 15
+  if (movesUsed <= optimalMoves + 3) return 12
+  return Math.max(4, 10 - Math.floor((movesUsed - optimalMoves - 3) / 2))
 }

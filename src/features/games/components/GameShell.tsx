@@ -23,6 +23,7 @@ export interface GameShellProps {
   canUseHint: boolean
   isSessionComplete: boolean
   difficultyBands?: readonly EndlessDifficultyBand[]
+  hideFooterControls?: boolean
   canUndo?: boolean
   canSolve?: boolean
   isSolving?: boolean
@@ -56,6 +57,7 @@ export function GameShell({
   canUseHint,
   isSessionComplete,
   difficultyBands,
+  hideFooterControls = false,
   canUndo,
   canSolve,
   isSolving,
@@ -91,7 +93,7 @@ export function GameShell({
         <span className="animate-particle-float motion-reduce:animate-none absolute bottom-[14%] right-[24%] size-2 rounded-full bg-indigo-300/35 [animation-delay:2.2s]" />
       </div>
 
-      <div className="relative space-y-3 sm:space-y-3.5">
+      <div className="relative space-y-2.5">
         <GameHeader
           title={title}
           category={category}
@@ -110,28 +112,33 @@ export function GameShell({
 
         <div>{children}</div>
 
-        <GameControls
-          lifecycle={lifecycle}
-          canUseHint={canUseHint}
-          canUndo={canUndo}
-          canSolve={canSolve}
-          isSolving={isSolving}
-          onStart={onStart}
-          onHint={onHint}
-          onUndo={onUndo}
-          onResetBoard={onResetBoard}
-          onSolve={onSolve}
-          onSkip={onSkip}
-          onAbandon={onAbandon}
-          onRestart={onRestart}
-        />
+        {!hideFooterControls && (
+          <>
+            <GameControls
+              lifecycle={lifecycle}
+              canUseHint={canUseHint}
+              canUndo={canUndo}
+              canSolve={canSolve}
+              isSolving={isSolving}
+              onStart={onStart}
+              onHint={onHint}
+              onUndo={onUndo}
+              onResetBoard={onResetBoard}
+              onSolve={onSolve}
+              onSkip={onSkip}
+              onAbandon={onAbandon}
+              onRestart={onRestart}
+            />
 
-        <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
-          <Info className="size-3 shrink-0 text-indigo-300/80" aria-hidden="true" />
-          <span>
-            Automatic endless progression: every solved level generates a fresh validated puzzle.
-          </span>
-        </p>
+            <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
+              <Info className="size-3 shrink-0 text-indigo-300/80" aria-hidden="true" />
+              <span>
+                Automatic endless progression: every solved level generates a fresh validated
+                puzzle.
+              </span>
+            </p>
+          </>
+        )}
       </div>
 
       <GameInstructions

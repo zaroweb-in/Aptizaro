@@ -1,5 +1,7 @@
 import {
+  applyMotionMove,
   getBlockCells,
+  isBoardSolved,
   isInBounds,
   validateMotionBoard,
 } from '@/features/games/engines/motion-challenge/engine'
@@ -86,7 +88,10 @@ function rotate90CW(board: MotionBoardState): MotionBoardState {
   }
 }
 
-export function applyBoardSymmetry(board: MotionBoardState, symmetryIndex: number): MotionBoardState {
+export function applyBoardSymmetry(
+  board: MotionBoardState,
+  symmetryIndex: number,
+): MotionBoardState {
   let result = board
   const rotations = symmetryIndex % 4
   for (let i = 0; i < rotations; i += 1) {
@@ -122,12 +127,23 @@ export function validateMotionChallengePuzzle(
   }
 
   if (puzzle.optimalMoves < 1 || puzzle.solutionPath.length !== puzzle.optimalMoves) {
-    return { valid: false, reason: 'Motion puzzle must have a valid non-zero optimal solution path.' }
+    return {
+      valid: false,
+      reason: 'Motion puzzle must have a valid non-zero optimal solution path.',
+    }
   }
 
-  const solved = solveMotionBoard(puzzle.initialBoard, { maxVisitedStates: 25_000 })
-  if (!solved.solvable) {
-    return { valid: false, reason: `Board failed solver verification: ${solved.reason}.` }
+  let replayBoard = puzzle.initialBoard
+  for (const step of puzzle.solutionPath) {
+    const applied = applyMotionMove(replayBoard, step)
+    if (!applied.moved) {
+      return { valid: false, reason: 'Solution path contains an invalid or blocked move.' }
+    }
+    replayBoard = applied.board
+  }
+
+  if (!isBoardSolved(replayBoard)) {
+    return { valid: false, reason: 'Solution path does not reach the target hole.' }
   }
 
   return { valid: true }
@@ -137,18 +153,40 @@ const CURATED_BASE_BOARDS: readonly {
   minTierMoves: number
   board: MotionBoardState
 }[] = [
-  // Multi-step 4-move interlock (Easy / Very Easy)
+  // Multi-step 4-move interlock (Very Easy / Easy)
   {
     minTierMoves: 3,
     board: {
       ball: { row: 2, col: 0 },
       target: { row: 2, col: 5 },
-      walls: [{ row: 0, col: 3 }],
+      walls: [
+        { row: 0, col: 3 },
+        { row: 5, col: 0 },
+      ],
       blocks: [
         { id: 'b1', row: 1, col: 2, length: 2, orientation: 'vertical', color: 'cyan' },
         { id: 'b2', row: 3, col: 1, length: 3, orientation: 'horizontal', color: 'amber' },
         { id: 'b3', row: 1, col: 4, length: 3, orientation: 'vertical', color: 'violet' },
         { id: 'b4', row: 4, col: 3, length: 2, orientation: 'horizontal', color: 'emerald' },
+      ],
+    },
+  },
+  // Boxed entrance 4-move gate (Very Easy / Easy)
+  {
+    minTierMoves: 3,
+    board: {
+      ball: { row: 2, col: 0 },
+      target: { row: 2, col: 5 },
+      walls: [
+        { row: 1, col: 0 },
+        { row: 3, col: 0 },
+        { row: 0, col: 3 },
+      ],
+      blocks: [
+        { id: 'b1', row: 1, col: 2, length: 2, orientation: 'vertical', color: 'cyan' },
+        { id: 'b2', row: 0, col: 4, length: 3, orientation: 'vertical', color: 'violet' },
+        { id: 'b3', row: 3, col: 3, length: 2, orientation: 'horizontal', color: 'amber' },
+        { id: 'b4', row: 4, col: 1, length: 2, orientation: 'horizontal', color: 'emerald' },
       ],
     },
   },
@@ -161,6 +199,8 @@ const CURATED_BASE_BOARDS: readonly {
       walls: [
         { row: 1, col: 3 },
         { row: 4, col: 2 },
+        { row: 5, col: 0 },
+        { row: 0, col: 5 },
       ],
       blocks: [
         { id: 'b1', row: 0, col: 2, length: 2, orientation: 'vertical', color: 'cyan' },
@@ -172,9 +212,29 @@ const CURATED_BASE_BOARDS: readonly {
       ],
     },
   },
+  // Coupled 6-move switchback (Medium / Hard)
+  {
+    minTierMoves: 5,
+    board: {
+      ball: { row: 0, col: 1 },
+      target: { row: 5, col: 4 },
+      walls: [
+        { row: 1, col: 4 },
+        { row: 4, col: 1 },
+        { row: 2, col: 0 },
+      ],
+      blocks: [
+        { id: 'b1', row: 0, col: 2, length: 2, orientation: 'vertical', color: 'cyan' },
+        { id: 'b2', row: 2, col: 1, length: 3, orientation: 'horizontal', color: 'amber' },
+        { id: 'b3', row: 1, col: 5, length: 2, orientation: 'vertical', color: 'violet' },
+        { id: 'b4', row: 3, col: 2, length: 2, orientation: 'vertical', color: 'emerald' },
+        { id: 'b5', row: 4, col: 3, length: 2, orientation: 'horizontal', color: 'blue' },
+      ],
+    },
+  },
   // High-dependency multi-stage labyrinth (Hard / Very Hard / Expert)
   {
-    minTierMoves: 7,
+    minTierMoves: 6,
     board: {
       ball: { row: 0, col: 0 },
       target: { row: 5, col: 5 },
@@ -182,6 +242,7 @@ const CURATED_BASE_BOARDS: readonly {
         { row: 0, col: 3 },
         { row: 3, col: 1 },
         { row: 3, col: 4 },
+        { row: 5, col: 2 },
       ],
       blocks: [
         { id: 'b1', row: 1, col: 0, length: 2, orientation: 'horizontal', color: 'cyan' },
@@ -245,8 +306,10 @@ function tryPlaceRandomizedBoard(
     blockGuard += 1
     const orientation: MotionBlockOrientation = rng() < 0.5 ? 'horizontal' : 'vertical'
     const length: 2 | 3 = rng() < scaling.lengthThreeProbability ? 3 : 2
-    const maxStartRow = orientation === 'vertical' ? MOTION_GRID_SIZE - length : MOTION_GRID_SIZE - 1
-    const maxStartCol = orientation === 'horizontal' ? MOTION_GRID_SIZE - length : MOTION_GRID_SIZE - 1
+    const maxStartRow =
+      orientation === 'vertical' ? MOTION_GRID_SIZE - length : MOTION_GRID_SIZE - 1
+    const maxStartCol =
+      orientation === 'horizontal' ? MOTION_GRID_SIZE - length : MOTION_GRID_SIZE - 1
 
     const row = Math.floor(rng() * (maxStartRow + 1))
     const col = Math.floor(rng() * (maxStartCol + 1))
@@ -261,7 +324,9 @@ function tryPlaceRandomizedBoard(
     }
 
     const cells = getBlockCells(candidate)
-    if (cells.some((cell) => !isInBounds(cell.row, cell.col) || occupied.has(key(cell.row, cell.col)))) {
+    if (
+      cells.some((cell) => !isInBounds(cell.row, cell.col) || occupied.has(key(cell.row, cell.col)))
+    ) {
       continue
     }
 
@@ -288,47 +353,72 @@ export function generateMotionChallengeCandidate(
 ): MotionChallengePuzzle {
   const rng = createSeededRng(seed)
 
-  // First try dynamic randomized constructive boards verified strictly by BFS solver
-  for (let attempt = 0; attempt < 36; attempt += 1) {
-    const candidate = tryPlaceRandomizedBoard(rng, scaling)
-    if (!candidate) continue
+  // Try quick randomized constructive boards only on early low-move tiers
+  if (scaling.minOptimalMoves <= 4) {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const candidate = tryPlaceRandomizedBoard(rng, scaling)
+      if (!candidate) continue
 
-    const solved = solveMotionBoard(candidate, { maxVisitedStates: 8_000 })
-    if (!solved.solvable) continue
+      const solved = solveMotionBoard(candidate, { maxVisitedStates: 600 })
+      if (!solved.solvable) continue
 
-    if (
-      solved.optimalMoves >= scaling.minOptimalMoves &&
-      solved.optimalMoves <= scaling.maxOptimalMoves
-    ) {
-      const basePuzzle: MotionChallengePuzzle = {
-        puzzleId,
-        fingerprint: '',
-        levelNumber: scaling.levelNumber,
-        initialBoard: candidate,
-        optimalMoves: solved.optimalMoves,
-        solutionPath: solved.steps,
-        solutionStates: solved.states,
-        explanation: `Optimal path clears blocking bars in ${solved.optimalMoves} ${solved.optimalMoves === 1 ? 'move' : 'moves'} to reach the target hole.`,
-      }
-      return {
-        ...basePuzzle,
-        fingerprint: getMotionChallengeFingerprint(basePuzzle),
+      if (
+        solved.optimalMoves >= scaling.minOptimalMoves &&
+        solved.optimalMoves <= scaling.maxOptimalMoves
+      ) {
+        const basePuzzle: MotionChallengePuzzle = {
+          puzzleId,
+          fingerprint: '',
+          levelNumber: scaling.levelNumber,
+          initialBoard: candidate,
+          optimalMoves: solved.optimalMoves,
+          solutionPath: solved.steps,
+          solutionStates: solved.states,
+          explanation: `Optimal path clears blocking bars in ${solved.optimalMoves} ${solved.optimalMoves === 1 ? 'move' : 'moves'} to reach the target hole.`,
+        }
+        return {
+          ...basePuzzle,
+          fingerprint: getMotionChallengeFingerprint(basePuzzle),
+        }
       }
     }
   }
 
-  // Fallback: symmetry-transformed verified template matched to target complexity
-  const matchingTemplates = shuffleWithRng(
-    CURATED_BASE_BOARDS.filter((entry) => entry.minTierMoves <= scaling.minOptimalMoves + 1),
+  // Next use symmetry-transformed & extra-obstacle-varied interlocked templates (fast, diverse, guaranteed solvable)
+  const tierMatched = shuffleWithRng(
+    CURATED_BASE_BOARDS.filter(
+      (entry) => entry.minTierMoves >= Math.min(5, Math.max(3, scaling.minOptimalMoves - 2)),
+    ),
     rng,
   )
-  const orderedTemplates =
-    matchingTemplates.length > 0 ? matchingTemplates : [...CURATED_BASE_BOARDS]
+  const orderedTemplates = tierMatched.length > 0 ? tierMatched : [...CURATED_BASE_BOARDS]
 
   for (const template of orderedTemplates) {
     const symOffset = Math.floor(rng() * 8)
     const transformed = applyBoardSymmetry(template.board, symOffset)
-    const solved = solveMotionBoard(transformed, { maxVisitedStates: 15_000 })
+
+    const extraCandidate = tryPlaceExtraObstacle(transformed, rng)
+    if (extraCandidate) {
+      const checkExtra = solveMotionBoard(extraCandidate, { maxVisitedStates: 2_500 })
+      if (checkExtra.solvable && checkExtra.optimalMoves >= scaling.minOptimalMoves) {
+        const basePuzzle: MotionChallengePuzzle = {
+          puzzleId,
+          fingerprint: '',
+          levelNumber: scaling.levelNumber,
+          initialBoard: extraCandidate,
+          optimalMoves: checkExtra.optimalMoves,
+          solutionPath: checkExtra.steps,
+          solutionStates: checkExtra.states,
+          explanation: `Optimal path clears blocking bars in ${checkExtra.optimalMoves} ${checkExtra.optimalMoves === 1 ? 'move' : 'moves'} to reach the target hole.`,
+        }
+        return {
+          ...basePuzzle,
+          fingerprint: getMotionChallengeFingerprint(basePuzzle),
+        }
+      }
+    }
+
+    const solved = solveMotionBoard(transformed, { maxVisitedStates: 3_500 })
     if (solved.solvable) {
       const basePuzzle: MotionChallengePuzzle = {
         puzzleId,
@@ -348,4 +438,34 @@ export function generateMotionChallengeCandidate(
   }
 
   throw new Error('Failed to generate valid Motion Challenge board.')
+}
+
+function tryPlaceExtraObstacle(
+  board: MotionBoardState,
+  rng: () => number,
+): MotionBoardState | null {
+  const occupied = new Set<string>([
+    `${board.ball.row},${board.ball.col}`,
+    `${board.target.row},${board.target.col}`,
+    ...board.walls.map((w) => `${w.row},${w.col}`),
+  ])
+  for (const block of board.blocks) {
+    for (const cell of getBlockCells(block)) {
+      occupied.add(`${cell.row},${cell.col}`)
+    }
+  }
+
+  for (let tries = 0; tries < 10; tries += 1) {
+    const row = Math.floor(rng() * MOTION_GRID_SIZE)
+    const col = Math.floor(rng() * MOTION_GRID_SIZE)
+    if (occupied.has(`${row},${col}`)) continue
+    const adjBall = Math.abs(row - board.ball.row) + Math.abs(col - board.ball.col) <= 1
+    const adjTarget = Math.abs(row - board.target.row) + Math.abs(col - board.target.col) <= 1
+    if (adjBall || adjTarget) continue
+    return {
+      ...board,
+      walls: [...board.walls, { row, col }],
+    }
+  }
+  return null
 }

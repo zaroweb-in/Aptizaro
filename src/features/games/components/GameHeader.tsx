@@ -46,8 +46,8 @@ export function GameHeader({
     lifecycle === 'ACTIVE' || lifecycle === 'SUBMITTED' || lifecycle === 'SCORED'
 
   return (
-    <div className="space-y-2.5 border-b border-white/10 pb-3">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+    <div className="space-y-2 border-b border-white/10 pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <h1 className="mr-1 text-xl font-black tracking-tight text-white sm:text-2xl">

@@ -38,7 +38,8 @@ export const GAMES_CATALOGUE: readonly GameDefinition[] = [
     overview:
       'Navigate a target block across a constrained board by sliding obstacles out of the way in as few moves as possible.',
     focusSkills: ['Spatial planning', 'Look-ahead logic', 'Step minimization'],
-    sessionFormat: 'Sequential pathfinding puzzles with move-count awareness',
+    sessionFormat: '6-minute endless progression across 6×6 sliding-block puzzles',
+    playable: true,
   },
   {
     number: '02',
