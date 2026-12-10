@@ -41,7 +41,13 @@ export function GameCard({ game, className }: GameCardProps) {
           <span>Practice Now</span>
           <ArrowUpRight className="size-3.5" aria-hidden="true" />
         </Link>
-        <span className="text-[11px] font-medium text-slate-500">Overview</span>
+        {game.playable ? (
+          <Badge variant="brand" size="sm">
+            Playable
+          </Badge>
+        ) : (
+          <span className="text-[11px] font-medium text-slate-500">Overview</span>
+        )}
       </div>
     </Card>
   )

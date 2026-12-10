@@ -1,0 +1,99 @@
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useGameSession } from '@/features/games/hooks/useGameSession'
+import { AUTO_ADVANCE_DELAY_MS, STANDARD_RUN_DURATION_SECONDS } from '@/features/games/types'
+
+describe('useGameSession endless automatic progression & lifecycle', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('transitions READY -> ACTIVE -> SUBMITTED -> SCORED, advances automatically on correct answers, and guards double submits', () => {
+    vi.useFakeTimers()
+    const onAdvanceLevel = vi.fn()
+    const onRunFinished = vi.fn()
+
+    const { result } = renderHook(() =>
+      useGameSession({
+        runDurationSeconds: STANDARD_RUN_DURATION_SECONDS,
+        onAdvanceLevel,
+        onRunFinished,
+      }),
+    )
+
+    expect(result.current.runDurationSeconds).toBe(STANDARD_RUN_DURATION_SECONDS)
+    expect(result.current.lifecycle).toBe('READY')
+    expect(result.current.currentLevelNumber).toBe(1)
+
+    act(() => {
+      result.current.startRun()
+    })
+    expect(result.current.lifecycle).toBe('ACTIVE')
+
+    // Explicit SUBMITTED -> SCORED transition
+    act(() => {
+      result.current.submitAnswer('p-1', 'circle', 'correct', 5, {
+        autoScore: false,
+        autoAdvance: false,
+      })
+    })
+    expect(result.current.lifecycle).toBe('SUBMITTED')
+
+    // Duplicate submission must be blocked
+    act(() => {
+      const duplicate = result.current.submitAnswer('p-1', 'triangle', 'incorrect', 6)
+      expect(duplicate).toBeNull()
+    })
+    expect(result.current.metrics.totalScore).toBe(0)
+
+    act(() => {
+      result.current.finalizeSubmittedScore(result.current.pendingSubmission!, true)
+    })
+    expect(result.current.lifecycle).toBe('SCORED')
+    expect(result.current.metrics.totalScore).toBe(10)
+    expect(result.current.metrics.levelsCompleted).toBe(1)
+    expect(result.current.highestLevelReached).toBe(2)
+
+    // Auto-advance advances to Level 2 after 700ms
+    act(() => {
+      vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
+    })
+    expect(result.current.currentLevelNumber).toBe(2)
+    expect(result.current.lifecycle).toBe('ACTIVE')
+    expect(onAdvanceLevel).toHaveBeenCalledWith(2, 'correct')
+
+    // Incorrect answer awards 0 pts and keeps levelNumber at 2 with a fresh puzzle callback
+    act(() => {
+      result.current.markHintUsed()
+    })
+    act(() => {
+      result.current.submitAnswer('p-2', 'square', 'incorrect', 14)
+    })
+    expect(result.current.metrics.totalScore).toBe(10)
+    expect(result.current.metrics.rankedEligible).toBe(false)
+
+    act(() => {
+      vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
+    })
+    expect(result.current.currentLevelNumber).toBe(2)
+    expect(onAdvanceLevel).toHaveBeenCalledWith(2, 'incorrect')
+
+    // Expiring run stops session and reports metrics
+    act(() => {
+      result.current.expireRun(STANDARD_RUN_DURATION_SECONDS)
+    })
+    expect(result.current.lifecycle).toBe('EXPIRED')
+    expect(result.current.isRunComplete).toBe(true)
+    expect(onRunFinished).toHaveBeenCalledTimes(1)
+
+    // Restarting resets to Level 1 with a new attemptId
+    const oldAttemptId = result.current.attemptId
+    act(() => {
+      result.current.restartRun(true)
+    })
+    expect(result.current.attemptId).not.toBe(oldAttemptId)
+    expect(result.current.currentLevelNumber).toBe(1)
+    expect(result.current.metrics.totalScore).toBe(0)
+    expect(result.current.lifecycle).toBe('ACTIVE')
+  })
+})

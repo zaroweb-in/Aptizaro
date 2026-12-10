@@ -23,6 +23,7 @@ export interface GameDefinition {
   overview: string
   focusSkills: readonly string[]
   sessionFormat: string
+  playable?: boolean
 }
 
 export const GAMES_CATALOGUE: readonly GameDefinition[] = [
@@ -46,11 +47,12 @@ export const GAMES_CATALOGUE: readonly GameDefinition[] = [
     area: 'Quantitative aptitude',
     skillGroup: 'quantitative',
     difficulty: 'intermediate',
-    description: 'Build pattern recognition through number placement.',
+    description: 'Build pattern recognition through symbol placement.',
     overview:
-      'Complete Latin-square grids using deductive elimination across rows, columns, and geometric sub-regions.',
-    focusSkills: ['Deductive elimination', 'Constraint checking', 'Pattern speed'],
-    sessionFormat: 'Timed grid completion across progressive board sizes',
+      'Find the missing symbol in the highlighted cell by eliminating symbols already present in its intersecting row and column.',
+    focusSkills: ['Deductive elimination', 'Row & column uniqueness', 'Pattern speed'],
+    sessionFormat: '6-minute endless progression across 4×4, 5×5, and 6×6 Latin-square grids',
+    playable: true,
   },
   {
     number: '03',
@@ -89,7 +91,8 @@ export const GAMES_CATALOGUE: readonly GameDefinition[] = [
     overview:
       'Trace how layered permutation operators reorder an input sequence of symbols to produce the target output order.',
     focusSkills: ['Symbolic mapping', 'Sequential decoding', 'Mental simulation'],
-    sessionFormat: 'Layered operator decoding rounds',
+    sessionFormat: '6-minute endless progression across 1- to 3-layer permutation pipelines',
+    playable: true,
   },
   {
     number: '06',

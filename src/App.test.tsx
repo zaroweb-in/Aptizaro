@@ -45,8 +45,17 @@ describe('App & routing', () => {
   it('renders detail overview pages for all eight game slugs and handles unknown slugs', async () => {
     for (const game of GAMES_CATALOGUE) {
       const { unmount } = renderAt(`/games/${game.slug}`)
-      expect(await screen.findByRole('heading', { name: game.name })).toBeInTheDocument()
-      expect(screen.getByText(/engine scheduled for a future phase/i)).toBeInTheDocument()
+      expect(
+        await screen.findByRole('heading', { name: new RegExp(game.name, 'i') }),
+      ).toBeInTheDocument()
+      if (game.playable) {
+        expect(
+          screen.getAllByRole('button', { name: /start game/i }).length,
+        ).toBeGreaterThanOrEqual(1)
+        expect(screen.queryByText(/choose difficulty/i)).not.toBeInTheDocument()
+      } else {
+        expect(screen.getByText(/engine scheduled for a future phase/i)).toBeInTheDocument()
+      }
       expect(document.title).toBe(`${game.name} — AptiZaro`)
       unmount()
     }

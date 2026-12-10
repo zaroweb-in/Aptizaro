@@ -1,10 +1,11 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
 import { buttonVariants, type ButtonSize, type ButtonVariant } from '@/components/ui/buttonVariants'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
   size?: ButtonSize
+  ref?: Ref<HTMLButtonElement>
   children: ReactNode
 }
 
@@ -13,11 +14,17 @@ export function Button({
   size = 'md',
   type = 'button',
   className,
+  ref,
   children,
   ...props
 }: ButtonProps) {
   return (
-    <button type={type} className={buttonVariants({ variant, size, className })} {...props}>
+    <button
+      ref={ref}
+      type={type}
+      className={buttonVariants({ variant, size, className })}
+      {...props}
+    >
       {children}
     </button>
   )

@@ -50,3 +50,117 @@
     background-color: var(--color-brand-primary);
   }
 }
+
+@keyframes symbol-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes level-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes target-attention {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(190, 242, 100, 0.42),
+      0 0 22px rgba(139, 92, 246, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 0 6px rgba(190, 242, 100, 0.14),
+      0 0 30px rgba(190, 242, 100, 0.48);
+  }
+}
+
+@keyframes feedback-correct {
+  0% {
+    transform: scale(0.96);
+  }
+  45% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes feedback-incorrect {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  45% {
+    transform: translateX(5px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+  85% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes particle-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translate3d(8px, -14px, 0);
+    opacity: 0.85;
+  }
+}
+
+.animate-symbol-pop {
+  animation: symbol-pop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-level-enter {
+  animation: level-enter 240ms ease-out both;
+}
+
+.animate-target-attention {
+  animation: target-attention 2.2s ease-in-out infinite;
+}
+
+.animate-feedback-correct {
+  animation: feedback-correct 280ms ease-out both;
+}
+
+.animate-feedback-incorrect {
+  animation: feedback-incorrect 320ms ease-in-out both;
+}
+
+.animate-particle-float {
+  animation: particle-float 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-symbol-pop,
+  .animate-level-enter,
+  .animate-target-attention,
+  .animate-feedback-correct,
+  .animate-feedback-incorrect,
+  .animate-particle-float {
+    animation: none !important;
+  }
+}

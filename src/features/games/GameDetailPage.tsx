@@ -7,6 +7,8 @@ import { Card } from '@/components/ui/Card'
 import { Container } from '@/components/ui/Container'
 import { DifficultyIndicator } from '@/features/games/components/DifficultyIndicator'
 import { GamePreview } from '@/features/games/components/GamePreview'
+import { GeoSudokuGame } from '@/features/games/engines/geo-sudoku/GeoSudokuGame'
+import { SwitchChallengeGame } from '@/features/games/engines/switch-challenge/SwitchChallengeGame'
 import { getGameBySlug } from '@/features/games/registry'
 
 export function GameDetailPage() {
@@ -26,6 +28,20 @@ export function GameDetailPage() {
               </ButtonLink>
             }
           />
+        </Container>
+      </section>
+    )
+  }
+
+  if (game.slug === 'geo-sudoku' || game.slug === 'switch-challenge') {
+    return (
+      <section className="py-3 sm:py-5">
+        <Container className="max-w-5xl">
+          <ButtonLink to="/games" variant="ghost" size="sm" className="-ml-3 mb-2.5">
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            <span>Back to Games Catalogue</span>
+          </ButtonLink>
+          {game.slug === 'geo-sudoku' ? <GeoSudokuGame /> : <SwitchChallengeGame />}
         </Container>
       </section>
     )
