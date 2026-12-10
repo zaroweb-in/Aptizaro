@@ -7,8 +7,8 @@ import { SectionHeading } from '@/components/ui/SectionHeading'
 
 const roadmapPhases = [
   { phase: 'Phase 1', label: 'Foundation, tooling, and design system', status: 'Complete' },
-  { phase: 'Phase 2', label: 'Shared layout, routing, and modular catalogue', status: 'Current' },
-  { phase: 'Phase 3', label: 'Supabase authentication, database, and RLS', status: 'Planned' },
+  { phase: 'Phase 2', label: 'Shared layout, routing, and modular catalogue', status: 'Complete' },
+  { phase: 'Phase 3', label: 'Supabase authentication, database, and RLS', status: 'Current' },
   {
     phase: 'Phase 4',
     label: 'Shared game shell and interactive challenge engines',

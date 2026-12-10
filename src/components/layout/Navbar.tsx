@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { Lock, Menu, X } from 'lucide-react'
-import { useLocation } from 'react-router-dom'
-import { Button } from '@/components/ui/Button'
+import { LogOut, Menu, User as UserIcon, X } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { NavigationLink } from '@/components/ui/NavigationLink'
 import { BrandLogo } from '@/components/layout/BrandLogo'
 import { PRIMARY_NAV_ITEMS } from '@/config/navigation'
+import { useAuth } from '@/features/auth/useAuth'
 
 export function Navbar() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const { user, loading, signOut } = useAuth()
   const [openPathname, setOpenPathname] = useState<string | null>(null)
+  const [signingOut, setSigningOut] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const mobileOpen = openPathname === pathname
 
@@ -26,6 +30,14 @@ export function Navbar() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [mobileOpen])
+
+  async function handleSignOut() {
+    setSigningOut(true)
+    await signOut()
+    setSigningOut(false)
+    setOpenPathname(null)
+    navigate('/')
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#101827]/90 backdrop-blur-md">
@@ -45,16 +57,24 @@ export function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled
-            aria-label="Sign In (coming in Phase 3)"
-            title="Authentication launches in Phase 3 with Supabase"
-          >
-            <Lock className="size-3.5" aria-hidden="true" />
-            <span>Sign In</span>
-          </Button>
+          {loading ? (
+            <span className="text-xs font-medium text-slate-400">Checking session...</span>
+          ) : user ? (
+            <>
+              <ButtonLink to="/profile" variant="outline" size="sm">
+                <UserIcon className="size-3.5" aria-hidden="true" />
+                <span>Profile</span>
+              </ButtonLink>
+              <Button variant="ghost" size="sm" onClick={handleSignOut} disabled={signingOut}>
+                <LogOut className="size-3.5" aria-hidden="true" />
+                <span>{signingOut ? 'Signing out...' : 'Sign Out'}</span>
+              </Button>
+            </>
+          ) : (
+            <ButtonLink to="/login" variant="outline" size="sm">
+              <span>Sign In</span>
+            </ButtonLink>
+          )}
         </div>
 
         <button
@@ -93,18 +113,41 @@ export function Navbar() {
                 />
               ))}
             </nav>
-            <div className="border-t border-white/10 pt-4">
-              <Button
-                variant="outline"
-                size="md"
-                disabled
-                className="w-full"
-                aria-label="Sign In (coming in Phase 3)"
-                title="Authentication launches in Phase 3 with Supabase"
-              >
-                <Lock className="size-4" aria-hidden="true" />
-                <span>Sign In (Phase 3)</span>
-              </Button>
+            <div className="flex flex-col gap-2.5 border-t border-white/10 pt-4">
+              {user ? (
+                <>
+                  <ButtonLink
+                    to="/profile"
+                    variant="outline"
+                    size="md"
+                    className="w-full"
+                    onClick={() => setOpenPathname(null)}
+                  >
+                    <UserIcon className="size-4" aria-hidden="true" />
+                    <span>Profile</span>
+                  </ButtonLink>
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    className="w-full"
+                    onClick={handleSignOut}
+                    disabled={signingOut}
+                  >
+                    <LogOut className="size-4" aria-hidden="true" />
+                    <span>{signingOut ? 'Signing out...' : 'Sign Out'}</span>
+                  </Button>
+                </>
+              ) : (
+                <ButtonLink
+                  to="/login"
+                  variant="outline"
+                  size="md"
+                  className="w-full"
+                  onClick={() => setOpenPathname(null)}
+                >
+                  <span>Sign In</span>
+                </ButtonLink>
+              )}
             </div>
           </Container>
         </div>

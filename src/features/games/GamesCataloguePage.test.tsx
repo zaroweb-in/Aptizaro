@@ -3,10 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { appRoutes } from '@/app/router'
+import { AuthProvider } from '@/features/auth/AuthProvider'
 
 function renderCatalogue(path = '/games') {
   const memoryRouter = createMemoryRouter(appRoutes, { initialEntries: [path] })
-  return render(<RouterProvider router={memoryRouter} />)
+  return render(
+    <AuthProvider>
+      <RouterProvider router={memoryRouter} />
+    </AuthProvider>,
+  )
 }
 
 describe('GamesCataloguePage', () => {
@@ -14,7 +19,7 @@ describe('GamesCataloguePage', () => {
     const user = userEvent.setup()
     renderCatalogue()
 
-    expect(screen.getAllByRole('link', { name: /practice now/i })).toHaveLength(8)
+    expect(await screen.findAllByRole('link', { name: /practice now/i })).toHaveLength(8)
 
     await user.click(screen.getByRole('button', { name: 'Verbal Ability' }))
     expect(screen.getAllByRole('link', { name: /practice now/i })).toHaveLength(1)
@@ -29,10 +34,10 @@ describe('GamesCataloguePage', () => {
     expect(screen.getAllByRole('link', { name: /practice now/i })).toHaveLength(8)
   })
 
-  it('respects the initial group query parameter from hero deep links', () => {
+  it('respects the initial group query parameter from hero deep links', async () => {
     renderCatalogue('/games?group=quantitative')
 
-    expect(screen.getAllByRole('link', { name: /practice now/i })).toHaveLength(2)
+    expect(await screen.findAllByRole('link', { name: /practice now/i })).toHaveLength(2)
     expect(screen.getByRole('heading', { name: 'Geo Sudoku' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Tab Based DI' })).toBeInTheDocument()
   })

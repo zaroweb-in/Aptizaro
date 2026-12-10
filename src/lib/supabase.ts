@@ -1,14 +1,50 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/database.types'
 
-import { createClient } from '@supabase/supabase-js'
+const rawSupabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() ?? ''
+const rawSupabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? ''
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+function getConfigError(url: string, publishableKey: string): string | null {
+  if (!url || !publishableKey) {
+    return 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local.'
+  }
 
-if (!supabaseUrl || !supabasePublishableKey) {
-  throw new Error('Missing Supabase environment variables.')
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return 'VITE_SUPABASE_URL must be a valid http or https URL.'
+    }
+  } catch {
+    return 'VITE_SUPABASE_URL is not a valid URL.'
+  }
+
+  return null
 }
 
-export const supabase = createClient(
-  supabaseUrl,
-  supabasePublishableKey,
+export const supabaseConfigError: string | null = getConfigError(
+  rawSupabaseUrl,
+  rawSupabasePublishableKey,
 )
+
+export const isSupabaseConfigured: boolean = supabaseConfigError === null
+
+export const supabase: SupabaseClient<Database> | null = isSupabaseConfigured
+  ? createClient<Database>(rawSupabaseUrl, rawSupabasePublishableKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
+    })
+  : null
+
+export function requireSupabase(): SupabaseClient<Database> {
+  if (!supabase) {
+    throw new Error(
+      supabaseConfigError ??
+        'Supabase client is unavailable. Check VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.',
+    )
+  }
+
+  return supabase
+}
