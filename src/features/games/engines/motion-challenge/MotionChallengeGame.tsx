@@ -40,7 +40,7 @@ import {
 } from '@/features/games/services/endlessProgressionController'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
 import { saveGameAttemptHistory } from '@/features/games/services/gameAttemptHistoryService'
-import { STANDARD_RUN_DURATION_SECONDS, type GameRunMetrics } from '@/features/games/types'
+import { STANDARD_RUN_DURATION_SECONDS, type GameLifecycleState, type GameRunMetrics } from '@/features/games/types'
 
 const SOLVE_STEP_DELAY_MS = 280
 
@@ -108,7 +108,7 @@ export function MotionChallengeGame() {
   )
 
   const handleRunFinished = useCallback(
-    (summary: { metrics: GameRunMetrics; lifecycle: import('@/features/games/types').GameLifecycleState }) => {
+    (summary: { metrics: GameRunMetrics; lifecycle: GameLifecycleState }) => {
       clearSolveTimer()
       setIsSolving(false)
       const outcome = finalizeEndlessRun({
