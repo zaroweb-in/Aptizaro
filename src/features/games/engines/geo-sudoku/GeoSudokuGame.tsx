@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Lightbulb, Play, Sparkles, Trophy } from 'lucide-react'
 import { GameFeedback } from '@/features/games/components/GameFeedback'
 import { GameShell } from '@/features/games/components/GameShell'
@@ -88,7 +88,7 @@ export function GeoSudokuGame() {
 
   const currentPuzzle = levelBundle.puzzle
   const currentScaling = levelBundle.scaling
-  const questionSnapshot = {
+  const questionSnapshot = useMemo(() => ({
     game: 'geo-sudoku',
     gridSize: currentPuzzle.gridSize,
     symbolPool: currentPuzzle.symbolPool,
@@ -100,7 +100,7 @@ export function GeoSudokuGame() {
     rowEliminatedSymbols: currentPuzzle.rowEliminatedSymbols,
     colEliminatedSymbols: currentPuzzle.colEliminatedSymbols,
     explanation: currentPuzzle.explanation,
-  }
+  }), [currentPuzzle])
   const displayedChoice = choicePuzzleId === currentPuzzle.puzzleId ? selectedChoice : null
 
   const isTimerRunning =
@@ -143,7 +143,7 @@ export function GeoSudokuGame() {
         questionSnapshot,
       })
     },
-    [currentPuzzle.correctAnswer, currentPuzzle.puzzleId, session, timer.elapsedSeconds],
+    [currentPuzzle.correctAnswer, currentPuzzle.puzzleId, questionSnapshot, session, timer.elapsedSeconds],
   )
 
   const handleHint = useCallback(() => {
@@ -161,7 +161,7 @@ export function GeoSudokuGame() {
       correctAnswer: currentPuzzle.correctAnswer,
       questionSnapshot,
     })
-  }, [currentPuzzle.puzzleId, session, timer.elapsedSeconds])
+  }, [currentPuzzle.puzzleId, questionSnapshot, session, timer.elapsedSeconds])
 
   const handleAbandon = useCallback(() => {
     session.abandonRun(timer.elapsedSeconds)
