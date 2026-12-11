@@ -326,7 +326,7 @@ export function MotionChallengeGame() {
       correctAnswer: currentPuzzle.solutionPath,
       questionSnapshot,
     })
-  }, [currentPuzzle.puzzleId, isSolving, questionSnapshot, session, timer.elapsedSeconds])
+  }, [currentPuzzle.puzzleId, currentPuzzle.solutionPath, isSolving, questionSnapshot, session, timer.elapsedSeconds])
 
   const handleAbandon = useCallback(() => {
     clearSolveTimer()
