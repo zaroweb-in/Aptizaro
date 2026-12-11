@@ -20,7 +20,11 @@ import {
 } from '@/features/games/services/endlessProgressionController'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
 import { saveGameAttemptHistory } from '@/features/games/services/gameAttemptHistoryService'
-import { STANDARD_RUN_DURATION_SECONDS, type GameLifecycleState, type GameRunMetrics } from '@/features/games/types'
+import {
+  STANDARD_RUN_DURATION_SECONDS,
+  type GameLifecycleState,
+  type GameRunMetrics,
+} from '@/features/games/types'
 import { cn } from '@/lib/utils/cn'
 
 export function GeoSudokuGame() {
@@ -62,23 +66,28 @@ export function GeoSudokuGame() {
     [loadPuzzleForLevel],
   )
 
-  const handleRunFinished = useCallback((summary: { metrics: GameRunMetrics; lifecycle: GameLifecycleState }) => {
-    const outcome = finalizeEndlessRun({
-      gameSlug: 'geo-sudoku',
-      attemptId: summary.metrics.attemptId,
-      score: summary.metrics.totalScore,
-      accuracyPercent: summary.metrics.accuracyPercent,
-      levelsCompleted: summary.metrics.levelsCompleted,
-      highestLevelReached: summary.metrics.highestLevelReached,
-      elapsedSeconds: summary.metrics.totalElapsedSeconds,
-    })
+  const handleRunFinished = useCallback(
+    (summary: { metrics: GameRunMetrics; lifecycle: GameLifecycleState }) => {
+      const outcome = finalizeEndlessRun({
+        gameSlug: 'geo-sudoku',
+        attemptId: summary.metrics.attemptId,
+        score: summary.metrics.totalScore,
+        accuracyPercent: summary.metrics.accuracyPercent,
+        levelsCompleted: summary.metrics.levelsCompleted,
+        highestLevelReached: summary.metrics.highestLevelReached,
+        elapsedSeconds: summary.metrics.totalElapsedSeconds,
+      })
 
-    setSavedStats(outcome.stats)
-    setIsNewBestScore(outcome.isNewBestScore)
-    void saveGameAttemptHistory('geo-sudoku', summary.metrics, summary.lifecycle).catch((error: unknown) => {
-      console.error('Unable to save Geo Sudoku attempt history:', error)
-    })
-  }, [])
+      setSavedStats(outcome.stats)
+      setIsNewBestScore(outcome.isNewBestScore)
+      void saveGameAttemptHistory('geo-sudoku', summary.metrics, summary.lifecycle).catch(
+        (error: unknown) => {
+          console.error('Unable to save Geo Sudoku attempt history:', error)
+        },
+      )
+    },
+    [],
+  )
 
   const session = useGameSession({
     runDurationSeconds: STANDARD_RUN_DURATION_SECONDS,
@@ -88,19 +97,22 @@ export function GeoSudokuGame() {
 
   const currentPuzzle = levelBundle.puzzle
   const currentScaling = levelBundle.scaling
-  const questionSnapshot = useMemo(() => ({
-    game: 'geo-sudoku',
-    gridSize: currentPuzzle.gridSize,
-    symbolPool: currentPuzzle.symbolPool,
-    solutionGrid: currentPuzzle.solutionGrid,
-    puzzleGrid: currentPuzzle.puzzleGrid,
-    targetRow: currentPuzzle.targetRow,
-    targetCol: currentPuzzle.targetCol,
-    choices: currentPuzzle.choices,
-    rowEliminatedSymbols: currentPuzzle.rowEliminatedSymbols,
-    colEliminatedSymbols: currentPuzzle.colEliminatedSymbols,
-    explanation: currentPuzzle.explanation,
-  }), [currentPuzzle])
+  const questionSnapshot = useMemo(
+    () => ({
+      game: 'geo-sudoku',
+      gridSize: currentPuzzle.gridSize,
+      symbolPool: currentPuzzle.symbolPool,
+      solutionGrid: currentPuzzle.solutionGrid,
+      puzzleGrid: currentPuzzle.puzzleGrid,
+      targetRow: currentPuzzle.targetRow,
+      targetCol: currentPuzzle.targetCol,
+      choices: currentPuzzle.choices,
+      rowEliminatedSymbols: currentPuzzle.rowEliminatedSymbols,
+      colEliminatedSymbols: currentPuzzle.colEliminatedSymbols,
+      explanation: currentPuzzle.explanation,
+    }),
+    [currentPuzzle],
+  )
   const displayedChoice = choicePuzzleId === currentPuzzle.puzzleId ? selectedChoice : null
 
   const isTimerRunning =
@@ -143,7 +155,13 @@ export function GeoSudokuGame() {
         questionSnapshot,
       })
     },
-    [currentPuzzle.correctAnswer, currentPuzzle.puzzleId, questionSnapshot, session, timer.elapsedSeconds],
+    [
+      currentPuzzle.correctAnswer,
+      currentPuzzle.puzzleId,
+      questionSnapshot,
+      session,
+      timer.elapsedSeconds,
+    ],
   )
 
   const handleHint = useCallback(() => {
@@ -161,7 +179,13 @@ export function GeoSudokuGame() {
       correctAnswer: currentPuzzle.correctAnswer,
       questionSnapshot,
     })
-  }, [currentPuzzle.correctAnswer, currentPuzzle.puzzleId, questionSnapshot, session, timer.elapsedSeconds])
+  }, [
+    currentPuzzle.correctAnswer,
+    currentPuzzle.puzzleId,
+    questionSnapshot,
+    session,
+    timer.elapsedSeconds,
+  ])
 
   const handleAbandon = useCallback(() => {
     session.abandonRun(timer.elapsedSeconds)

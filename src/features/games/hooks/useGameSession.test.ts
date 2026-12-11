@@ -36,7 +36,10 @@ describe('useGameSession endless automatic progression & lifecycle', () => {
         autoScore: false,
         autoAdvance: false,
         correctAnswer: 'circle',
-        questionSnapshot: { prompt: 'Choose the matching symbol', explanation: 'The symbols match.' },
+        questionSnapshot: {
+          prompt: 'Choose the matching symbol',
+          explanation: 'The symbols match.',
+        },
       })
     })
     expect(result.current.lifecycle).toBe('SUBMITTED')

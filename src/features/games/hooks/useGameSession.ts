@@ -206,7 +206,13 @@ export function useGameSession({
         questionSnapshot?: RoundSubmission['questionSnapshot']
       } = {},
     ) => {
-      const { autoScore = true, autoAdvance = true, pointsOverride, correctAnswer, questionSnapshot } = options
+      const {
+        autoScore = true,
+        autoAdvance = true,
+        pointsOverride,
+        correctAnswer,
+        questionSnapshot,
+      } = options
       if (lifecycle !== 'ACTIVE' || submissionLockRef.current) {
         return null
       }

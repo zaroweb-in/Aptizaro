@@ -34,25 +34,28 @@ export async function saveGameAttemptHistory(
 
   const status = lifecycle === 'EXPIRED' ? 'expired' : 'abandoned'
 
-  const { error: attemptError } = await client.from('game_attempts').upsert({
-    id: metrics.attemptId,
-    user_id: user.id,
-    game_slug: gameSlug,
-    status,
-    started_at: metrics.startedAt,
-    duration_seconds: 360,
-    elapsed_seconds: metrics.totalElapsedSeconds,
-    total_score: metrics.totalScore,
-    correct_count: metrics.correctCount,
-    incorrect_count: metrics.incorrectCount,
-    skipped_count: metrics.skippedCount,
-    accuracy_percent: metrics.accuracyPercent,
-    levels_completed: metrics.levelsCompleted,
-    highest_level_reached: metrics.highestLevelReached,
-    ranked_eligible_reported: metrics.rankedEligible,
-    verification_status: 'unverified',
-    leaderboard_eligible: false,
-  }, { onConflict: 'id', ignoreDuplicates: true })
+  const { error: attemptError } = await client.from('game_attempts').upsert(
+    {
+      id: metrics.attemptId,
+      user_id: user.id,
+      game_slug: gameSlug,
+      status,
+      started_at: metrics.startedAt,
+      duration_seconds: 360,
+      elapsed_seconds: metrics.totalElapsedSeconds,
+      total_score: metrics.totalScore,
+      correct_count: metrics.correctCount,
+      incorrect_count: metrics.incorrectCount,
+      skipped_count: metrics.skippedCount,
+      accuracy_percent: metrics.accuracyPercent,
+      levels_completed: metrics.levelsCompleted,
+      highest_level_reached: metrics.highestLevelReached,
+      ranked_eligible_reported: metrics.rankedEligible,
+      verification_status: 'unverified',
+      leaderboard_eligible: false,
+    },
+    { onConflict: 'id', ignoreDuplicates: true },
+  )
 
   if (attemptError) throw attemptError
 

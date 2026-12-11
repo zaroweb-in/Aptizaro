@@ -40,7 +40,11 @@ import {
 } from '@/features/games/services/endlessProgressionController'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
 import { saveGameAttemptHistory } from '@/features/games/services/gameAttemptHistoryService'
-import { STANDARD_RUN_DURATION_SECONDS, type GameLifecycleState, type GameRunMetrics } from '@/features/games/types'
+import {
+  STANDARD_RUN_DURATION_SECONDS,
+  type GameLifecycleState,
+  type GameRunMetrics,
+} from '@/features/games/types'
 
 const SOLVE_STEP_DELAY_MS = 280
 
@@ -123,9 +127,11 @@ export function MotionChallengeGame() {
 
       setSavedStats(outcome.stats)
       setIsNewBestScore(outcome.isNewBestScore)
-      void saveGameAttemptHistory('motion-challenge', summary.metrics, summary.lifecycle).catch((error: unknown) => {
-        console.error('Unable to save Motion Challenge attempt history:', error)
-      })
+      void saveGameAttemptHistory('motion-challenge', summary.metrics, summary.lifecycle).catch(
+        (error: unknown) => {
+          console.error('Unable to save Motion Challenge attempt history:', error)
+        },
+      )
     },
     [clearSolveTimer],
   )
@@ -138,14 +144,17 @@ export function MotionChallengeGame() {
 
   const currentPuzzle = levelBundle.puzzle
   const currentScaling = levelBundle.scaling
-  const questionSnapshot = useMemo(() => ({
-    game: 'motion-challenge',
-    initialBoard: currentPuzzle.initialBoard,
-    optimalMoves: currentPuzzle.optimalMoves,
-    solutionPath: currentPuzzle.solutionPath,
-    solutionStates: currentPuzzle.solutionStates,
-    explanation: currentPuzzle.explanation,
-  }), [currentPuzzle])
+  const questionSnapshot = useMemo(
+    () => ({
+      game: 'motion-challenge',
+      initialBoard: currentPuzzle.initialBoard,
+      optimalMoves: currentPuzzle.optimalMoves,
+      solutionPath: currentPuzzle.solutionPath,
+      solutionStates: currentPuzzle.solutionStates,
+      explanation: currentPuzzle.explanation,
+    }),
+    [currentPuzzle],
+  )
 
   const isTimerRunning =
     !session.isRunComplete &&
@@ -326,7 +335,14 @@ export function MotionChallengeGame() {
       correctAnswer: currentPuzzle.solutionPath,
       questionSnapshot,
     })
-  }, [currentPuzzle.puzzleId, currentPuzzle.solutionPath, isSolving, questionSnapshot, session, timer.elapsedSeconds])
+  }, [
+    currentPuzzle.puzzleId,
+    currentPuzzle.solutionPath,
+    isSolving,
+    questionSnapshot,
+    session,
+    timer.elapsedSeconds,
+  ])
 
   const handleAbandon = useCallback(() => {
     clearSolveTimer()
