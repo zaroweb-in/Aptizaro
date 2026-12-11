@@ -161,7 +161,7 @@ export function GeoSudokuGame() {
       correctAnswer: currentPuzzle.correctAnswer,
       questionSnapshot,
     })
-  }, [currentPuzzle.puzzleId, questionSnapshot, session, timer.elapsedSeconds])
+  }, [currentPuzzle.correctAnswer, currentPuzzle.puzzleId, questionSnapshot, session, timer.elapsedSeconds])
 
   const handleAbandon = useCallback(() => {
     session.abandonRun(timer.elapsedSeconds)
