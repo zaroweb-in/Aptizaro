@@ -35,6 +35,8 @@ describe('useGameSession endless automatic progression & lifecycle', () => {
       result.current.submitAnswer('p-1', 'circle', 'correct', 5, {
         autoScore: false,
         autoAdvance: false,
+        correctAnswer: 'circle',
+        questionSnapshot: { prompt: 'Choose the matching symbol', explanation: 'The symbols match.' },
       })
     })
     expect(result.current.lifecycle).toBe('SUBMITTED')
@@ -52,6 +54,12 @@ describe('useGameSession endless automatic progression & lifecycle', () => {
     expect(result.current.lifecycle).toBe('SCORED')
     expect(result.current.metrics.totalScore).toBe(10)
     expect(result.current.metrics.levelsCompleted).toBe(1)
+    expect(result.current.metrics.results[0]?.correctAnswer).toBe('circle')
+    expect(result.current.metrics.results[0]?.questionSnapshot).toEqual({
+      prompt: 'Choose the matching symbol',
+      explanation: 'The symbols match.',
+    })
+    expect(Number.isNaN(Date.parse(result.current.metrics.startedAt))).toBe(false)
     expect(result.current.highestLevelReached).toBe(2)
 
     // Auto-advance advances to Level 2 after 700ms
