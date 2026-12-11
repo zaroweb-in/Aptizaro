@@ -16,6 +16,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/forgot-password': 'Forgot Password — AptiZaro',
   '/reset-password': 'Reset Password — AptiZaro',
   '/profile': 'Profile — AptiZaro',
+  '/my-progress': 'My Progress — AptiZaro',
 }
 
 function getDocumentTitle(pathname: string): string {
