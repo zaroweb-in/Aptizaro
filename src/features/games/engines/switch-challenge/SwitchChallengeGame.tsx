@@ -26,6 +26,7 @@ import {
   getSavedEndlessStats,
 } from '@/features/games/services/endlessProgressionController'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
+import { saveGameAttemptHistory } from '@/features/games/services/gameAttemptHistoryService'
 import { STANDARD_RUN_DURATION_SECONDS, type GameRunMetrics } from '@/features/games/types'
 
 const SWITCH_AUTO_ADVANCE_DELAY_MS = 800
@@ -74,7 +75,7 @@ export function SwitchChallengeGame() {
     [loadPuzzleForLevel],
   )
 
-  const handleRunFinished = useCallback((summary: { metrics: GameRunMetrics }) => {
+  const handleRunFinished = useCallback((summary: { metrics: GameRunMetrics; lifecycle: import('@/features/games/types').GameLifecycleState }) => {
     const outcome = finalizeEndlessRun({
       gameSlug: 'switch-challenge',
       attemptId: summary.metrics.attemptId,
@@ -87,6 +88,9 @@ export function SwitchChallengeGame() {
 
     setSavedStats(outcome.stats)
     setIsNewBestScore(outcome.isNewBestScore)
+    void saveGameAttemptHistory('switch-challenge', summary.metrics, summary.lifecycle).catch((error: unknown) => {
+      console.error('Unable to save Switch Challenge attempt history:', error)
+    })
   }, [])
 
   const session = useGameSession({
@@ -99,6 +103,18 @@ export function SwitchChallengeGame() {
 
   const currentPuzzle = levelBundle.puzzle
   const currentScaling = levelBundle.scaling
+  const questionSnapshot = {
+    game: 'switch-challenge',
+    tier: currentPuzzle.tier,
+    inputSequence: currentPuzzle.inputSequence,
+    targetOutput: currentPuzzle.targetOutput,
+    layers: currentPuzzle.layers,
+    intermediateSequences: currentPuzzle.intermediateSequences,
+    correctCombinationCodes: currentPuzzle.correctCombinationCodes,
+    topDownSteps: currentPuzzle.topDownSteps,
+    bottomUpSteps: currentPuzzle.bottomUpSteps,
+    explanation: currentPuzzle.explanation,
+  }
 
   const selectableLayers = useMemo(
     () =>
@@ -181,6 +197,7 @@ export function SwitchChallengeGame() {
           chosenCodes.join('+'),
           isAllCorrect ? 'correct' : 'incorrect',
           timer.elapsedSeconds,
+          { correctAnswer: currentPuzzle.correctCombinationCodes.join('+'), questionSnapshot },
         )
       }
     },
@@ -205,7 +222,10 @@ export function SwitchChallengeGame() {
     if (session.lifecycle !== 'ACTIVE') return
     setSelectionPuzzleId(currentPuzzle.puzzleId)
     setSelectedByLayer({})
-    session.submitAnswer(currentPuzzle.puzzleId, null, 'skipped', timer.elapsedSeconds)
+    session.submitAnswer(currentPuzzle.puzzleId, null, 'skipped', timer.elapsedSeconds, {
+      correctAnswer: currentPuzzle.correctCombinationCodes.join('+'),
+      questionSnapshot,
+    })
   }, [currentPuzzle.puzzleId, session, timer.elapsedSeconds])
 
   const handleAbandon = useCallback(() => {
