@@ -27,7 +27,7 @@ import {
 } from '@/features/games/services/endlessProgressionController'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
 import { saveGameAttemptHistory } from '@/features/games/services/gameAttemptHistoryService'
-import { STANDARD_RUN_DURATION_SECONDS, type GameRunMetrics } from '@/features/games/types'
+import { STANDARD_RUN_DURATION_SECONDS, type GameLifecycleState, type GameRunMetrics } from '@/features/games/types'
 
 const SWITCH_AUTO_ADVANCE_DELAY_MS = 800
 
@@ -75,7 +75,7 @@ export function SwitchChallengeGame() {
     [loadPuzzleForLevel],
   )
 
-  const handleRunFinished = useCallback((summary: { metrics: GameRunMetrics; lifecycle: import('@/features/games/types').GameLifecycleState }) => {
+  const handleRunFinished = useCallback((summary: { metrics: GameRunMetrics; lifecycle: GameLifecycleState }) => {
     const outcome = finalizeEndlessRun({
       gameSlug: 'switch-challenge',
       attemptId: summary.metrics.attemptId,
