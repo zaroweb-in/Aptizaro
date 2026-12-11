@@ -33,12 +33,16 @@ export function SectionHeading({
     >
       <div className={cn(isCentered && 'flex flex-col items-center')}>
         {eyebrow && (
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-300">{eyebrow}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--az-lavender-ink)]">
+            {eyebrow}
+          </p>
         )}
         <HeadingTag
           className={cn(
-            'mt-3 font-black tracking-tight text-slate-50',
-            HeadingTag === 'h1' ? 'text-4xl sm:text-5xl' : 'text-3xl sm:text-4xl',
+            'mt-2.5 font-display font-bold tracking-[-0.02em] text-[var(--az-text)]',
+            HeadingTag === 'h1'
+              ? 'text-4xl leading-[1.06] sm:text-5xl'
+              : 'text-3xl leading-[1.1] sm:text-4xl',
           )}
         >
           {title}
@@ -49,8 +53,8 @@ export function SectionHeading({
           {description && (
             <p
               className={cn(
-                'max-w-md text-sm leading-6 text-slate-400',
-                isCentered && 'text-center',
+                'max-w-md font-editorial text-base leading-6 text-[var(--az-text-muted)]',
+                isCentered ? 'text-center' : 'sm:text-right',
               )}
             >
               {description}

@@ -11,11 +11,14 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const variantStyles: Record<BadgeVariant, string> = {
-  brand: 'border-lime-300/25 bg-lime-300/10 text-lime-200',
-  neutral: 'border-white/10 bg-white/5 text-slate-300',
-  info: 'border-cyan-300/25 bg-cyan-300/10 text-cyan-200',
-  warning: 'border-amber-300/25 bg-amber-300/10 text-amber-200',
-  success: 'border-emerald-300/25 bg-emerald-300/10 text-emerald-200',
+  brand:
+    'border-[var(--az-chartreuse-border)] bg-[var(--az-chartreuse-tint)] text-[var(--az-chartreuse-ink)]',
+  neutral: 'border-[var(--az-border)] bg-[var(--az-surface-elevated)] text-[var(--az-text-muted)]',
+  info: 'border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]',
+  warning:
+    'border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] text-[var(--az-warning-ink)]',
+  success:
+    'border-[var(--az-success-border)] bg-[var(--az-success-bg)] text-[var(--az-success-ink)]',
 }
 
 const sizeStyles: Record<BadgeSize, string> = {

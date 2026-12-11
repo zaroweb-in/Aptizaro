@@ -141,7 +141,10 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
     expect(screen.getByLabelText(/time remaining: 360 seconds/i)).toHaveTextContent('06:00')
 
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('LEVEL 1 / EASY')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /choose difficulty|medium|hard|expert/i }),
+    ).not.toBeInTheDocument()
     expect(screen.getByTestId('motion-current-moves')).toHaveTextContent('0')
     expect(screen.getByTestId('motion-board-frame').className).toContain('md:max-w-[510px]')
 
@@ -150,6 +153,7 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
     expect(solved.solvable).toBe(true)
 
     if (solved.solvable) {
+      expect(solved.optimalMoves).toBeGreaterThanOrEqual(4)
       // Execute 1st move -> check move counter + Undo decrements by 1 -> Restart Board restores exact initial board
       performKeyboardStepSequenceForDomMove(initialBoard, solved.steps[0]!)
       const movesAfterFirst = Number(screen.getByTestId('motion-current-moves').textContent)
@@ -184,7 +188,7 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
         vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
       })
 
-      expect(screen.getByText('LEVEL 2 / VERY EASY')).toBeInTheDocument()
+      expect(screen.getByText('LEVEL 2 / EASY')).toBeInTheDocument()
       // Continuous 06:00 timer did not reset (2s elapsed)
       expect(
         screen.getByLabelText(
@@ -206,7 +210,7 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
     act(() => {
       vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
     })
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('LEVEL 1 / EASY')).toBeInTheDocument()
     expect(screen.getByText('0 pts')).toBeInTheDocument()
 
     // Click Solve -> steps through solver solution and awards 0 points
@@ -218,7 +222,7 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
       vi.advanceTimersByTime(10_000)
     })
     expect(screen.getByText('0 pts')).toBeInTheDocument()
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('LEVEL 1 / EASY')).toBeInTheDocument()
     expect(initialTarget).toBeDefined()
 
     // Expire remaining 360s clock -> final result screen
@@ -231,7 +235,7 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
     expect(screen.getByLabelText(/time remaining: 0 seconds/i)).toHaveTextContent('00:00')
 
     fireEvent.click(screen.getByRole('button', { name: /play again/i }))
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('LEVEL 1 / EASY')).toBeInTheDocument()
     expect(screen.getByLabelText(/time remaining: 360 seconds/i)).toHaveTextContent('06:00')
     expect(loadEndlessRunStats('motion-challenge').bestScore).toBe(0)
   })

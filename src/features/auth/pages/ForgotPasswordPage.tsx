@@ -41,11 +41,11 @@ export function ForgotPasswordPage() {
       title="Reset your password"
       description="Enter the email address associated with your AptiZaro account and we will send a recovery link."
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--az-text-muted)]">
           <span>Remembered your password?</span>
           <Link
             to="/login"
-            className="font-semibold text-lime-300 transition hover:text-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
+            className="font-semibold text-[var(--az-lavender-ink)] transition hover:text-[var(--az-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]"
           >
             Back to Sign In
           </Link>
@@ -55,13 +55,13 @@ export function ForgotPasswordPage() {
       {sentToEmail ? (
         <div
           role="status"
-          className="space-y-3 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-5 text-sm text-emerald-100"
+          className="space-y-3 rounded-xl border border-[var(--az-success-border)] bg-[var(--az-success-bg)] p-5 text-sm text-[var(--az-success-ink)]"
         >
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-300" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
             <div>
               <h2 className="font-bold">Check your inbox</h2>
-              <p className="mt-1 text-xs leading-5 text-emerald-200/90">
+              <p className="mt-1 text-xs leading-5 opacity-90">
                 If an account exists for <strong>{sentToEmail}</strong>, a password reset link has
                 been sent. Open that link to set a new password.
               </p>
@@ -73,7 +73,7 @@ export function ForgotPasswordPage() {
           {formError && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-xs leading-5 text-rose-200"
+              className="rounded-xl border border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] px-4 py-3 text-xs leading-5 text-[var(--az-danger-ink)]"
             >
               {formError}
             </div>

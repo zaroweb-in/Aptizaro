@@ -34,12 +34,12 @@ export function GameTimer({
       data-timer-state={statusState}
       aria-label={`Time remaining: ${clampedSeconds} seconds`}
       className={cn(
-        'inline-flex items-center gap-2.5 rounded-2xl border px-3.5 py-2 text-sm font-extrabold tabular-nums backdrop-blur-md transition-colors',
+        'inline-flex items-center gap-2.5 rounded-2xl border px-3.5 py-2 text-sm font-bold tabular-nums transition-colors',
         isCritical
-          ? 'animate-pulse border-rose-400/50 bg-rose-500/20 text-rose-200 shadow-[0_0_20px_rgba(244,63,94,0.3)] motion-reduce:animate-none'
+          ? 'animate-pulse border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] text-[var(--az-danger-ink)] motion-reduce:animate-none'
           : isLow
-            ? 'border-orange-400/50 bg-orange-500/15 text-orange-200 shadow-[0_0_16px_rgba(249,115,22,0.2)]'
-            : 'border-indigo-300/25 bg-white/[0.06] text-slate-100',
+            ? 'border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] text-[var(--az-warning-ink)]'
+            : 'border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] text-[var(--az-text)]',
         className,
       )}
     >
@@ -50,7 +50,7 @@ export function GameTimer({
           r={RING_RADIUS}
           fill="none"
           strokeWidth="3.2"
-          className="stroke-white/15"
+          className="stroke-[var(--az-border-strong)]"
         />
         <circle
           cx="18"
@@ -63,16 +63,20 @@ export function GameTimer({
           strokeDashoffset={strokeDashoffset}
           className={cn(
             'transition-[stroke-dashoffset] duration-1000 ease-linear motion-reduce:transition-none',
-            isCritical ? 'stroke-rose-400' : isLow ? 'stroke-orange-400' : 'stroke-lime-300',
+            isCritical
+              ? 'stroke-red-500'
+              : isLow
+                ? 'stroke-amber-500'
+                : 'stroke-[var(--az-chartreuse-ink)]',
           )}
         />
       </svg>
 
       <div className="leading-tight">
-        <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-300/80">
+        <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--az-text-muted)]">
           Timer
         </span>
-        <span className="text-sm font-black tracking-tight">
+        <span className="text-sm font-extrabold tracking-tight">
           {formatDurationSeconds(clampedSeconds)}
         </span>
       </div>

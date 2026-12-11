@@ -107,4 +107,71 @@ describe('useGameSession endless automatic progression & lifecycle', () => {
     expect(result.current.metrics.totalScore).toBe(0)
     expect(result.current.lifecycle).toBe('ACTIVE')
   })
+
+  it('tracks live metrics, supports interruptRun with exact elapsed/remaining time, and ignores unanswered rounds', () => {
+    const onAdvanceLevel = vi.fn()
+    const onRunFinished = vi.fn()
+
+    const { result } = renderHook(() =>
+      useGameSession({
+        runDurationSeconds: 360,
+        onAdvanceLevel,
+        onRunFinished,
+      }),
+    )
+
+    // Interruption in READY state must be ignored
+    act(() => {
+      expect(result.current.interruptRun(10)).toBeNull()
+    })
+
+    act(() => {
+      result.current.startRun()
+    })
+
+    act(() => {
+      result.current.submitAnswer('p-1', 'triangle', 'correct', 18, {
+        correctAnswer: 'triangle',
+      })
+    })
+
+    const liveBeforeFinish = result.current.getLiveMetrics(45)
+    expect(liveBeforeFinish.totalScore).toBe(10)
+    expect(liveBeforeFinish.correctCount).toBe(1)
+    expect(liveBeforeFinish.totalElapsedSeconds).toBe(45)
+    expect(liveBeforeFinish.remainingSeconds).toBe(315)
+    expect(liveBeforeFinish.highestLevelReached).toBe(2)
+
+    // Interrupt while Level 2 is unanswered: only 1 solved round should count
+    act(() => {
+      const interrupted = result.current.interruptRun(72)
+      expect(interrupted?.lifecycle).toBe('INTERRUPTED')
+    })
+
+    expect(result.current.lifecycle).toBe('INTERRUPTED')
+    expect(result.current.isRunComplete).toBe(true)
+    expect(result.current.metrics.totalScore).toBe(10)
+    expect(result.current.metrics.correctCount).toBe(1)
+    expect(result.current.metrics.totalElapsedSeconds).toBe(72)
+    expect(result.current.metrics.remainingSeconds).toBe(288)
+    expect(onRunFinished).toHaveBeenCalledTimes(1)
+    expect(onRunFinished).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lifecycle: 'INTERRUPTED',
+        metrics: expect.objectContaining({
+          totalScore: 10,
+          correctCount: 1,
+          totalElapsedSeconds: 72,
+          remainingSeconds: 288,
+        }),
+      }),
+    )
+
+    // Duplicate interrupt/expire calls are ignored idempotently
+    act(() => {
+      expect(result.current.interruptRun(80)).toBeNull()
+      result.current.expireRun(360)
+    })
+    expect(onRunFinished).toHaveBeenCalledTimes(1)
+  })
 })

@@ -42,12 +42,16 @@ export function LeaderboardPage() {
           {rankingCriteria.map((item) => {
             const Icon = item.icon
             return (
-              <Card key={item.title} padding="lg">
-                <span className="grid size-10 place-items-center rounded-xl bg-lime-300/10 text-lime-300">
+              <Card key={item.title} surface="glass" padding="lg">
+                <span className="grid size-10 place-items-center rounded-xl border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
-                <h2 className="mt-4 text-lg font-bold text-slate-50">{item.title}</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-400">{item.description}</p>
+                <h2 className="mt-4 font-display text-xl font-bold text-[var(--az-text)]">
+                  {item.title}
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-[var(--az-text-muted)]">
+                  {item.description}
+                </p>
               </Card>
             )
           })}
@@ -57,11 +61,11 @@ export function LeaderboardPage() {
           className="mt-10"
           icon={<Trophy className="size-5" aria-hidden="true" />}
           title="No leaderboard entries yet"
-          description="AptiZaro does not display fabricated player rankings or sample scores. Rankings will appear automatically once real gameplay sessions are recorded."
+          description="AptiZaro does not display fabricated player rankings or sample scores. Rankings will appear automatically once verified session ranking launches."
           action={
             <>
               <Badge variant="neutral" size="md">
-                Backed by Phase 3 &amp; 5
+                Coming Soon
               </Badge>
               <ButtonLink to="/games" variant="outline" size="md">
                 Browse Eight Games

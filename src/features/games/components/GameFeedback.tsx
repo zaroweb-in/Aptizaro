@@ -25,44 +25,42 @@ export function GameFeedback({
       role="status"
       aria-live="polite"
       className={cn(
-        'space-y-2 rounded-2xl border p-4 text-sm backdrop-blur-md',
+        'space-y-2 rounded-2xl border p-4 text-sm',
         isCorrect
-          ? 'animate-feedback-correct motion-reduce:animate-none border-emerald-400/50 bg-emerald-500/20 text-emerald-50 shadow-[0_0_24px_rgba(16,185,129,0.22)]'
+          ? 'animate-feedback-correct motion-reduce:animate-none border-[var(--az-success-border)] bg-[var(--az-success-bg)] text-[var(--az-success-ink)]'
           : isSkipped
-            ? 'border-white/15 bg-white/10 text-slate-100'
-            : 'animate-feedback-incorrect motion-reduce:animate-none border-rose-400/50 bg-rose-500/20 text-rose-50 shadow-[0_0_24px_rgba(244,63,94,0.22)]',
+            ? 'border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-text)]'
+            : 'animate-feedback-incorrect motion-reduce:animate-none border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] text-[var(--az-danger-ink)]',
         className,
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 font-extrabold">
+      <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
         <span className="inline-flex items-center gap-2">
           {isCorrect ? (
-            <CheckCircle2 className="size-4 text-emerald-300" aria-hidden="true" />
+            <CheckCircle2 className="size-4" aria-hidden="true" />
           ) : isSkipped ? (
-            <SkipForward className="size-4 text-slate-300" aria-hidden="true" />
+            <SkipForward className="size-4" aria-hidden="true" />
           ) : (
-            <XCircle className="size-4 text-rose-300" aria-hidden="true" />
+            <XCircle className="size-4" aria-hidden="true" />
           )}
           <span>{isCorrect ? 'Correct!' : isSkipped ? 'Skipped' : 'Incorrect'}</span>
         </span>
 
-        <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-black tabular-nums text-white">
+        <span className="rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-[var(--az-text)]">
           +{result.pointsAwarded} pts
         </span>
       </div>
 
       {!isCorrect && correctAnswerLabel && (
-        <p className="text-xs font-bold text-white">
+        <p className="text-xs font-bold text-[var(--az-text)]">
           Correct answer:{' '}
-          <span className="text-lime-300 underline decoration-lime-300/70">
-            {correctAnswerLabel}
-          </span>
+          <span className="text-[var(--az-lavender-ink)] underline">{correctAnswerLabel}</span>
         </p>
       )}
 
-      {explanation && <p className="text-xs leading-5 text-slate-200">{explanation}</p>}
+      {explanation && <p className="text-xs leading-5 text-[var(--az-text)]">{explanation}</p>}
 
-      <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-200/80">
+      <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--az-text-muted)]">
         <Clock className="size-3" aria-hidden="true" />
         <span>
           {nextLevelLabel

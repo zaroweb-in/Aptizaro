@@ -60,19 +60,22 @@ export function GamesCataloguePage() {
       <Container>
         <SectionHeading
           as="h1"
-          eyebrow="Games catalogue"
-          title="Eight interactive aptitude formats."
-          description="Browse every planned challenge by skill category and difficulty. Playable game engines will be added incrementally in future phases."
+          eyebrow="Games arena"
+          title="Cognitive challenges built for placement prep."
+          description="Play our three live interactive games now — Motion Challenge, Geo Sudoku, and Switch Challenge — or preview the five upcoming formats currently in development."
         />
 
-        <div className="mt-10 flex flex-col gap-4 rounded-2xl border border-white/10 bg-slate-900/60 p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="az-glass mt-10 flex flex-col gap-4 rounded-2xl p-4 lg:flex-row lg:items-center lg:justify-between">
           <div
             className="flex flex-wrap items-center gap-2"
             role="group"
             aria-label="Filter games by skill category"
           >
-            <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              <SlidersHorizontal className="size-3.5 text-lime-300" aria-hidden="true" />
+            <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--az-text-muted)]">
+              <SlidersHorizontal
+                className="size-3.5 text-[var(--az-lavender-ink)]"
+                aria-hidden="true"
+              />
               <span>Category</span>
             </span>
             {filterOptions.map((option) => {
@@ -84,10 +87,10 @@ export function GamesCataloguePage() {
                   aria-pressed={selected}
                   onClick={() => handleSelectGroup(option.value)}
                   className={cn(
-                    'rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300',
+                    'rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]',
                     selected
-                      ? 'border-lime-300 bg-lime-300 text-slate-950'
-                      : 'border-white/10 bg-slate-900 text-slate-300 hover:border-lime-300/50 hover:text-lime-200',
+                      ? 'border-[#D4FF3F] bg-[#D4FF3F] text-[#0B0B0B]'
+                      : 'border-[var(--az-border-strong)] bg-[var(--az-surface)] text-[var(--az-text-muted)] hover:border-[var(--az-lavender)] hover:text-[var(--az-text)]',
                   )}
                 >
                   {option.label}
@@ -99,7 +102,7 @@ export function GamesCataloguePage() {
           <label className="relative block w-full lg:max-w-xs">
             <span className="sr-only">Search games</span>
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[var(--az-text-muted)]"
               aria-hidden="true"
             />
             <input
@@ -107,13 +110,13 @@ export function GamesCataloguePage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search challenges..."
-              className="w-full rounded-full border border-white/10 bg-slate-950/80 py-2 pl-10 pr-4 text-sm text-slate-100 placeholder:text-slate-500 focus:border-lime-300 focus:outline-none focus:ring-2 focus:ring-lime-300/40"
+              className="w-full rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] py-2 pl-10 pr-4 text-sm text-[var(--az-text)] placeholder:text-[var(--az-text-muted)] focus:border-[var(--az-lavender)] focus:bg-[var(--az-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--az-lavender-tint)]"
             />
           </label>
         </div>
 
         {filteredGames.length > 0 ? (
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {filteredGames.map((game) => (
               <GameCard key={game.slug} game={game} />
             ))}

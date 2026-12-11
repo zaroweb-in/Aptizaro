@@ -19,10 +19,10 @@ describe('GamesCataloguePage', () => {
     const user = userEvent.setup()
     renderCatalogue()
 
-    expect(await screen.findAllByRole('link', { name: /practice now/i })).toHaveLength(8)
+    expect(await screen.findAllByRole('link', { name: /play now|view brief/i })).toHaveLength(8)
 
     await user.click(screen.getByRole('button', { name: 'Verbal Ability' }))
-    expect(screen.getAllByRole('link', { name: /practice now/i })).toHaveLength(1)
+    expect(screen.getAllByRole('link', { name: /play now|view brief/i })).toHaveLength(1)
     expect(screen.getByRole('heading', { name: 'Tab Based RC' })).toBeInTheDocument()
 
     await user.type(screen.getByRole('searchbox', { name: /search games/i }), 'zzz-no-match')
@@ -31,13 +31,13 @@ describe('GamesCataloguePage', () => {
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /reset filters/i }))
-    expect(screen.getAllByRole('link', { name: /practice now/i })).toHaveLength(8)
+    expect(screen.getAllByRole('link', { name: /play now|view brief/i })).toHaveLength(8)
   })
 
   it('respects the initial group query parameter from hero deep links', async () => {
     renderCatalogue('/games?group=quantitative')
 
-    expect(await screen.findAllByRole('link', { name: /practice now/i })).toHaveLength(2)
+    expect(await screen.findAllByRole('link', { name: /play now|view brief/i })).toHaveLength(2)
     expect(screen.getByRole('heading', { name: 'Geo Sudoku' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Tab Based DI' })).toBeInTheDocument()
   })

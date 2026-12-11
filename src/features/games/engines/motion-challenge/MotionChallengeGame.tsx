@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Flag,
   Lightbulb,
@@ -12,6 +12,7 @@ import {
   Undo2,
   Wand2,
 } from 'lucide-react'
+import { AuthContext } from '@/features/auth/authContext'
 import { GameFeedback } from '@/features/games/components/GameFeedback'
 import { GameShell } from '@/features/games/components/GameShell'
 import { MotionBoard } from '@/features/games/engines/motion-challenge/MotionBoard'
@@ -28,9 +29,11 @@ import type {
   MotionChallengePuzzle,
   MotionMove,
 } from '@/features/games/engines/motion-challenge/types'
+import { useGameAttemptAutosave } from '@/features/games/hooks/useGameAttemptAutosave'
 import { useGameSession } from '@/features/games/hooks/useGameSession'
 import { useGameTimer } from '@/features/games/hooks/useGameTimer'
 import {
+  MOTION_CHALLENGE_DIFFICULTY_BANDS,
   getDifficultyBandForLevel,
   type MotionChallengeLevelScaling,
 } from '@/features/games/services/difficultyScalingEngine'
@@ -71,6 +74,7 @@ export function MotionChallengeGame() {
   const [autoSolvedRound, setAutoSolvedRound] = useState(false)
   const [hintMove, setHintMove] = useState<MotionMove | null>(null)
   const [instructionsOpen, setInstructionsOpen] = useState(false)
+  const [generationError, setGenerationError] = useState<string | null>(null)
 
   const clearSolveTimer = useCallback(() => {
     if (solveTimerRef.current !== null) {
@@ -84,22 +88,34 @@ export function MotionChallengeGame() {
   }, [clearSolveTimer])
 
   const loadPuzzleForLevel = useCallback(
-    (nextLevelNumber: number, resetRunHistory = false) => {
+    (nextLevelNumber: number, resetRunHistory = false): boolean => {
       clearSolveTimer()
       const excludeFingerprints = resetRunHistory
         ? [levelBundle.puzzle.fingerprint]
         : [...runFingerprintsRef.current, levelBundle.puzzle.fingerprint]
-      const next = generateMotionChallengeLevelPuzzle(nextLevelNumber, excludeFingerprints)
-      runFingerprintsRef.current = resetRunHistory
-        ? [next.puzzle.fingerprint]
-        : [...runFingerprintsRef.current, next.puzzle.fingerprint]
-      setLevelBundle(next)
-      setBoard(cloneMotionBoard(next.puzzle.initialBoard))
-      setMoveHistory([])
-      setMoveCount(0)
-      setIsSolving(false)
-      setAutoSolvedRound(false)
-      setHintMove(null)
+      try {
+        const next = generateMotionChallengeLevelPuzzle(nextLevelNumber, excludeFingerprints)
+        runFingerprintsRef.current = resetRunHistory
+          ? [next.puzzle.fingerprint]
+          : [...runFingerprintsRef.current, next.puzzle.fingerprint]
+        setLevelBundle(next)
+        setBoard(cloneMotionBoard(next.puzzle.initialBoard))
+        setMoveHistory([])
+        setMoveCount(0)
+        setIsSolving(false)
+        setAutoSolvedRound(false)
+        setHintMove(null)
+        setGenerationError(null)
+        return true
+      } catch (error: unknown) {
+        setIsSolving(false)
+        setGenerationError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to generate a qualifying Motion Challenge puzzle.',
+        )
+        return false
+      }
     },
     [clearSolveTimer, levelBundle.puzzle.fingerprint],
   )
@@ -110,6 +126,9 @@ export function MotionChallengeGame() {
     },
     [loadPuzzleForLevel],
   )
+
+  const authContext = useContext(AuthContext)
+  const authUserId = authContext ? (authContext.user?.id ?? null) : undefined
 
   const handleRunFinished = useCallback(
     (summary: { metrics: GameRunMetrics; lifecycle: GameLifecycleState }) => {
@@ -127,17 +146,18 @@ export function MotionChallengeGame() {
 
       setSavedStats(outcome.stats)
       setIsNewBestScore(outcome.isNewBestScore)
-      void saveGameAttemptHistory('motion-challenge', summary.metrics, summary.lifecycle).catch(
-        (error: unknown) => {
-          console.error('Unable to save Motion Challenge attempt history:', error)
-        },
-      )
+      void saveGameAttemptHistory('motion-challenge', summary.metrics, summary.lifecycle, {
+        userId: authUserId,
+      }).catch((error: unknown) => {
+        console.error('Unable to save Motion Challenge attempt history:', error)
+      })
     },
-    [clearSolveTimer],
+    [authUserId, clearSolveTimer],
   )
 
   const session = useGameSession({
     runDurationSeconds: STANDARD_RUN_DURATION_SECONDS,
+    difficultyBands: MOTION_CHALLENGE_DIFFICULTY_BANDS,
     onAdvanceLevel: handleAdvanceLevel,
     onRunFinished: handleRunFinished,
   })
@@ -159,6 +179,7 @@ export function MotionChallengeGame() {
   const isTimerRunning =
     !session.isRunComplete &&
     !instructionsOpen &&
+    generationError === null &&
     (session.lifecycle === 'ACTIVE' ||
       session.lifecycle === 'SUBMITTED' ||
       session.lifecycle === 'SCORED')
@@ -172,6 +193,12 @@ export function MotionChallengeGame() {
     },
   })
 
+  const { flushInterruptedBeforeRestart } = useGameAttemptAutosave({
+    gameSlug: 'motion-challenge',
+    session,
+    elapsedSeconds: timer.elapsedSeconds,
+  })
+
   const handleStartGame = useCallback(() => {
     setIsNewBestScore(false)
     loadPuzzleForLevel(1, true)
@@ -180,11 +207,12 @@ export function MotionChallengeGame() {
   }, [loadPuzzleForLevel, session, timer])
 
   const handlePlayAgain = useCallback(() => {
+    flushInterruptedBeforeRestart()
     setIsNewBestScore(false)
     loadPuzzleForLevel(1, true)
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.restartRun(true)
-  }, [loadPuzzleForLevel, session, timer])
+  }, [flushInterruptedBeforeRestart, loadPuzzleForLevel, session, timer])
 
   const handleMove = useCallback(
     (move: MotionMove) => {
@@ -354,7 +382,7 @@ export function MotionChallengeGame() {
   const lastResult = session.lastResult
   const nextBand =
     lastResult?.outcome === 'correct'
-      ? getDifficultyBandForLevel(session.currentLevelNumber + 1)
+      ? getDifficultyBandForLevel(session.currentLevelNumber + 1, MOTION_CHALLENGE_DIFFICULTY_BANDS)
       : null
   const canUseHint = !session.usedHintInRound && currentScaling.hintAllowed
 
@@ -376,6 +404,7 @@ export function MotionChallengeGame() {
       canSolve={true}
       isSolving={isSolving}
       isSessionComplete={session.isRunComplete}
+      difficultyBands={MOTION_CHALLENGE_DIFFICULTY_BANDS}
       hideFooterControls={session.lifecycle !== 'READY'}
       instructionsOpen={instructionsOpen}
       onOpenInstructions={() => setInstructionsOpen(true)}
@@ -392,8 +421,8 @@ export function MotionChallengeGame() {
         <>
           <p>
             Slide horizontal and vertical obstacles out of the way so the{' '}
-            <strong className="text-rose-300">red ball</strong> can reach the{' '}
-            <strong className="text-lime-300">target hole</strong>.
+            <strong className="text-[var(--az-chartreuse-ink)]">active ball</strong> can reach the{' '}
+            <strong className="text-[var(--az-lavender-ink)]">target hole</strong>.
           </p>
           <ul className="list-disc space-y-2 pl-5">
             <li>
@@ -405,7 +434,7 @@ export function MotionChallengeGame() {
               up/down. Every drag across any distance counts as 1 move.
             </li>
             <li>
-              <strong>Fixed walls:</strong> Dark metallic wall tiles block both blocks and the ball.
+              <strong>Fixed walls:</strong> Solid wall tiles block both blocks and the ball.
             </li>
             <li>
               <strong>Scoring &amp; Controls:</strong> Fewer moves earn up to{' '}
@@ -417,46 +446,47 @@ export function MotionChallengeGame() {
       }
     >
       {session.lifecycle === 'READY' ? (
-        <div className="mx-auto max-w-2xl rounded-2xl border border-indigo-300/20 bg-[#0d1230]/85 p-5 text-center backdrop-blur-md sm:p-7">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-lime-300/35 bg-lime-300/15 px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-lime-200">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] p-5 text-center sm:p-7">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-3.5 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[var(--az-lavender-ink)]">
             <Route className="size-3.5" aria-hidden="true" />
             <span>6-Minute Endless Challenge</span>
           </span>
 
-          <h2 className="mt-3 text-2xl font-black text-white sm:text-3xl">
+          <h2 className="mt-3 font-display text-2xl font-bold text-[var(--az-text)] sm:text-3xl">
             Clear sliding blocks &amp; reach the hole
           </h2>
 
-          <p className="mx-auto mt-2.5 max-w-xl text-sm leading-6 text-slate-300">
+          <p className="mx-auto mt-2.5 max-w-xl text-sm leading-6 text-[var(--az-text-muted)]">
             Drag blocks along their lanes and slide the{' '}
-            <strong className="text-rose-300">red ball</strong> to the target hole in as few moves
-            as possible across a continuous <strong className="text-white">06:00</strong> timed run.
+            <strong className="text-[var(--az-text)]">active ball</strong> to the target hole in as
+            few moves as possible across a continuous{' '}
+            <strong className="text-[var(--az-text)]">06:00</strong> timed run.
           </p>
 
           {savedStats.totalRuns > 0 && (
             <div className="mx-auto mt-5 grid max-w-md grid-cols-3 gap-3">
-              <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
                   Best Score
                 </p>
-                <p className="mt-1 text-lg font-black tabular-nums text-lime-300">
+                <p className="mt-1 font-display text-lg font-bold tabular-nums text-[var(--az-chartreuse-ink)]">
                   {savedStats.bestScore}
                 </p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
                   Peak Level
                 </p>
-                <p className="mt-1 inline-flex items-center gap-1 text-lg font-black tabular-nums text-cyan-200">
+                <p className="mt-1 inline-flex items-center gap-1 font-display text-lg font-bold tabular-nums text-[var(--az-lavender-ink)]">
                   <Trophy className="size-4" aria-hidden="true" />
                   {savedStats.highestLevelReached}
                 </p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
                   Best Accuracy
                 </p>
-                <p className="mt-1 text-lg font-black tabular-nums text-white">
+                <p className="mt-1 font-display text-lg font-bold tabular-nums text-[var(--az-text)]">
                   {savedStats.bestAccuracyPercent}%
                 </p>
               </div>
@@ -467,7 +497,7 @@ export function MotionChallengeGame() {
             <button
               type="button"
               onClick={handleStartGame}
-              className="inline-flex items-center gap-2.5 rounded-full bg-lime-300 px-8 py-3.5 text-base font-extrabold text-slate-950 shadow-[0_0_30px_rgba(190,242,100,0.4)] transition hover:-translate-y-0.5 hover:bg-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1230]"
+              className="inline-flex items-center gap-2.5 rounded-full bg-[#D4FF3F] px-8 py-3.5 text-base font-bold text-[#0B0B0B] shadow-[0_12px_28px_-12px_rgba(212,255,63,0.5)] transition hover:-translate-y-0.5 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-surface)]"
             >
               <Play className="size-5" aria-hidden="true" />
               <span>START GAME</span>
@@ -477,25 +507,29 @@ export function MotionChallengeGame() {
       ) : (
         <div className="flex flex-col items-center justify-center gap-2.5">
           {/* MOVES / TARGET / COMPACT HORIZONTAL CONTROLS TOOLBAR ABOVE BOARD */}
-          <div className="flex w-full max-w-[780px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-300/20 bg-[#0d1230]/85 px-3 py-2 backdrop-blur-md">
+          <div className="flex w-full max-w-[780px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] px-3 py-2">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-1 text-xs font-bold text-slate-200">
-                <Move className="size-3.5 text-cyan-300" aria-hidden="true" />
-                <span className="text-[11px] uppercase tracking-wider text-slate-400">Moves</span>
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] px-2.5 py-1 text-xs font-bold text-[var(--az-text)]">
+                <Move className="size-3.5 text-[var(--az-lavender-ink)]" aria-hidden="true" />
+                <span className="text-[11px] uppercase tracking-wider text-[var(--az-text-muted)]">
+                  Moves
+                </span>
                 <span
                   data-testid="motion-current-moves"
-                  className="text-sm font-black tabular-nums text-white"
+                  className="text-sm font-extrabold tabular-nums text-[var(--az-text)]"
                 >
                   {moveCount}
                 </span>
               </div>
 
-              <div className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-1 text-xs font-bold text-slate-200">
-                <Sparkles className="size-3.5 text-lime-300" aria-hidden="true" />
-                <span className="text-[11px] uppercase tracking-wider text-slate-400">Target</span>
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] px-2.5 py-1 text-xs font-bold text-[var(--az-text)]">
+                <Sparkles className="size-3.5 text-[var(--az-chartreuse-ink)]" aria-hidden="true" />
+                <span className="text-[11px] uppercase tracking-wider text-[var(--az-text-muted)]">
+                  Target
+                </span>
                 <span
                   data-testid="motion-target-moves"
-                  className="text-sm font-black tabular-nums text-lime-300"
+                  className="text-sm font-extrabold tabular-nums text-[var(--az-chartreuse-ink)]"
                 >
                   {currentPuzzle.optimalMoves}
                 </span>
@@ -509,7 +543,7 @@ export function MotionChallengeGame() {
                     type="button"
                     onClick={handleUndo}
                     disabled={moveHistory.length === 0 || isSolving}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-bold text-slate-200 transition hover:border-cyan-300/60 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 disabled:pointer-events-none disabled:opacity-40"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-3 py-1 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-lavender)] hover:text-[var(--az-lavender-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
                   >
                     <Undo2 className="size-3.5" aria-hidden="true" />
                     <span>Undo</span>
@@ -519,7 +553,7 @@ export function MotionChallengeGame() {
                     type="button"
                     onClick={handleResetBoard}
                     disabled={isSolving}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-bold text-slate-200 transition hover:border-white/35 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 disabled:pointer-events-none disabled:opacity-40"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-3 py-1 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-lavender)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
                   >
                     <RotateCcw className="size-3.5" aria-hidden="true" />
                     <span>Restart Board</span>
@@ -530,7 +564,7 @@ export function MotionChallengeGame() {
                       type="button"
                       onClick={handleHint}
                       disabled={isSolving}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-bold text-slate-200 transition hover:border-amber-300/60 hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 disabled:pointer-events-none disabled:opacity-40"
+                      className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-3 py-1 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-warning-border)] hover:text-[var(--az-warning-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
                     >
                       <Lightbulb className="size-3.5" aria-hidden="true" />
                       <span>Hint</span>
@@ -541,7 +575,7 @@ export function MotionChallengeGame() {
                     type="button"
                     onClick={handleSolve}
                     disabled={isSolving}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-violet-300/35 bg-violet-500/15 px-3 py-1 text-xs font-bold text-violet-200 transition hover:border-violet-300/75 hover:bg-violet-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300 disabled:pointer-events-none disabled:opacity-40"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-3 py-1 text-xs font-bold text-[var(--az-lavender-ink)] transition hover:bg-[#CBB3E8] hover:text-[#0B0B0B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
                   >
                     <Wand2 className="size-3.5" aria-hidden="true" />
                     <span>{isSolving ? 'Solving...' : 'Solve (0 pts)'}</span>
@@ -551,7 +585,7 @@ export function MotionChallengeGame() {
                     type="button"
                     onClick={handleSkip}
                     disabled={isSolving}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-xs font-bold text-slate-200 transition hover:border-white/35 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 disabled:pointer-events-none disabled:opacity-40"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-3 py-1 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-lavender)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
                   >
                     <SkipForward className="size-3.5" aria-hidden="true" />
                     <span>Skip</span>
@@ -560,7 +594,7 @@ export function MotionChallengeGame() {
                   <button
                     type="button"
                     onClick={handleAbandon}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-slate-400 transition hover:bg-rose-500/15 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-[var(--az-text-muted)] transition hover:bg-[var(--az-danger-bg)] hover:text-[var(--az-danger-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                   >
                     <Flag className="size-3.5" aria-hidden="true" />
                     <span>End Run</span>
@@ -571,7 +605,7 @@ export function MotionChallengeGame() {
               <button
                 type="button"
                 onClick={handlePlayAgain}
-                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-bold text-slate-200 transition hover:border-lime-300/60 hover:text-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
+                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-2.5 py-1 text-xs font-bold text-[var(--az-text)] transition hover:border-[#D4FF3F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]"
               >
                 <RotateCcw className="size-3.5" aria-hidden="true" />
                 <span>Restart Run</span>
@@ -582,7 +616,7 @@ export function MotionChallengeGame() {
           {isSolving && (
             <div
               role="status"
-              className="w-full max-w-[510px] rounded-xl border border-violet-300/40 bg-violet-500/20 px-3 py-1.5 text-center text-xs font-bold text-violet-100"
+              className="w-full max-w-[510px] rounded-xl border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-3 py-1.5 text-center text-xs font-bold text-[var(--az-lavender-ink)]"
             >
               Auto-solving with BFS pathfinding (0 pts awarded for auto-solve)...
             </div>
@@ -591,9 +625,9 @@ export function MotionChallengeGame() {
           {session.usedHintInRound && hintMove && session.lifecycle === 'ACTIVE' && (
             <div
               role="status"
-              className="flex w-full max-w-[510px] items-center justify-center gap-2 rounded-xl border border-amber-300/35 bg-amber-400/15 px-3 py-1.5 text-xs text-amber-100"
+              className="flex w-full max-w-[510px] items-center justify-center gap-2 rounded-xl border border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] px-3 py-1.5 text-xs text-[var(--az-warning-ink)]"
             >
-              <Lightbulb className="size-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+              <Lightbulb className="size-3.5 shrink-0" aria-hidden="true" />
               <span>
                 Hint:{' '}
                 {hintMove.kind === 'ball'
@@ -625,6 +659,23 @@ export function MotionChallengeGame() {
             hintMove={hintMove}
             onMove={handleMove}
           />
+
+          {generationError && (
+            <div
+              role="alert"
+              className="w-full max-w-[510px] rounded-2xl border border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] p-3.5 text-center text-xs text-[var(--az-danger-ink)]"
+            >
+              <p className="font-semibold">{generationError}</p>
+              <button
+                type="button"
+                onClick={() => loadPuzzleForLevel(session.currentLevelNumber)}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--az-danger-border)] bg-[var(--az-surface)] px-3.5 py-1 font-bold text-[var(--az-text)] transition hover:border-[#D4FF3F]"
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                <span>Retry Puzzle Generation</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </GameShell>

@@ -12,12 +12,12 @@ export function LoadingState({ label = 'Loading...', className }: LoadingStatePr
       role="status"
       aria-live="polite"
       className={cn(
-        'flex flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-slate-900/70 px-6 py-12 text-center',
+        'az-glass flex flex-col items-center justify-center gap-3 rounded-2xl px-6 py-12 text-center',
         className,
       )}
     >
-      <Loader2 className="size-6 animate-spin text-lime-300" aria-hidden="true" />
-      <p className="text-sm font-medium text-slate-300">{label}</p>
+      <Loader2 className="size-6 animate-spin text-[var(--az-lavender)]" aria-hidden="true" />
+      <p className="text-sm font-medium text-[var(--az-text-muted)]">{label}</p>
     </div>
   )
 }

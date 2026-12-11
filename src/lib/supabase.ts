@@ -28,6 +28,14 @@ export const supabaseConfigError: string | null = getConfigError(
 
 export const isSupabaseConfigured: boolean = supabaseConfigError === null
 
+export const supabaseRestConfig: { url: string; publishableKey: string } | null =
+  isSupabaseConfigured
+    ? {
+        url: rawSupabaseUrl.replace(/\/+$/, ''),
+        publishableKey: rawSupabasePublishableKey,
+      }
+    : null
+
 export const supabase: SupabaseClient<Database> | null = isSupabaseConfigured
   ? createClient<Database>(rawSupabaseUrl, rawSupabasePublishableKey, {
       auth: {

@@ -46,17 +46,17 @@ export function GameHeader({
     lifecycle === 'ACTIVE' || lifecycle === 'SUBMITTED' || lifecycle === 'SCORED'
 
   return (
-    <div className="space-y-2 border-b border-white/10 pb-2.5">
+    <div className="space-y-2 border-b border-[var(--az-border)] pb-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <h1 className="mr-1 text-xl font-black tracking-tight text-white sm:text-2xl">
+            <h1 className="mr-1 font-display text-xl font-bold tracking-tight text-[var(--az-text)] sm:text-2xl">
               {title}
             </h1>
-            <span className="rounded-full border border-lime-300/35 bg-lime-300/15 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-lime-200">
+            <span className="rounded-full border border-[var(--az-chartreuse-border)] bg-[var(--az-chartreuse-tint)] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[var(--az-chartreuse-ink)]">
               LEVEL {levelNumber} / {band.label.toUpperCase()}
             </span>
-            <span className="hidden rounded-full border border-indigo-300/20 bg-white/[0.06] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-200 sm:inline-flex">
+            <span className="hidden rounded-full border border-[var(--az-border)] bg-[var(--az-surface-inset)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)] sm:inline-flex">
               {category}
             </span>
             <span
@@ -84,7 +84,7 @@ export function GameHeader({
           <button
             type="button"
             onClick={onOpenInstructions}
-            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-bold text-slate-200 backdrop-blur-md transition hover:border-lime-300/60 hover:text-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#131136]"
+            className="inline-flex items-center gap-1 rounded-xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] px-3 py-2 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-lavender)] hover:text-[var(--az-lavender-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-surface)]"
           >
             <HelpCircle className="size-3.5" aria-hidden="true" />
             <span>Rules</span>

@@ -1,5 +1,5 @@
 export type GameLifecycleState =
-  'READY' | 'ACTIVE' | 'SUBMITTED' | 'SCORED' | 'EXPIRED' | 'ABANDONED'
+  'READY' | 'ACTIVE' | 'SUBMITTED' | 'SCORED' | 'EXPIRED' | 'ABANDONED' | 'INTERRUPTED'
 
 export type EndlessDifficultyBandId =
   | 'very-easy'
@@ -42,6 +42,8 @@ export interface GameRunMetrics {
   highestLevelReached: number
   accuracyPercent: number
   totalElapsedSeconds: number
+  durationSeconds?: number
+  remainingSeconds?: number
   rankedEligible: boolean
   results: readonly ScoredRoundResult[]
 }

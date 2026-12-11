@@ -36,6 +36,7 @@ export function computeRunMetrics(
   totalElapsedSeconds: number,
   pendingHintUsed: boolean,
   startedAt: string,
+  durationSeconds = STANDARD_RUN_DURATION_SECONDS,
 ): GameRunMetrics {
   let totalScore = 0
   let correctCount = 0
@@ -59,6 +60,9 @@ export function computeRunMetrics(
 
   const totalAnswered = results.length
   const accuracyPercent = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0
+  const safeDuration = Math.max(1, Math.floor(durationSeconds))
+  const safeElapsed = Math.max(0, Math.min(safeDuration, Math.floor(totalElapsedSeconds)))
+  const remainingSeconds = Math.max(0, safeDuration - safeElapsed)
 
   return {
     attemptId,
@@ -70,7 +74,9 @@ export function computeRunMetrics(
     levelsCompleted: correctCount,
     highestLevelReached,
     accuracyPercent,
-    totalElapsedSeconds,
+    totalElapsedSeconds: safeElapsed,
+    durationSeconds: safeDuration,
+    remainingSeconds,
     rankedEligible,
     results,
   }
@@ -108,6 +114,16 @@ export function useGameSession({
   const onAdvanceLevelRef = useRef(onAdvanceLevel)
   const onRunFinishedRef = useRef(onRunFinished)
 
+  // Live synchronous refs guarantee exact state during unload/unmount or mid-turn interruptions.
+  const liveAttemptIdRef = useRef(attemptId)
+  const liveStartedAtRef = useRef(startedAt)
+  const liveLifecycleRef = useRef<GameLifecycleState>(lifecycle)
+  const liveIsRunCompleteRef = useRef(isRunComplete)
+  const liveResultsRef = useRef<ScoredRoundResult[]>(results)
+  const liveHighestLevelRef = useRef(highestLevelReached)
+  const liveUsedHintRef = useRef(usedHintInRound)
+  const liveCurrentLevelRef = useRef(currentLevelNumber)
+
   useEffect(() => {
     onAdvanceLevelRef.current = onAdvanceLevel
   }, [onAdvanceLevel])
@@ -137,21 +153,45 @@ export function useGameSession({
     finalElapsedSeconds,
     usedHintInRound,
     startedAt,
+    runDurationSeconds,
+  )
+
+  const getLiveMetrics = useCallback(
+    (totalRunElapsedSeconds: number): GameRunMetrics =>
+      computeRunMetrics(
+        liveAttemptIdRef.current,
+        liveResultsRef.current,
+        liveHighestLevelRef.current,
+        totalRunElapsedSeconds,
+        liveUsedHintRef.current,
+        liveStartedAtRef.current,
+        runDurationSeconds,
+      ),
+    [runDurationSeconds],
   )
 
   const startRun = useCallback(() => {
     clearAutoAdvanceTimer()
+    const nextStartedAt = new Date().toISOString()
     submissionLockRef.current = false
     lastLevelElapsedAnchorRef.current = 0
+    liveStartedAtRef.current = nextStartedAt
+    liveIsRunCompleteRef.current = false
+    liveLifecycleRef.current = 'ACTIVE'
+    liveUsedHintRef.current = false
+    liveResultsRef.current = []
+    liveHighestLevelRef.current = 1
+    liveCurrentLevelRef.current = 1
     setPendingSubmission(null)
     setUsedHintInRound(false)
     setIsRunComplete(false)
     setFinalElapsedSeconds(0)
-    setStartedAt(new Date().toISOString())
+    setStartedAt(nextStartedAt)
     setLifecycle('ACTIVE')
   }, [clearAutoAdvanceTimer])
 
   const markHintUsed = useCallback(() => {
+    liveUsedHintRef.current = true
     setUsedHintInRound(true)
   }, [])
 
@@ -169,16 +209,23 @@ export function useGameSession({
       const nextLevelNumber =
         submission.outcome === 'correct' ? submission.levelNumber + 1 : submission.levelNumber
 
-      setResults((prev) => [...prev, scored])
-      if (nextLevelNumber > highestLevelReached) {
-        setHighestLevelReached(nextLevelNumber)
-      }
+      const updatedResults = [...liveResultsRef.current, scored]
+      liveResultsRef.current = updatedResults
+      const nextHighest = Math.max(liveHighestLevelRef.current, nextLevelNumber)
+      liveHighestLevelRef.current = nextHighest
+      liveLifecycleRef.current = 'SCORED'
+
+      setResults(updatedResults)
+      setHighestLevelReached(nextHighest)
       setLifecycle('SCORED')
 
       if (scheduleAutoAdvance) {
         clearAutoAdvanceTimer()
         autoAdvanceTimerRef.current = window.setTimeout(() => {
           submissionLockRef.current = false
+          liveUsedHintRef.current = false
+          liveCurrentLevelRef.current = nextLevelNumber
+          liveLifecycleRef.current = 'ACTIVE'
           setPendingSubmission(null)
           setUsedHintInRound(false)
           setCurrentLevelNumber(nextLevelNumber)
@@ -189,7 +236,7 @@ export function useGameSession({
 
       return scored
     },
-    [autoAdvanceDelayMs, clearAutoAdvanceTimer, highestLevelReached],
+    [autoAdvanceDelayMs, clearAutoAdvanceTimer],
   )
 
   const submitAnswer = useCallback(
@@ -213,7 +260,7 @@ export function useGameSession({
         correctAnswer,
         questionSnapshot,
       } = options
-      if (lifecycle !== 'ACTIVE' || submissionLockRef.current) {
+      if (liveLifecycleRef.current !== 'ACTIVE' || submissionLockRef.current) {
         return null
       }
 
@@ -221,20 +268,22 @@ export function useGameSession({
       const levelElapsed = Math.max(0, totalRunElapsedSeconds - lastLevelElapsedAnchorRef.current)
       lastLevelElapsedAnchorRef.current = totalRunElapsedSeconds
 
-      const band = getDifficultyBandForLevel(currentLevelNumber, difficultyBands)
+      const activeLevelNumber = liveCurrentLevelRef.current
+      const band = getDifficultyBandForLevel(activeLevelNumber, difficultyBands)
       const submission: RoundSubmission = {
         puzzleId,
-        levelNumber: currentLevelNumber,
+        levelNumber: activeLevelNumber,
         difficultyBand: band.id,
         selectedOptionId,
         elapsedSeconds: levelElapsed,
-        usedHint: usedHintInRound,
+        usedHint: liveUsedHintRef.current,
         outcome,
         pointsOverride,
         correctAnswer,
         questionSnapshot,
       }
 
+      liveLifecycleRef.current = 'SUBMITTED'
       setPendingSubmission(submission)
       setLifecycle('SUBMITTED')
 
@@ -244,66 +293,84 @@ export function useGameSession({
 
       return null
     },
-    [currentLevelNumber, difficultyBands, finalizeSubmittedScore, lifecycle, usedHintInRound],
+    [difficultyBands, finalizeSubmittedScore],
   )
 
   const finishRun = useCallback(
-    (endState: 'EXPIRED' | 'ABANDONED', totalRunElapsedSeconds: number) => {
-      if (isRunComplete || lifecycle === 'EXPIRED' || lifecycle === 'ABANDONED') {
-        return
+    (endState: 'EXPIRED' | 'ABANDONED' | 'INTERRUPTED', totalRunElapsedSeconds: number) => {
+      if (
+        liveIsRunCompleteRef.current ||
+        liveLifecycleRef.current === 'EXPIRED' ||
+        liveLifecycleRef.current === 'ABANDONED' ||
+        liveLifecycleRef.current === 'INTERRUPTED'
+      ) {
+        return null
       }
       clearAutoAdvanceTimer()
       submissionLockRef.current = true
-      setFinalElapsedSeconds(totalRunElapsedSeconds)
+      liveIsRunCompleteRef.current = true
+      liveLifecycleRef.current = endState
+
+      const finalMetrics = getLiveMetrics(totalRunElapsedSeconds)
+      setFinalElapsedSeconds(finalMetrics.totalElapsedSeconds)
       setLifecycle(endState)
       setIsRunComplete(true)
 
-      const finalMetrics = computeRunMetrics(
-        attemptId,
-        results,
-        highestLevelReached,
-        totalRunElapsedSeconds,
-        usedHintInRound,
-        startedAt,
-      )
       onRunFinishedRef.current?.({
         metrics: finalMetrics,
         lifecycle: endState,
       })
+
+      return {
+        metrics: finalMetrics,
+        lifecycle: endState,
+      }
     },
-    [
-      attemptId,
-      clearAutoAdvanceTimer,
-      highestLevelReached,
-      isRunComplete,
-      lifecycle,
-      results,
-      usedHintInRound,
-      startedAt,
-    ],
+    [clearAutoAdvanceTimer, getLiveMetrics],
   )
 
   const expireRun = useCallback(
     (totalRunElapsedSeconds = runDurationSeconds) => {
-      finishRun('EXPIRED', totalRunElapsedSeconds)
+      return finishRun('EXPIRED', totalRunElapsedSeconds)
     },
     [finishRun, runDurationSeconds],
   )
 
   const abandonRun = useCallback(
     (totalRunElapsedSeconds: number) => {
-      if (lifecycle === 'READY') return
-      finishRun('ABANDONED', totalRunElapsedSeconds)
+      if (liveLifecycleRef.current === 'READY') return null
+      return finishRun('ABANDONED', totalRunElapsedSeconds)
     },
-    [finishRun, lifecycle],
+    [finishRun],
+  )
+
+  const interruptRun = useCallback(
+    (totalRunElapsedSeconds: number) => {
+      if (liveLifecycleRef.current === 'READY') return null
+      return finishRun('INTERRUPTED', totalRunElapsedSeconds)
+    },
+    [finishRun],
   )
 
   const restartRun = useCallback(
     (startImmediately = true) => {
       clearAutoAdvanceTimer()
+      const nextAttemptId = createRunAttemptId()
+      const nextStartedAt = new Date().toISOString()
+      const nextLifecycle: GameLifecycleState = startImmediately ? 'ACTIVE' : 'READY'
+
       submissionLockRef.current = false
       lastLevelElapsedAnchorRef.current = 0
-      setAttemptId(createRunAttemptId())
+      liveAttemptIdRef.current = nextAttemptId
+      liveStartedAtRef.current = nextStartedAt
+      liveCurrentLevelRef.current = 1
+      liveHighestLevelRef.current = 1
+      liveUsedHintRef.current = false
+      liveResultsRef.current = []
+      liveIsRunCompleteRef.current = false
+      liveLifecycleRef.current = nextLifecycle
+
+      setAttemptId(nextAttemptId)
       setCurrentLevelNumber(1)
       setHighestLevelReached(1)
       setPendingSubmission(null)
@@ -311,8 +378,8 @@ export function useGameSession({
       setResults([])
       setIsRunComplete(false)
       setFinalElapsedSeconds(0)
-      setStartedAt(new Date().toISOString())
-      setLifecycle(startImmediately ? 'ACTIVE' : 'READY')
+      setStartedAt(nextStartedAt)
+      setLifecycle(nextLifecycle)
     },
     [clearAutoAdvanceTimer],
   )
@@ -334,6 +401,8 @@ export function useGameSession({
     finalizeSubmittedScore,
     expireRun,
     abandonRun,
+    interruptRun,
     restartRun,
+    getLiveMetrics,
   }
 }

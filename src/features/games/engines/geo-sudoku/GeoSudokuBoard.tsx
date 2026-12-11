@@ -29,17 +29,17 @@ export function GeoSudokuBoard({ puzzle, lifecycle, selectedChoice }: GeoSudokuB
 
   return (
     <div key={puzzle.puzzleId} className="animate-level-enter motion-reduce:animate-none space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-300">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[var(--az-text-muted)]">
         <span>
           Grid:{' '}
-          <strong className="text-white">
+          <strong className="text-[var(--az-text)]">
             {puzzle.gridSize} × {puzzle.gridSize}
           </strong>{' '}
           (row &amp; column uniqueness)
         </span>
         <span>
           Target:{' '}
-          <strong className="text-lime-300">
+          <strong className="text-[var(--az-chartreuse-ink)]">
             Row {puzzle.targetRow + 1}, Col {puzzle.targetCol + 1}
           </strong>
         </span>
@@ -91,7 +91,10 @@ export function GeoSudokuBoard({ puzzle, lifecycle, selectedChoice }: GeoSudokuB
                 )}
               >
                 {isReady && !isTarget ? (
-                  <span className="size-2.5 rounded-full bg-indigo-300/25" aria-hidden="true" />
+                  <span
+                    className="size-2.5 rounded-full bg-[var(--az-lavender-border)]"
+                    aria-hidden="true"
+                  />
                 ) : displaySymbol ? (
                   <GeoSymbolIcon
                     symbol={displaySymbol}
@@ -103,13 +106,16 @@ export function GeoSudokuBoard({ puzzle, lifecycle, selectedChoice }: GeoSudokuB
                   />
                 ) : isTarget ? (
                   <span
-                    className="text-2xl font-black text-lime-300 drop-shadow-[0_0_12px_rgba(190,242,100,0.6)] sm:text-3xl"
+                    className="font-display text-2xl font-extrabold text-[var(--az-chartreuse-ink)] sm:text-3xl"
                     aria-hidden="true"
                   >
                     ?
                   </span>
                 ) : (
-                  <span className="text-sm font-bold text-indigo-300/25" aria-hidden="true">
+                  <span
+                    className="text-sm font-bold text-[var(--az-text-muted)]/45"
+                    aria-hidden="true"
+                  >
                     •
                   </span>
                 )}
@@ -120,7 +126,7 @@ export function GeoSudokuBoard({ puzzle, lifecycle, selectedChoice }: GeoSudokuB
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-200/70">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
           Symbols:
         </span>
         {puzzle.symbolPool.map((symbolId) => {
@@ -128,7 +134,7 @@ export function GeoSudokuBoard({ puzzle, lifecycle, selectedChoice }: GeoSudokuB
           return (
             <span
               key={symbolId}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] font-semibold text-slate-200"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-border)] bg-[var(--az-surface-inset)] px-2.5 py-1 text-[11px] font-semibold text-[var(--az-text)]"
             >
               <GeoSymbolIcon symbol={symbolId} className="size-4" />
               <span>{meta.label}</span>

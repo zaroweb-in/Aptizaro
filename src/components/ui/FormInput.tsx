@@ -30,7 +30,7 @@ export function FormInput({
     <div className="space-y-1.5">
       <label
         htmlFor={inputId}
-        className="block text-xs font-semibold uppercase tracking-wider text-slate-300"
+        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--az-text-muted)]"
       >
         {label}
       </label>
@@ -41,10 +41,10 @@ export function FormInput({
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'w-full rounded-xl border bg-slate-950/80 px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 transition focus:outline-none focus:ring-2',
+            'w-full rounded-xl border bg-[var(--az-surface-inset)] px-4 py-3 text-sm text-[var(--az-text)] placeholder:text-[var(--az-text-muted)] transition focus:bg-[var(--az-surface)] focus:outline-none focus:ring-2',
             error
-              ? 'border-rose-400/70 focus:border-rose-400 focus:ring-rose-400/30'
-              : 'border-white/10 focus:border-lime-300 focus:ring-lime-300/30',
+              ? 'border-[var(--az-danger-border)] focus:border-[var(--az-danger-ink)] focus:ring-[var(--az-danger-bg)]'
+              : 'border-[var(--az-border-strong)] focus:border-[var(--az-lavender)] focus:ring-[var(--az-lavender-tint)]',
             rightSlot && 'pr-11',
             className,
           )}
@@ -56,12 +56,12 @@ export function FormInput({
       </div>
 
       {hint && !error && (
-        <p id={hintId} className="text-xs text-slate-500">
+        <p id={hintId} className="text-xs text-[var(--az-text-muted)]">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-xs font-medium text-rose-300">
+        <p id={errorId} role="alert" className="text-xs font-medium text-[var(--az-danger-ink)]">
           {error}
         </p>
       )}

@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { CheckCircle2, Loader2, LogOut, ShieldCheck, User as UserIcon } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { CheckCircle2, Loader2, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { Badge } from '@/components/ui/Badge'
@@ -8,60 +8,52 @@ import { Card } from '@/components/ui/Card'
 import { Container } from '@/components/ui/Container'
 import { FormInput } from '@/components/ui/FormInput'
 import { SectionHeading } from '@/components/ui/SectionHeading'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { useAuth } from '@/features/auth/useAuth'
-import { getMyProfile, updateMyProfile } from '@/features/profile/profileService'
-import type { Profile } from '@/lib/database.types'
+import { APTI_AVATARS, toStoredAvatarUrl, type AptiAvatarId } from '@/features/profile/avatars'
+import { updateMyProfile } from '@/features/profile/profileService'
+import { notifyProfileUpdated, useProfileIdentity } from '@/features/profile/useProfileIdentity'
+import { useTheme } from '@/features/theme/themeState'
+import { cn } from '@/lib/utils/cn'
 
 export function ProfilePage() {
   const { user, signOut } = useAuth()
+  const {
+    profile,
+    setProfile,
+    loading: profileLoading,
+    profileError,
+    identity,
+  } = useProfileIdentity()
+  const { theme, setTheme } = useTheme()
   const navigate = useNavigate()
 
-  const [profile, setProfile] = useState<Profile | null>(null)
-  const [profileLoading, setProfileLoading] = useState(true)
-  const [profileError, setProfileError] = useState<string | null>(null)
-  const [displayName, setDisplayName] = useState('')
+  const [draftNameState, setDraftNameState] = useState<{ userId: string; value: string } | null>(
+    null,
+  )
   const [saving, setSaving] = useState(false)
-  const [saveSuccess, setSaveSuccess] = useState(false)
+  const [savingAvatarId, setSavingAvatarId] = useState<AptiAvatarId | null>(null)
+  const [saveSuccess, setSaveSuccess] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [signingOut, setSigningOut] = useState(false)
 
-  useEffect(() => {
-    if (!user) return
+  if (!user || !identity) {
+    return null
+  }
 
-    let active = true
+  const displayNameInput =
+    draftNameState && draftNameState.userId === user.id
+      ? draftNameState.value
+      : (profile?.display_name ?? identity.displayName)
 
-    void getMyProfile(user.id)
-      .then((loadedProfile) => {
-        if (!active) return
-        setProfile(loadedProfile)
-        const fallbackName =
-          typeof user.user_metadata?.display_name === 'string'
-            ? user.user_metadata.display_name
-            : ''
-        setDisplayName(loadedProfile?.display_name ?? fallbackName)
-        setProfileLoading(false)
-      })
-      .catch((error: unknown) => {
-        if (!active) return
-        setProfileError(
-          error instanceof Error ? error.message : 'Unable to load your profile right now.',
-        )
-        setProfileLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [user])
-
-  async function handleSave(event: FormEvent<HTMLFormElement>) {
+  async function handleSaveName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!user) return
 
     setSaveError(null)
-    setSaveSuccess(false)
+    setSaveSuccess(null)
 
-    const trimmed = displayName.trim()
+    const trimmed = displayNameInput.trim()
     if (trimmed.length > 0 && trimmed.length < 2) {
       setSaveError('Display name must be at least 2 characters.')
       return
@@ -73,14 +65,38 @@ export function ProfilePage() {
         display_name: trimmed.length > 0 ? trimmed : null,
       })
       setProfile(updated)
-      setDisplayName(updated.display_name ?? '')
-      setSaveSuccess(true)
+      notifyProfileUpdated(updated)
+      setDraftNameState({ userId: user.id, value: updated.display_name ?? '' })
+      setSaveSuccess('Display name updated successfully.')
     } catch (error: unknown) {
       setSaveError(
         error instanceof Error ? error.message : 'Could not update your profile right now.',
       )
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleSelectAvatar(avatarId: AptiAvatarId) {
+    if (!user) return
+
+    setSaveError(null)
+    setSaveSuccess(null)
+    setSavingAvatarId(avatarId)
+
+    try {
+      const updated = await updateMyProfile(user.id, {
+        avatar_url: toStoredAvatarUrl(avatarId),
+      })
+      setProfile(updated)
+      notifyProfileUpdated(updated)
+      setSaveSuccess('Avatar updated successfully.')
+    } catch (error: unknown) {
+      setSaveError(
+        error instanceof Error ? error.message : 'Could not update your avatar right now.',
+      )
+    } finally {
+      setSavingAvatarId(null)
     }
   }
 
@@ -91,10 +107,6 @@ export function ProfilePage() {
     navigate('/login', { replace: true })
   }
 
-  if (!user) {
-    return null
-  }
-
   return (
     <section className="py-14 sm:py-20">
       <Container size="narrow" className="space-y-8">
@@ -102,7 +114,7 @@ export function ProfilePage() {
           as="h1"
           eyebrow="Student Profile"
           title="Your AptiZaro account"
-          description="Manage your account details and review your recorded practice sessions on the My Progress page."
+          description="Manage your identity, choose one of 30 geometric avatars, and switch between Dark and Light appearance."
           action={
             <Button variant="outline" size="sm" onClick={handleSignOut} disabled={signingOut}>
               {signingOut ? (
@@ -119,17 +131,25 @@ export function ProfilePage() {
           <LoadingState label="Loading your profile..." />
         ) : (
           <div className="grid gap-6">
-            <Card padding="lg" className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
-                <div className="flex items-center gap-3.5">
-                  <span className="grid size-12 place-items-center rounded-2xl border border-lime-300/25 bg-lime-300/10 text-lime-300">
-                    <UserIcon className="size-5" aria-hidden="true" />
-                  </span>
+            {/* User Identity & Name Form */}
+            <Card surface="glass" padding="lg" className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--az-border)] pb-5">
+                <div className="flex items-center gap-4">
+                  <UserAvatar
+                    avatar={identity.avatar}
+                    size="xl"
+                    label={`${identity.displayName} avatar`}
+                  />
                   <div>
-                    <h2 className="text-lg font-bold text-slate-50">
-                      {profile?.display_name || user.email || 'Authenticated Student'}
+                    <h2 className="font-display text-2xl font-bold text-[var(--az-text)]">
+                      {identity.displayName}
                     </h2>
-                    <p className="text-xs text-slate-400">{user.email}</p>
+                    {identity.email && (
+                      <p className="text-xs text-[var(--az-text-muted)]">{identity.email}</p>
+                    )}
+                    <p className="mt-1 text-[11px] font-medium text-[var(--az-lavender-ink)]">
+                      Avatar: {identity.avatar.name}
+                    </p>
                   </div>
                 </div>
                 <Badge variant="success" size="sm">
@@ -141,41 +161,41 @@ export function ProfilePage() {
               {profileError && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-xs leading-5 text-amber-200"
+                  className="rounded-xl border border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] px-4 py-3 text-xs leading-5 text-[var(--az-warning-ink)]"
                 >
                   {profileError}
                 </div>
               )}
 
-              <form onSubmit={handleSave} className="space-y-4">
-                {saveError && (
-                  <div
-                    role="alert"
-                    className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-xs text-rose-200"
-                  >
-                    {saveError}
-                  </div>
-                )}
+              {saveError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] px-4 py-3 text-xs text-[var(--az-danger-ink)]"
+                >
+                  {saveError}
+                </div>
+              )}
 
-                {saveSuccess && (
-                  <div
-                    role="status"
-                    className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-xs font-medium text-emerald-200"
-                  >
-                    <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-                    <span>Profile updated successfully.</span>
-                  </div>
-                )}
+              {saveSuccess && (
+                <div
+                  role="status"
+                  className="flex items-center gap-2 rounded-xl border border-[var(--az-success-border)] bg-[var(--az-success-bg)] px-4 py-3 text-xs font-medium text-[var(--az-success-ink)]"
+                >
+                  <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                  <span>{saveSuccess}</span>
+                </div>
+              )}
 
+              <form onSubmit={handleSaveName} className="space-y-4">
                 <FormInput
                   label="Display name"
                   type="text"
                   name="displayName"
                   placeholder="Add your display name"
-                  value={displayName}
+                  value={displayNameInput}
                   onChange={(event) => {
-                    setDisplayName(event.target.value)
-                    if (saveSuccess) setSaveSuccess(false)
+                    setDraftNameState({ userId: user.id, value: event.target.value })
+                    if (saveSuccess) setSaveSuccess(null)
                   }}
                 />
 
@@ -196,12 +216,135 @@ export function ProfilePage() {
               </form>
             </Card>
 
-            <Card padding="lg" className="border-white/10 bg-slate-900/60">
-              <h3 className="text-base font-bold text-slate-50">Practice Progress</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-400">
-                No game sessions or scores are recorded yet. Playable aptitude challenges and real
-                PostgreSQL progress tracking will connect here in Phases 4–5.
-              </p>
+            {/* Profile-Only Theme / Appearance Setting */}
+            <Card surface="default" padding="lg" className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-[var(--az-text)]">
+                    Appearance
+                  </h2>
+                  <p className="mt-1 text-sm text-[var(--az-text-muted)]">
+                    Choose Dark (default) or Light mode. Your preference applies instantly across
+                    all pages and games and stays saved on this device.
+                  </p>
+                </div>
+                <Badge variant="info" size="sm">
+                  {theme === 'dark' ? 'Dark Active' : 'Light Active'}
+                </Badge>
+              </div>
+
+              <div role="group" aria-label="Appearance theme" className="grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  aria-pressed={theme === 'dark'}
+                  onClick={() => setTheme('dark')}
+                  className={cn(
+                    'flex items-center justify-between rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]',
+                    theme === 'dark'
+                      ? 'border-[#D4FF3F] bg-[var(--az-chartreuse-tint)] ring-1 ring-[#D4FF3F]'
+                      : 'border-[var(--az-border)] bg-[var(--az-surface-inset)] hover:border-[var(--az-lavender)]',
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-10 place-items-center rounded-xl bg-[#0B0B0B] text-[#D4FF3F] ring-1 ring-white/15">
+                      <Moon className="size-4" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-[var(--az-text)]">Dark Theme</p>
+                      <p className="text-xs text-[var(--az-text-muted)]">
+                        Jet Black #0B0B0B &amp; Lavender
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-bold text-[var(--az-chartreuse-ink)]">
+                    {theme === 'dark' ? 'Selected' : 'Use'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={theme === 'light'}
+                  onClick={() => setTheme('light')}
+                  className={cn(
+                    'flex items-center justify-between rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]',
+                    theme === 'light'
+                      ? 'border-[#0B0B0B] bg-[var(--az-lavender-tint)] ring-2 ring-[#CBB3E8]'
+                      : 'border-[var(--az-border)] bg-[var(--az-surface-inset)] hover:border-[var(--az-lavender)]',
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-10 place-items-center rounded-xl bg-[#F7F5F2] text-[#0B0B0B] ring-1 ring-black/15">
+                      <Sun className="size-4" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-[var(--az-text)]">Light Theme</p>
+                      <p className="text-xs text-[var(--az-text-muted)]">
+                        Soft Off-White #F7F5F2 &amp; Lavender
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-bold text-[var(--az-text)]">
+                    {theme === 'light' ? 'Selected' : 'Use'}
+                  </span>
+                </button>
+              </div>
+            </Card>
+
+            {/* 30 Unique Geometric Avatars Picker */}
+            <Card surface="default" padding="lg" className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-[var(--az-text)]">
+                    AptiZaro Avatar Collection
+                  </h2>
+                  <p className="mt-1 text-sm text-[var(--az-text-muted)]">
+                    Assigned deterministically to your account by default. Select any of the 30
+                    geometric emblems to personalize your profile.
+                  </p>
+                </div>
+                <Badge variant="neutral" size="sm">
+                  30 Avatars
+                </Badge>
+              </div>
+
+              <div
+                role="radiogroup"
+                aria-label="Choose profile avatar"
+                className="grid grid-cols-5 gap-2.5 sm:grid-cols-6 md:grid-cols-10"
+              >
+                {APTI_AVATARS.map((avatar) => {
+                  const isSelected = identity.avatar.id === avatar.id
+                  const isBusy = savingAvatarId === avatar.id
+                  return (
+                    <button
+                      key={avatar.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      aria-label={`Select avatar ${avatar.name}`}
+                      title={avatar.name}
+                      disabled={Boolean(savingAvatarId)}
+                      onClick={() => void handleSelectAvatar(avatar.id)}
+                      className={cn(
+                        'relative grid place-items-center rounded-2xl p-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:opacity-60',
+                        isSelected
+                          ? 'bg-[var(--az-chartreuse-tint)] ring-2 ring-[#D4FF3F]'
+                          : 'hover:bg-[var(--az-lavender-tint)]',
+                      )}
+                    >
+                      <UserAvatar avatar={avatar} size="md" />
+                      {isBusy && (
+                        <span className="absolute inset-0 grid place-items-center rounded-2xl bg-black/50">
+                          <Loader2
+                            className="size-4 animate-spin text-[#D4FF3F]"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
             </Card>
           </div>
         )}

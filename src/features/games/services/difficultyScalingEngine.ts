@@ -16,7 +16,8 @@ export const ENDLESS_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[] = [
     shortLabel: 'Very Easy',
     minLevel: 1,
     maxLevel: 10,
-    badgeClass: 'border-emerald-300/40 bg-emerald-400/15 text-emerald-200',
+    badgeClass:
+      'border-[var(--az-success-border)] bg-[var(--az-success-bg)] text-[var(--az-success-ink)]',
   },
   {
     id: 'easy',
@@ -24,7 +25,8 @@ export const ENDLESS_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[] = [
     shortLabel: 'Easy',
     minLevel: 11,
     maxLevel: 20,
-    badgeClass: 'border-lime-300/40 bg-lime-400/15 text-lime-200',
+    badgeClass:
+      'border-[var(--az-chartreuse-border)] bg-[var(--az-chartreuse-tint)] text-[var(--az-chartreuse-ink)]',
   },
   {
     id: 'medium',
@@ -32,7 +34,8 @@ export const ENDLESS_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[] = [
     shortLabel: 'Medium',
     minLevel: 21,
     maxLevel: 30,
-    badgeClass: 'border-cyan-300/40 bg-cyan-400/15 text-cyan-200',
+    badgeClass:
+      'border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]',
   },
   {
     id: 'hard',
@@ -40,7 +43,8 @@ export const ENDLESS_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[] = [
     shortLabel: 'Hard',
     minLevel: 31,
     maxLevel: 40,
-    badgeClass: 'border-amber-300/40 bg-amber-400/15 text-amber-200',
+    badgeClass:
+      'border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] text-[var(--az-warning-ink)]',
   },
   {
     id: 'very-hard',
@@ -48,7 +52,8 @@ export const ENDLESS_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[] = [
     shortLabel: 'Very Hard',
     minLevel: 41,
     maxLevel: 50,
-    badgeClass: 'border-orange-300/40 bg-orange-500/20 text-orange-200',
+    badgeClass:
+      'border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] text-[var(--az-warning-ink)]',
   },
   {
     id: 'expert',
@@ -56,7 +61,8 @@ export const ENDLESS_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[] = [
     shortLabel: 'Expert',
     minLevel: 51,
     maxLevel: 60,
-    badgeClass: 'border-rose-300/40 bg-rose-500/20 text-rose-200',
+    badgeClass:
+      'border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] text-[var(--az-danger-ink)]',
   },
   {
     id: 'advanced-expert',
@@ -64,7 +70,8 @@ export const ENDLESS_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[] = [
     shortLabel: 'Adv. Expert',
     minLevel: 61,
     maxLevel: 70,
-    badgeClass: 'border-fuchsia-300/40 bg-fuchsia-500/20 text-fuchsia-200',
+    badgeClass:
+      'border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] text-[var(--az-danger-ink)]',
   },
   {
     id: 'master',
@@ -72,7 +79,7 @@ export const ENDLESS_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[] = [
     shortLabel: 'Master',
     minLevel: 71,
     maxLevel: null,
-    badgeClass: 'border-violet-300/50 bg-violet-500/25 text-violet-100',
+    badgeClass: 'border-[#CBB3E8] bg-[#CBB3E8] text-[#0B0B0B]',
   },
 ] as const
 
@@ -83,7 +90,8 @@ export const SWITCH_CHALLENGE_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[]
     shortLabel: 'Easy',
     minLevel: 1,
     maxLevel: 10,
-    badgeClass: 'border-emerald-300/40 bg-emerald-400/15 text-emerald-200',
+    badgeClass:
+      'border-[var(--az-chartreuse-border)] bg-[var(--az-chartreuse-tint)] text-[var(--az-chartreuse-ink)]',
   },
   {
     id: 'medium',
@@ -91,7 +99,8 @@ export const SWITCH_CHALLENGE_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[]
     shortLabel: 'Medium',
     minLevel: 11,
     maxLevel: 20,
-    badgeClass: 'border-cyan-300/40 bg-cyan-400/15 text-cyan-200',
+    badgeClass:
+      'border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]',
   },
   {
     id: 'hard',
@@ -99,7 +108,8 @@ export const SWITCH_CHALLENGE_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[]
     shortLabel: 'Hard',
     minLevel: 21,
     maxLevel: 30,
-    badgeClass: 'border-amber-300/40 bg-amber-400/15 text-amber-200',
+    badgeClass:
+      'border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] text-[var(--az-warning-ink)]',
   },
   {
     id: 'expert',
@@ -107,7 +117,8 @@ export const SWITCH_CHALLENGE_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[]
     shortLabel: 'Expert',
     minLevel: 31,
     maxLevel: null,
-    badgeClass: 'border-rose-300/40 bg-rose-500/20 text-rose-200',
+    badgeClass:
+      'border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] text-[var(--az-danger-ink)]',
   },
 ] as const
 
@@ -295,88 +306,188 @@ export function getSwitchChallengeLevelScaling(
   }
 }
 
+export const MOTION_CHALLENGE_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[] = [
+  {
+    id: 'easy',
+    label: 'Easy',
+    shortLabel: 'Easy',
+    minLevel: 1,
+    maxLevel: 5,
+    badgeClass:
+      'border-[var(--az-chartreuse-border)] bg-[var(--az-chartreuse-tint)] text-[var(--az-chartreuse-ink)]',
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    shortLabel: 'Medium',
+    minLevel: 6,
+    maxLevel: 10,
+    badgeClass:
+      'border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]',
+  },
+  {
+    id: 'hard',
+    label: 'Hard',
+    shortLabel: 'Hard',
+    minLevel: 11,
+    maxLevel: 15,
+    badgeClass:
+      'border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] text-[var(--az-warning-ink)]',
+  },
+  {
+    id: 'expert',
+    label: 'Expert',
+    shortLabel: 'Expert',
+    minLevel: 16,
+    maxLevel: null,
+    badgeClass:
+      'border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] text-[var(--az-danger-ink)]',
+  },
+] as const
+
 export interface MotionChallengeLevelScaling {
   levelNumber: number
   band: EndlessDifficultyBand
+  tierStage: 'easy-intro' | 'easy' | 'medium' | 'hard' | 'expert-initial' | 'expert-endless'
   targetBlockCount: number
   wallCount: number
   lengthThreeProbability: number
   minOptimalMoves: number
   maxOptimalMoves: number
+  minBallMoves: number
+  minBallTurns: number
+  minBlockMoves: number
+  minDistinctBlocksMoved: number
   hintAllowed: boolean
 }
 
 /**
- * Automatic endless scaling for Motion Challenge across 1..71+:
- * Scales block count, 3-cell block frequency, obstacle wall count, and
- * minimum solver-verified optimal solution length across all 8 AptiZaro bands.
+ * Automatic endless scaling for Motion Challenge:
+ * - Levels 1–5 (Easy): Challenging beginner puzzles (approaching L1–2 intro, multi-step L3–5).
+ * - Levels 6–10 (Medium): Multi-corridor coupled gates and turn sequences.
+ * - Levels 11–15 (Hard): Constrained labyrinth routes with coupled block clearances.
+ * - Levels 16–20 (Expert): Advanced strategic multi-stage puzzles.
+ * - Levels 21+ (Expert): Increasingly deep optimal paths and strategic dependencies.
+ * Hints remain enabled at every level for accessibility.
  */
 export function getMotionChallengeLevelScaling(
   rawLevelNumber: number,
 ): MotionChallengeLevelScaling {
   const levelNumber = Math.max(1, Math.floor(rawLevelNumber))
-  const band = getDifficultyBandForLevel(levelNumber, ENDLESS_DIFFICULTY_BANDS)
+  const band = getDifficultyBandForLevel(levelNumber, MOTION_CHALLENGE_DIFFICULTY_BANDS)
 
-  if (levelNumber <= 10) {
+  // Easy: Levels 1–5 (L1–2 approachable intro, still requiring turns + multiple clearances; L3–5 fuller Easy)
+  if (levelNumber <= 2) {
     return {
       levelNumber,
       band,
-      targetBlockCount: levelNumber <= 4 ? 3 : levelNumber <= 7 ? 4 : 5,
-      wallCount: levelNumber <= 5 ? 0 : 1,
+      tierStage: 'easy-intro',
+      targetBlockCount: 4,
+      wallCount: 3,
       lengthThreeProbability: 0.25,
-      minOptimalMoves: levelNumber <= 4 ? 2 : 3,
-      maxOptimalMoves: 6,
-      hintAllowed: true,
-    }
-  }
-
-  if (levelNumber <= 20) {
-    return {
-      levelNumber,
-      band,
-      targetBlockCount: levelNumber <= 15 ? 5 : 6,
-      wallCount: levelNumber <= 15 ? 1 : 2,
-      lengthThreeProbability: 0.35,
       minOptimalMoves: 4,
-      maxOptimalMoves: 8,
+      maxOptimalMoves: 7,
+      minBallMoves: 2,
+      minBallTurns: 1,
+      minBlockMoves: 2,
+      minDistinctBlocksMoved: 2,
       hintAllowed: true,
     }
   }
 
-  if (levelNumber <= 30) {
+  if (levelNumber <= 5) {
     return {
       levelNumber,
       band,
-      targetBlockCount: levelNumber <= 25 ? 7 : 8,
-      wallCount: 2,
-      lengthThreeProbability: 0.45,
+      tierStage: 'easy',
+      targetBlockCount: 5,
+      wallCount: 4,
+      lengthThreeProbability: 0.35,
       minOptimalMoves: 5,
-      maxOptimalMoves: 10,
+      maxOptimalMoves: 8,
+      minBallMoves: 2,
+      minBallTurns: 1,
+      minBlockMoves: 3,
+      minDistinctBlocksMoved: 2,
       hintAllowed: true,
     }
   }
 
-  if (levelNumber <= 40) {
+  // Medium: Levels 6–10
+  if (levelNumber <= 10) {
+    const upperHalf = levelNumber >= 9
     return {
       levelNumber,
       band,
-      targetBlockCount: levelNumber <= 35 ? 8 : 9,
-      wallCount: levelNumber <= 35 ? 2 : 3,
-      lengthThreeProbability: 0.5,
-      minOptimalMoves: 6,
+      tierStage: 'medium',
+      targetBlockCount: upperHalf ? 7 : 6,
+      wallCount: upperHalf ? 5 : 4,
+      lengthThreeProbability: 0.4,
+      minOptimalMoves: upperHalf ? 8 : 7,
       maxOptimalMoves: 12,
+      minBallMoves: 3,
+      minBallTurns: 2,
+      minBlockMoves: upperHalf ? 4 : 3,
+      minDistinctBlocksMoved: 3,
       hintAllowed: true,
     }
   }
 
+  // Hard: Levels 11–15
+  if (levelNumber <= 15) {
+    const upperHalf = levelNumber >= 14
+    return {
+      levelNumber,
+      band,
+      tierStage: 'hard',
+      targetBlockCount: upperHalf ? 8 : 7,
+      wallCount: upperHalf ? 6 : 5,
+      lengthThreeProbability: 0.45,
+      minOptimalMoves: upperHalf ? 10 : 9,
+      maxOptimalMoves: 15,
+      minBallMoves: 3,
+      minBallTurns: 2,
+      minBlockMoves: upperHalf ? 5 : 4,
+      minDistinctBlocksMoved: 3,
+      hintAllowed: true,
+    }
+  }
+
+  // Expert: Levels 16–20
+  if (levelNumber <= 20) {
+    const upperHalf = levelNumber >= 19
+    return {
+      levelNumber,
+      band,
+      tierStage: 'expert-initial',
+      targetBlockCount: upperHalf ? 9 : 8,
+      wallCount: upperHalf ? 6 : 5,
+      lengthThreeProbability: 0.5,
+      minOptimalMoves: upperHalf ? 12 : 11,
+      maxOptimalMoves: 18,
+      minBallMoves: 3,
+      minBallTurns: 2,
+      minBlockMoves: 5,
+      minDistinctBlocksMoved: 4,
+      hintAllowed: true,
+    }
+  }
+
+  // Expert: Levels 21+ (increasingly challenging strategic puzzles)
+  const extraTier = Math.floor((levelNumber - 21) / 5)
   return {
     levelNumber,
     band,
-    targetBlockCount: Math.min(11, 9 + Math.floor((levelNumber - 41) / 10)),
-    wallCount: levelNumber <= 55 ? 3 : 4,
+    tierStage: 'expert-endless',
+    targetBlockCount: Math.min(10, 9 + Math.floor((levelNumber - 21) / 10)),
+    wallCount: Math.min(7, 6 + Math.floor((levelNumber - 21) / 10)),
     lengthThreeProbability: 0.55,
-    minOptimalMoves: Math.min(10, 7 + Math.floor((levelNumber - 41) / 15)),
-    maxOptimalMoves: 16,
-    hintAllowed: false,
+    minOptimalMoves: Math.min(16, 12 + extraTier),
+    maxOptimalMoves: 24,
+    minBallMoves: 4,
+    minBallTurns: 3,
+    minBlockMoves: Math.min(8, 6 + Math.floor(extraTier / 2)),
+    minDistinctBlocksMoved: 4,
+    hintAllowed: true,
   }
 }

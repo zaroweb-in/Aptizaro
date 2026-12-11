@@ -47,18 +47,27 @@ export function CompaniesPage() {
 
         <div className="mt-10 grid gap-6 lg:grid-cols-3">
           {tracks.map((track) => (
-            <Card key={track.title} padding="lg" className="flex flex-col justify-between gap-6">
+            <Card
+              key={track.title}
+              surface="glass"
+              padding="lg"
+              className="flex flex-col justify-between gap-6"
+            >
               <div>
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-lime-300">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--az-lavender-ink)]">
                   <Briefcase className="size-4" aria-hidden="true" />
                   <span>Prep Track</span>
                 </div>
-                <h2 className="mt-3 text-xl font-bold text-slate-50">{track.title}</h2>
-                <p className="mt-3 text-sm leading-6 text-slate-400">{track.summary}</p>
+                <h2 className="mt-3 font-display text-xl font-bold text-[var(--az-text)]">
+                  {track.title}
+                </h2>
+                <p className="mt-3 text-sm leading-6 text-[var(--az-text-muted)]">
+                  {track.summary}
+                </p>
               </div>
 
-              <div className="space-y-2 border-t border-white/10 pt-5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <div className="space-y-2 border-t border-[var(--az-border)] pt-5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--az-text-muted)]">
                   Mapped challenges
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -69,7 +78,7 @@ export function CompaniesPage() {
                       <Link
                         key={slug}
                         to={`/games/${slug}`}
-                        className="rounded-full border border-white/10 bg-slate-950/70 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-lime-300/60 hover:text-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
+                        className="rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] px-3 py-1.5 text-xs font-semibold text-[var(--az-text)] transition hover:border-[var(--az-lavender)] hover:bg-[var(--az-lavender-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]"
                       >
                         {game.name}
                       </Link>
@@ -81,19 +90,24 @@ export function CompaniesPage() {
           ))}
         </div>
 
-        <Card className="mt-10 flex flex-col justify-between gap-4 border-lime-300/20 bg-slate-900/80 sm:flex-row sm:items-center">
+        <Card
+          surface="lavender"
+          className="mt-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
+        >
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-lime-300/10 text-lime-300">
+            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border border-[var(--az-lavender-border)] bg-[var(--az-surface)] text-[var(--az-lavender-ink)]">
               <Compass className="size-4" aria-hidden="true" />
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-100">Independent preparation guide</h3>
+                <h3 className="text-sm font-semibold text-[var(--az-text)]">
+                  Independent preparation guide
+                </h3>
                 <Badge variant="neutral" size="sm">
-                  Phase 2 Overview
+                  Pattern Guide
                 </Badge>
               </div>
-              <p className="mt-1 text-xs leading-5 text-slate-400">
+              <p className="mt-1 text-xs leading-5 text-[var(--az-text-muted)]">
                 AptiZaro does not reproduce proprietary employer tests or claim official company
                 endorsements. Dedicated timed company tracks will expand in later phases.
               </p>

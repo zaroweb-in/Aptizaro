@@ -80,47 +80,57 @@ export function GameDetailPage() {
           </div>
 
           <div>
-            <h1 className="text-3xl font-black tracking-tight text-slate-50 sm:text-4xl">
+            <h1 className="font-display text-3xl font-bold tracking-[-0.02em] text-[var(--az-text)] sm:text-4xl">
               {game.name}
             </h1>
-            <p className="mt-4 text-base leading-7 text-slate-300">{game.overview}</p>
+            <p className="mt-4 font-editorial text-lg leading-7 text-[var(--az-text-muted)]">
+              {game.overview}
+            </p>
           </div>
 
-          <GamePreview slug={game.slug} className="h-32" />
+          <GamePreview slug={game.slug} className="h-36" />
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-white/10 bg-slate-950/50 p-5">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-lime-300">
+            <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface-inset)] p-5">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--az-lavender-ink)]">
                 <Layers className="size-4" aria-hidden="true" />
                 <span>Target Skills</span>
               </div>
               <ul className="mt-4 space-y-2.5">
                 {game.focusSkills.map((skill) => (
-                  <li key={skill} className="flex items-center gap-2.5 text-sm text-slate-200">
-                    <CheckCircle2 className="size-4 shrink-0 text-lime-300" aria-hidden="true" />
+                  <li
+                    key={skill}
+                    className="flex items-center gap-2.5 text-sm text-[var(--az-text)]"
+                  >
+                    <CheckCircle2
+                      className="size-4 shrink-0 text-[var(--az-chartreuse-ink)]"
+                      aria-hidden="true"
+                    />
                     <span>{skill}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-slate-950/50 p-5">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-300">
+            <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface-inset)] p-5">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--az-text)]">
                 <Clock3 className="size-4" aria-hidden="true" />
                 <span>Planned Format</span>
               </div>
-              <p className="mt-4 text-sm leading-6 text-slate-300">{game.sessionFormat}</p>
-              <p className="mt-3 text-xs leading-5 text-slate-500">
+              <p className="mt-4 text-sm leading-6 text-[var(--az-text)]">{game.sessionFormat}</p>
+              <p className="mt-3 text-xs leading-5 text-[var(--az-text-muted)]">
                 Interactive gameplay, scoring, and session persistence will be implemented in later
                 phases.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-lime-300/20 bg-lime-300/5 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-5 py-4">
             <div>
-              <p className="text-sm font-bold text-lime-200">Engine scheduled for a future phase</p>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="text-sm font-semibold text-[var(--az-text)]">
+                Engine scheduled for a future phase
+              </p>
+              <p className="mt-1 text-xs text-[var(--az-text-muted)]">
                 This overview page previews the challenge structure without mock gameplay or fake
                 scores.
               </p>

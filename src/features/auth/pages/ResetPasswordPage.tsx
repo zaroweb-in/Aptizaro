@@ -58,11 +58,11 @@ export function ResetPasswordPage() {
       title="Choose a new password"
       description="Set a strong new password for your AptiZaro account."
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--az-text-muted)]">
           <span>Need a new link?</span>
           <Link
             to="/forgot-password"
-            className="font-semibold text-lime-300 transition hover:text-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
+            className="font-semibold text-[var(--az-lavender-ink)] transition hover:text-[var(--az-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]"
           >
             Request password reset
           </Link>
@@ -72,13 +72,13 @@ export function ResetPasswordPage() {
       {updated ? (
         <div
           role="status"
-          className="space-y-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-5 text-sm text-emerald-100"
+          className="space-y-4 rounded-xl border border-[var(--az-success-border)] bg-[var(--az-success-bg)] p-5 text-sm text-[var(--az-success-ink)]"
         >
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-300" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
             <div>
               <h2 className="font-bold">Password updated</h2>
-              <p className="mt-1 text-xs leading-5 text-emerald-200/90">
+              <p className="mt-1 text-xs leading-5 opacity-90">
                 Your password has been updated successfully. You can now continue to your profile.
               </p>
             </div>
@@ -88,7 +88,7 @@ export function ResetPasswordPage() {
           </ButtonLink>
         </div>
       ) : !user ? (
-        <div className="space-y-4 rounded-xl border border-white/10 bg-slate-950/60 p-5 text-sm text-slate-300">
+        <div className="space-y-4 rounded-xl border border-[var(--az-border)] bg-[var(--az-surface-inset)] p-5 text-sm text-[var(--az-text-muted)]">
           <p className="leading-6">
             Open this page from the password recovery link sent to your email address so Supabase
             can verify your recovery session.
@@ -107,7 +107,7 @@ export function ResetPasswordPage() {
           {formError && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-xs leading-5 text-rose-200"
+              className="rounded-xl border border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] px-4 py-3 text-xs leading-5 text-[var(--az-danger-ink)]"
             >
               {formError}
             </div>

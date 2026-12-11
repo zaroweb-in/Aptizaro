@@ -18,12 +18,20 @@ export async function getMyProfile(userId: string): Promise<Profile | null> {
 
 export async function updateMyProfile(
   userId: string,
-  updates: { display_name: string | null },
+  updates: { display_name?: string | null; avatar_url?: string | null },
 ): Promise<Profile> {
   const client = requireSupabase()
+  const payload: { display_name?: string | null; avatar_url?: string | null } = {}
+  if ('display_name' in updates) {
+    payload.display_name = updates.display_name ?? null
+  }
+  if ('avatar_url' in updates) {
+    payload.avatar_url = updates.avatar_url ?? null
+  }
+
   const { data, error } = await client
     .from('profiles')
-    .update({ display_name: updates.display_name })
+    .update(payload)
     .eq('id', userId)
     .select('id, display_name, avatar_url, created_at, updated_at')
     .single()

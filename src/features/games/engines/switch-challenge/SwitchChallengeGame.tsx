@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Lightbulb, Play, Shuffle, Trophy } from 'lucide-react'
+import { AuthContext } from '@/features/auth/authContext'
 import { GameFeedback } from '@/features/games/components/GameFeedback'
 import { GameShell } from '@/features/games/components/GameShell'
 import { GEO_SYMBOL_MAP } from '@/features/games/engines/geo-sudoku/symbols'
@@ -14,6 +15,7 @@ import {
   formatOperatorCode,
   formatOperatorSpaced,
 } from '@/features/games/engines/switch-challenge/validator'
+import { useGameAttemptAutosave } from '@/features/games/hooks/useGameAttemptAutosave'
 import { useGameSession } from '@/features/games/hooks/useGameSession'
 import { useGameTimer } from '@/features/games/hooks/useGameTimer'
 import {
@@ -79,6 +81,9 @@ export function SwitchChallengeGame() {
     [loadPuzzleForLevel],
   )
 
+  const authContext = useContext(AuthContext)
+  const authUserId = authContext ? (authContext.user?.id ?? null) : undefined
+
   const handleRunFinished = useCallback(
     (summary: { metrics: GameRunMetrics; lifecycle: GameLifecycleState }) => {
       const outcome = finalizeEndlessRun({
@@ -93,13 +98,13 @@ export function SwitchChallengeGame() {
 
       setSavedStats(outcome.stats)
       setIsNewBestScore(outcome.isNewBestScore)
-      void saveGameAttemptHistory('switch-challenge', summary.metrics, summary.lifecycle).catch(
-        (error: unknown) => {
-          console.error('Unable to save Switch Challenge attempt history:', error)
-        },
-      )
+      void saveGameAttemptHistory('switch-challenge', summary.metrics, summary.lifecycle, {
+        userId: authUserId,
+      }).catch((error: unknown) => {
+        console.error('Unable to save Switch Challenge attempt history:', error)
+      })
     },
-    [],
+    [authUserId],
   )
 
   const session = useGameSession({
@@ -167,6 +172,12 @@ export function SwitchChallengeGame() {
     },
   })
 
+  const { flushInterruptedBeforeRestart } = useGameAttemptAutosave({
+    gameSlug: 'switch-challenge',
+    session,
+    elapsedSeconds: timer.elapsedSeconds,
+  })
+
   const handleStartGame = useCallback(() => {
     setIsNewBestScore(false)
     loadPuzzleForLevel(1, true)
@@ -175,11 +186,12 @@ export function SwitchChallengeGame() {
   }, [loadPuzzleForLevel, session, timer])
 
   const handlePlayAgain = useCallback(() => {
+    flushInterruptedBeforeRestart()
     setIsNewBestScore(false)
     loadPuzzleForLevel(1, true)
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.restartRun(true)
-  }, [loadPuzzleForLevel, session, timer])
+  }, [flushInterruptedBeforeRestart, loadPuzzleForLevel, session, timer])
 
   const handleSelectLayerOption = useCallback(
     (layerId: string, operator: SwitchOperatorTuple) => {
@@ -331,18 +343,20 @@ export function SwitchChallengeGame() {
       instructionsContent={
         <>
           <p>
-            Select the <strong className="text-lime-300">four-digit permutation code</strong> for
-            each selectable layer so the Top Input transforms step-by-step into the Bottom Target.
+            Select the{' '}
+            <strong className="text-[var(--az-chartreuse-ink)]">four-digit permutation code</strong>{' '}
+            for each selectable layer so the Top Input transforms step-by-step into the Bottom
+            Target.
           </p>
           <ul className="list-disc space-y-2 pl-5">
             <li>
               <strong>Exact Permutation Rule:</strong> Each digit in an operator tells which input
               position supplies that output slot. For example, Input{' '}
-              <code className="text-white">[A, B, C, D]</code> with{' '}
-              <code className="text-lime-200">1 4 2 3</code> outputs{' '}
-              <code className="text-white">[A, D, B, C]</code>; applying{' '}
-              <code className="text-lime-200">3 1 4 2</code> next yields{' '}
-              <code className="text-white">[B, A, C, D]</code>.
+              <code className="text-[var(--az-text)]">[A, B, C, D]</code> with{' '}
+              <code className="text-[var(--az-chartreuse-ink)]">1 4 2 3</code> outputs{' '}
+              <code className="text-[var(--az-text)]">[A, D, B, C]</code>; applying{' '}
+              <code className="text-[var(--az-chartreuse-ink)]">3 1 4 2</code> next yields{' '}
+              <code className="text-[var(--az-text)]">[B, A, C, D]</code>.
             </li>
             <li>
               <strong>Sequential Layers:</strong> The output of one layer becomes the input of the
@@ -362,47 +376,47 @@ export function SwitchChallengeGame() {
       }
     >
       {session.lifecycle === 'READY' ? (
-        <div className="mx-auto max-w-2xl rounded-2xl border border-indigo-300/20 bg-[#0d1230]/85 p-6 text-center backdrop-blur-md sm:p-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-lime-300/35 bg-lime-300/15 px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-lime-200">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] p-6 text-center sm:p-8">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-3.5 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[var(--az-lavender-ink)]">
             <Shuffle className="size-3.5" aria-hidden="true" />
             <span>6-Minute Endless Challenge</span>
           </span>
 
-          <h2 className="mt-4 text-2xl font-black text-white sm:text-3xl">
+          <h2 className="mt-4 font-display text-2xl font-bold text-[var(--az-text)] sm:text-3xl">
             Solve multi-layer permutation pipelines
           </h2>
 
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-300">
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--az-text-muted)]">
             Trace Top Input shapes down through 1, 2, or 3 transformation layers to match the Bottom
-            Target. Example: <strong className="text-white">[A B C D]</strong> +{' '}
-            <strong className="text-lime-200">1 4 2 3</strong> →{' '}
-            <strong className="text-cyan-200">[A D B C]</strong>.
+            Target. Example: <strong className="text-[var(--az-text)]">[A B C D]</strong> +{' '}
+            <strong className="text-[var(--az-chartreuse-ink)]">1 4 2 3</strong> →{' '}
+            <strong className="text-[var(--az-lavender-ink)]">[A D B C]</strong>.
           </p>
 
           {savedStats.totalRuns > 0 && (
             <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-3">
-              <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
                   Best Score
                 </p>
-                <p className="mt-1 text-lg font-black tabular-nums text-lime-300">
+                <p className="mt-1 font-display text-lg font-bold tabular-nums text-[var(--az-chartreuse-ink)]">
                   {savedStats.bestScore}
                 </p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
                   Peak Level
                 </p>
-                <p className="mt-1 inline-flex items-center gap-1 text-lg font-black tabular-nums text-cyan-200">
+                <p className="mt-1 inline-flex items-center gap-1 font-display text-lg font-bold tabular-nums text-[var(--az-lavender-ink)]">
                   <Trophy className="size-4" aria-hidden="true" />
                   {savedStats.highestLevelReached}
                 </p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
                   Best Accuracy
                 </p>
-                <p className="mt-1 text-lg font-black tabular-nums text-white">
+                <p className="mt-1 font-display text-lg font-bold tabular-nums text-[var(--az-text)]">
                   {savedStats.bestAccuracyPercent}%
                 </p>
               </div>
@@ -413,7 +427,7 @@ export function SwitchChallengeGame() {
             <button
               type="button"
               onClick={handleStartGame}
-              className="inline-flex items-center gap-2.5 rounded-full bg-lime-300 px-8 py-4 text-base font-extrabold text-slate-950 shadow-[0_0_30px_rgba(190,242,100,0.4)] transition hover:-translate-y-0.5 hover:bg-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1230]"
+              className="inline-flex items-center gap-2.5 rounded-full bg-[#D4FF3F] px-8 py-4 text-base font-bold text-[#0B0B0B] shadow-[0_12px_28px_-12px_rgba(212,255,63,0.5)] transition hover:-translate-y-0.5 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-surface)]"
             >
               <Play className="size-5" aria-hidden="true" />
               <span>START GAME</span>
@@ -423,18 +437,18 @@ export function SwitchChallengeGame() {
       ) : (
         <div className="space-y-4">
           {/* Compact Top-Down / Bottom-Up reasoning status strip (never overlaps board) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-300/20 bg-[#0d1230]/80 px-4 py-2.5 text-xs text-slate-300">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] px-4 py-2.5 text-xs text-[var(--az-text-muted)]">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1 font-bold text-cyan-200">
+              <span className="inline-flex items-center gap-1 font-bold text-[var(--az-chartreuse-ink)]">
                 <ArrowDown className="size-3.5" aria-hidden="true" />
                 Top-Down: Apply layers 1→{currentPuzzle.layers.length}
               </span>
-              <span className="inline-flex items-center gap-1 font-bold text-violet-200">
+              <span className="inline-flex items-center gap-1 font-bold text-[var(--az-lavender-ink)]">
                 <ArrowUp className="size-3.5" aria-hidden="true" />
                 Bottom-Up: Invert from Target
               </span>
             </div>
-            <span className="font-semibold text-slate-300">
+            <span className="font-semibold text-[var(--az-text)]">
               Selected {Object.keys(activeSelections).length} / {selectableLayers.length}{' '}
               {selectableLayers.length === 1 ? 'layer' : 'layers'} · Keys 1–3 or A–C
             </span>
@@ -452,9 +466,9 @@ export function SwitchChallengeGame() {
           {session.usedHintInRound && session.lifecycle === 'ACTIVE' && hintTargetLayer && (
             <div
               role="status"
-              className="flex items-start gap-2.5 rounded-2xl border border-amber-300/35 bg-amber-400/15 p-3.5 text-xs leading-5 text-amber-100"
+              className="flex items-start gap-2.5 rounded-2xl border border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] p-3.5 text-xs leading-5 text-[var(--az-warning-ink)]"
             >
-              <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" />
+              <Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>
                 Hint (Layer {hintTargetLayer.layerIndex + 1}): Notice position 1 of the answer is{' '}
                 <strong>{hintTargetLayer.correctOperator[0]}</strong> (moving{' '}

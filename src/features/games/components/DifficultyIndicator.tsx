@@ -11,17 +11,17 @@ const difficultyMeta: Record<DifficultyLevel, { label: string; bars: number; col
     foundational: {
       label: 'Foundational',
       bars: 1,
-      colorClass: 'text-emerald-300',
+      colorClass: 'text-[var(--az-lavender-ink)]',
     },
     intermediate: {
       label: 'Intermediate',
       bars: 2,
-      colorClass: 'text-lime-300',
+      colorClass: 'text-[var(--az-chartreuse-ink)]',
     },
     advanced: {
       label: 'Advanced',
       bars: 3,
-      colorClass: 'text-amber-300',
+      colorClass: 'text-[var(--az-text)]',
     },
   }
 
@@ -46,7 +46,7 @@ export function DifficultyIndicator({ level, className }: DifficultyIndicatorPro
               bar === 1 && 'h-2',
               bar === 2 && 'h-3',
               bar === 3 && 'h-4',
-              bar <= meta.bars ? 'bg-current' : 'bg-white/15',
+              bar <= meta.bars ? 'bg-current' : 'bg-[var(--az-border-strong)]',
             )}
           />
         ))}

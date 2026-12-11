@@ -32,13 +32,15 @@ export function AboutPage() {
           description="AptiZaro is built to help students strengthen logical reasoning, quantitative aptitude, working memory, and verbal evidence skills through structured interactive formats."
         />
 
-        <Card padding="lg" className="space-y-4">
-          <h2 className="text-xl font-bold text-slate-50">Development Roadmap</h2>
-          <p className="text-sm leading-6 text-slate-400">
+        <Card surface="glass" padding="lg" className="space-y-4">
+          <h2 className="font-display text-2xl font-bold text-[var(--az-text)]">
+            Development Roadmap
+          </h2>
+          <p className="text-sm leading-6 text-[var(--az-text-muted)]">
             The platform is being built in focused, testable phases—prioritizing clean engineering,
             responsive UI, and authentic backend persistence.
           </p>
-          <ul className="mt-4 divide-y divide-white/10">
+          <ul className="mt-4 divide-y divide-[var(--az-border)]">
             {roadmapPhases.map((item) => (
               <li
                 key={item.phase}
@@ -48,18 +50,18 @@ export function AboutPage() {
                   <CheckCircle2
                     className={
                       item.status === 'Complete'
-                        ? 'size-4 text-emerald-400'
+                        ? 'size-4 text-[var(--az-success-ink)]'
                         : item.status === 'Current'
-                          ? 'size-4 text-lime-300'
-                          : 'size-4 text-slate-600'
+                          ? 'size-4 text-[var(--az-lavender-ink)]'
+                          : 'size-4 text-[var(--az-text-muted)]'
                     }
                     aria-hidden="true"
                   />
                   <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-lime-300">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--az-lavender-ink)]">
                       {item.phase}
                     </span>
-                    <p className="text-sm font-medium text-slate-200">{item.label}</p>
+                    <p className="text-sm font-medium text-[var(--az-text)]">{item.label}</p>
                   </div>
                 </div>
                 <Badge
@@ -78,14 +80,16 @@ export function AboutPage() {
           </ul>
         </Card>
 
-        <Card padding="lg" className="border-white/10 bg-slate-900/70">
+        <Card surface="lavender" padding="lg">
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-lime-300/10 text-lime-300">
+            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl border border-[var(--az-lavender-border)] bg-[var(--az-surface)] text-[var(--az-lavender-ink)]">
               <Shield className="size-4" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-base font-bold text-slate-50">Independent Platform Notice</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-400">
+              <h2 className="font-display text-lg font-bold text-[var(--az-text)]">
+                Independent Platform Notice
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-[var(--az-text-muted)]">
                 AptiZaro is an independent aptitude and placement preparation platform. All
                 challenge concepts, visuals, and practice workflows are original educational
                 implementations and are not affiliated with, endorsed by, or sponsored by any

@@ -41,29 +41,31 @@ export function LevelProgress({
                 className={cn(
                   'rounded-md border px-1.5 py-0.5 select-none',
                   isCurrent
-                    ? cn(band.badgeClass, 'font-extrabold shadow-sm ring-1 ring-white/25')
+                    ? cn(band.badgeClass, 'font-bold ring-1 ring-[var(--az-chartreuse)]')
                     : isReached
-                      ? 'border-white/15 bg-white/10 text-slate-200'
-                      : 'border-white/5 bg-white/[0.03] text-slate-500',
+                      ? 'border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]'
+                      : 'border-[var(--az-border)] bg-[var(--az-surface-inset)] text-[var(--az-text-muted)]',
                 )}
               >
                 {band.shortLabel}
               </span>
               {index < difficultyBands.length - 1 && (
-                <ArrowRight className="size-3 text-slate-600" aria-hidden="true" />
+                <ArrowRight className="size-3 text-[var(--az-text-muted)]" aria-hidden="true" />
               )}
             </span>
           )
         })}
       </div>
 
-      <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-300">
+      <div className="flex items-center gap-3 text-[11px] font-semibold text-[var(--az-text-muted)]">
         <span>
-          Completed: <strong className="text-white">{levelsCompleted}</strong>{' '}
+          Completed: <strong className="text-[var(--az-text)]">{levelsCompleted}</strong>{' '}
           {levelsCompleted === 1 ? 'level' : 'levels'}
         </span>
         {highestLevelSaved !== undefined && highestLevelSaved > 1 && (
-          <span className="text-cyan-200">Personal best level: {highestLevelSaved}</span>
+          <span className="text-[var(--az-lavender-ink)]">
+            Personal best level: {highestLevelSaved}
+          </span>
         )}
       </div>
 

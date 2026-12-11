@@ -42,12 +42,16 @@ export function DailyChallengePage() {
           {dailyHighlights.map((item) => {
             const Icon = item.icon
             return (
-              <Card key={item.title} padding="lg">
-                <span className="grid size-10 place-items-center rounded-xl bg-lime-300/10 text-lime-300">
+              <Card key={item.title} surface="glass" padding="lg">
+                <span className="grid size-10 place-items-center rounded-xl border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
-                <h2 className="mt-4 text-lg font-bold text-slate-50">{item.title}</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-400">{item.description}</p>
+                <h2 className="mt-4 font-display text-xl font-bold text-[var(--az-text)]">
+                  {item.title}
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-[var(--az-text-muted)]">
+                  {item.description}
+                </p>
               </Card>
             )
           })}
@@ -57,11 +61,11 @@ export function DailyChallengePage() {
           className="mt-10"
           icon={<Calendar className="size-5" aria-hidden="true" />}
           title="Daily Challenge schedule launches in a future phase"
-          description="No placeholder streaks or simulated daily timers are active in Phase 2. Preview all eight challenge areas while the interactive game engines are being prepared."
+          description="No placeholder streaks or simulated daily timers are active right now. Practice the three live challenges while daily rotations are being prepared."
           action={
             <>
               <Badge variant="brand" size="md">
-                Coming in Phases 4–5
+                Coming Soon
               </Badge>
               <ButtonLink to="/games" variant="primary" size="md">
                 Explore Challenge Catalogue

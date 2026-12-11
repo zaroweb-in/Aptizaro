@@ -81,12 +81,12 @@ export function LoginPage() {
       title="Welcome back to AptiZaro"
       description="Sign in to access your AptiZaro profile and keep your placement prep organized."
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--az-text-muted)]">
           <span>New to AptiZaro?</span>
           <Link
             to="/register"
             state={location.state}
-            className="font-semibold text-lime-300 transition hover:text-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
+            className="font-semibold text-[var(--az-lavender-ink)] transition hover:text-[var(--az-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]"
           >
             Create an account
           </Link>
@@ -97,7 +97,7 @@ export function LoginPage() {
         {formError && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-xs leading-5 text-rose-200"
+            className="rounded-xl border border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] px-4 py-3 text-xs leading-5 text-[var(--az-danger-ink)]"
           >
             {formError}
           </div>
@@ -133,7 +133,7 @@ export function LoginPage() {
           <div className="flex justify-end">
             <Link
               to="/forgot-password"
-              className="text-xs font-semibold text-slate-400 transition hover:text-lime-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
+              className="text-xs font-semibold text-[var(--az-text-muted)] transition hover:text-[var(--az-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]"
             >
               Forgot password?
             </Link>
@@ -152,10 +152,10 @@ export function LoginPage() {
         </Button>
       </form>
 
-      <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wider text-slate-500">
-        <span className="h-px flex-1 bg-white/10" />
+      <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wider text-[var(--az-text-muted)]">
+        <span className="h-px flex-1 bg-[var(--az-border)]" />
         <span>or</span>
-        <span className="h-px flex-1 bg-white/10" />
+        <span className="h-px flex-1 bg-[var(--az-border)]" />
       </div>
 
       <GoogleSignInButton

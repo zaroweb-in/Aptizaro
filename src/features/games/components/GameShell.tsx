@@ -79,19 +79,8 @@ export function GameShell({
     <div className={GAME_SURFACE_CLASSES.shell}>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-24 -top-24 size-80 rounded-full bg-violet-600/25 blur-3xl"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#CBB3E8]/60 to-transparent"
       />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 -right-20 size-80 rounded-full bg-blue-600/25 blur-3xl"
-      />
-
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <span className="animate-particle-float motion-reduce:animate-none absolute left-[12%] top-[18%] size-2 rounded-full bg-violet-300/35 blur-[1px]" />
-        <span className="animate-particle-float motion-reduce:animate-none absolute right-[16%] top-[24%] size-2.5 rounded-full bg-cyan-300/30 blur-[1px] [animation-delay:1.5s]" />
-        <span className="animate-particle-float motion-reduce:animate-none absolute bottom-[20%] left-[22%] size-1.5 rounded-full bg-lime-300/35 [animation-delay:3s]" />
-        <span className="animate-particle-float motion-reduce:animate-none absolute bottom-[14%] right-[24%] size-2 rounded-full bg-indigo-300/35 [animation-delay:2.2s]" />
-      </div>
 
       <div className="relative space-y-2.5">
         <GameHeader
@@ -130,8 +119,8 @@ export function GameShell({
               onRestart={onRestart}
             />
 
-            <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
-              <Info className="size-3 shrink-0 text-indigo-300/80" aria-hidden="true" />
+            <p className="flex items-center gap-1.5 text-[11px] text-[var(--az-text-muted)]">
+              <Info className="size-3 shrink-0 text-[var(--az-lavender-ink)]" aria-hidden="true" />
               <span>
                 Automatic endless progression: every solved level generates a fresh validated
                 puzzle.

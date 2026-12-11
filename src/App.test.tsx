@@ -19,24 +19,31 @@ function renderAt(initialEntry: string) {
 }
 
 describe('App & routing', () => {
-  it('renders the AptiZaro landing headline, nav items, and all eight planned games', async () => {
+  it('renders the AptiZaro landing headline, nav items, and Arena game sections', async () => {
     render(<App />)
 
     expect(
-      await screen.findByRole('heading', { name: /turn practice into progress\./i }),
+      await screen.findByRole('heading', {
+        name: /master your aptitude\.\s*ace your placement\./i,
+      }),
     ).toBeInTheDocument()
 
     const primaryNav = within(screen.getByRole('navigation', { name: /primary navigation/i }))
     expect(primaryNav.getByRole('link', { name: 'Home' })).toBeInTheDocument()
-    expect(primaryNav.getByRole('link', { name: 'Practice' })).toBeInTheDocument()
+    expect(primaryNav.getByRole('link', { name: 'Games' })).toBeInTheDocument()
     expect(primaryNav.getByRole('link', { name: 'Company Prep' })).toBeInTheDocument()
     expect(primaryNav.getByRole('link', { name: 'Daily Challenge' })).toBeInTheDocument()
     expect(primaryNav.getByRole('link', { name: 'Leaderboard' })).toBeInTheDocument()
-    expect(primaryNav.getByText('Progress')).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: /sign in/i })).toHaveAttribute('href', '/login')
+    expect(primaryNav.getByText('My Progress')).toBeInTheDocument()
+    const banner = screen.getByRole('banner')
+    expect(await within(banner).findByRole('link', { name: /^sign in$/i })).toHaveAttribute(
+      'href',
+      '/login',
+    )
+    expect(screen.getAllByRole('link', { name: /start playing/i }).length).toBeGreaterThanOrEqual(1)
 
     for (const game of GAMES_CATALOGUE) {
-      expect(screen.getByRole('heading', { name: game.name })).toBeInTheDocument()
+      expect(screen.getAllByText(game.name).length).toBeGreaterThanOrEqual(1)
     }
 
     expect(screen.getByText(/independent educational preparation platform/i)).toBeInTheDocument()
@@ -108,5 +115,30 @@ describe('App & routing', () => {
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('navigation', { name: /mobile navigation/i })).not.toBeInTheDocument()
     expect(menuButton).toHaveFocus()
+  })
+
+  it('renders AptiZaro Arena playable games, signed-out progress prompt, closing CTA, and footer copyright', async () => {
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: /the aptizaro arena/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /launch first game/i })).toHaveAttribute(
+      'href',
+      '/games/motion-challenge',
+    )
+    expect(screen.getAllByRole('link', { name: /play now/i })).toHaveLength(3)
+    expect(
+      screen.getByRole('heading', { name: /your progress\. your growth\./i }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: /sign in to record and review every 6-minute run\./i }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: /your next breakthrough starts here\./i }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /start playing free/i })).toHaveAttribute(
+      'href',
+      '/games',
+    )
+    expect(screen.getByText(/© 2026 AptiZaro\. All rights reserved\./i)).toBeInTheDocument()
   })
 })

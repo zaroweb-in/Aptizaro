@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Lightbulb, Play, Sparkles, Trophy } from 'lucide-react'
+import { AuthContext } from '@/features/auth/authContext'
 import { GameFeedback } from '@/features/games/components/GameFeedback'
 import { GameShell } from '@/features/games/components/GameShell'
 import { GAME_SURFACE_CLASSES } from '@/features/games/components/gameSurfaceStyles'
@@ -8,6 +9,7 @@ import { GeoSymbolIcon } from '@/features/games/engines/geo-sudoku/GeoSymbolIcon
 import { generateGeoSudokuLevelPuzzle } from '@/features/games/engines/geo-sudoku/levels'
 import { GEO_SYMBOL_MAP } from '@/features/games/engines/geo-sudoku/symbols'
 import type { GeoSudokuPuzzle, GeoSymbolId } from '@/features/games/engines/geo-sudoku/types'
+import { useGameAttemptAutosave } from '@/features/games/hooks/useGameAttemptAutosave'
 import { useGameSession } from '@/features/games/hooks/useGameSession'
 import { useGameTimer } from '@/features/games/hooks/useGameTimer'
 import {
@@ -66,6 +68,9 @@ export function GeoSudokuGame() {
     [loadPuzzleForLevel],
   )
 
+  const authContext = useContext(AuthContext)
+  const authUserId = authContext ? (authContext.user?.id ?? null) : undefined
+
   const handleRunFinished = useCallback(
     (summary: { metrics: GameRunMetrics; lifecycle: GameLifecycleState }) => {
       const outcome = finalizeEndlessRun({
@@ -80,13 +85,13 @@ export function GeoSudokuGame() {
 
       setSavedStats(outcome.stats)
       setIsNewBestScore(outcome.isNewBestScore)
-      void saveGameAttemptHistory('geo-sudoku', summary.metrics, summary.lifecycle).catch(
-        (error: unknown) => {
-          console.error('Unable to save Geo Sudoku attempt history:', error)
-        },
-      )
+      void saveGameAttemptHistory('geo-sudoku', summary.metrics, summary.lifecycle, {
+        userId: authUserId,
+      }).catch((error: unknown) => {
+        console.error('Unable to save Geo Sudoku attempt history:', error)
+      })
     },
-    [],
+    [authUserId],
   )
 
   const session = useGameSession({
@@ -130,6 +135,12 @@ export function GeoSudokuGame() {
     },
   })
 
+  const { flushInterruptedBeforeRestart } = useGameAttemptAutosave({
+    gameSlug: 'geo-sudoku',
+    session,
+    elapsedSeconds: timer.elapsedSeconds,
+  })
+
   const handleStartGame = useCallback(() => {
     setIsNewBestScore(false)
     loadPuzzleForLevel(1, true)
@@ -138,11 +149,12 @@ export function GeoSudokuGame() {
   }, [loadPuzzleForLevel, session, timer])
 
   const handlePlayAgain = useCallback(() => {
+    flushInterruptedBeforeRestart()
     setIsNewBestScore(false)
     loadPuzzleForLevel(1, true)
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.restartRun(true)
-  }, [loadPuzzleForLevel, session, timer])
+  }, [flushInterruptedBeforeRestart, loadPuzzleForLevel, session, timer])
 
   const handleSelectChoice = useCallback(
     (symbolId: GeoSymbolId) => {
@@ -253,8 +265,12 @@ export function GeoSudokuGame() {
         <>
           <p>
             Find the missing geometric symbol for the{' '}
-            <strong className="text-lime-300">highlighted target cell</strong> using{' '}
-            <strong className="text-white">Latin-square row and column uniqueness</strong>.
+            <strong className="text-[var(--az-chartreuse-ink)]">highlighted target cell</strong>{' '}
+            using{' '}
+            <strong className="text-[var(--az-text)]">
+              Latin-square row and column uniqueness
+            </strong>
+            .
           </p>
           <ul className="list-disc space-y-2 pl-5">
             <li>Each symbol appears exactly once in every row and once in every column.</li>
@@ -276,20 +292,20 @@ export function GeoSudokuGame() {
       }
     >
       {session.lifecycle === 'READY' ? (
-        <div className="mx-auto max-w-2xl rounded-2xl border border-indigo-300/20 bg-[#0d1230]/85 p-6 text-center backdrop-blur-md sm:p-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-lime-300/35 bg-lime-300/15 px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.18em] text-lime-200">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] p-6 text-center sm:p-8">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-3.5 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[var(--az-lavender-ink)]">
             <Sparkles className="size-3.5" aria-hidden="true" />
             <span>6-Minute Endless Challenge</span>
           </span>
 
-          <h2 className="mt-4 text-2xl font-black text-white sm:text-3xl">
+          <h2 className="mt-4 font-display text-2xl font-bold text-[var(--az-text)] sm:text-3xl">
             Eliminate row &amp; column symbols at speed
           </h2>
 
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-300">
-            Start at Level 1 (<strong className="text-white">Very Easy</strong>) and advance
-            automatically through{' '}
-            <strong className="text-white">
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--az-text-muted)]">
+            Start at Level 1 (<strong className="text-[var(--az-text)]">Very Easy</strong>) and
+            advance automatically through{' '}
+            <strong className="text-[var(--az-text)]">
               Easy, Medium, Hard, Very Hard, Expert, Advanced Expert, and Master
             </strong>{' '}
             within one continuous 6-minute timer.
@@ -297,28 +313,28 @@ export function GeoSudokuGame() {
 
           {savedStats.totalRuns > 0 && (
             <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-3">
-              <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
                   Best Score
                 </p>
-                <p className="mt-1 text-lg font-black tabular-nums text-lime-300">
+                <p className="mt-1 font-display text-lg font-bold tabular-nums text-[var(--az-chartreuse-ink)]">
                   {savedStats.bestScore}
                 </p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
                   Peak Level
                 </p>
-                <p className="mt-1 inline-flex items-center gap-1 text-lg font-black tabular-nums text-cyan-200">
+                <p className="mt-1 inline-flex items-center gap-1 font-display text-lg font-bold tabular-nums text-[var(--az-lavender-ink)]">
                   <Trophy className="size-4" aria-hidden="true" />
                   {savedStats.highestLevelReached}
                 </p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.05] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
                   Best Accuracy
                 </p>
-                <p className="mt-1 text-lg font-black tabular-nums text-white">
+                <p className="mt-1 font-display text-lg font-bold tabular-nums text-[var(--az-text)]">
                   {savedStats.bestAccuracyPercent}%
                 </p>
               </div>
@@ -329,7 +345,7 @@ export function GeoSudokuGame() {
             <button
               type="button"
               onClick={handleStartGame}
-              className="inline-flex items-center gap-2.5 rounded-full bg-lime-300 px-8 py-4 text-base font-extrabold text-slate-950 shadow-[0_0_30px_rgba(190,242,100,0.4)] transition hover:-translate-y-0.5 hover:bg-lime-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d1230]"
+              className="inline-flex items-center gap-2.5 rounded-full bg-[#D4FF3F] px-8 py-4 text-base font-bold text-[#0B0B0B] shadow-[0_12px_28px_-12px_rgba(212,255,63,0.5)] transition hover:-translate-y-0.5 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-surface)]"
             >
               <Play className="size-5" aria-hidden="true" />
               <span>START GAME</span>
@@ -344,18 +360,18 @@ export function GeoSudokuGame() {
             selectedChoice={displayedChoice}
           />
 
-          <div className="space-y-4 rounded-2xl border border-indigo-300/20 bg-[#0d1230]/80 p-4 backdrop-blur-md sm:p-5">
+          <div className="space-y-4 rounded-2xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-indigo-200">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--az-lavender-ink)]">
                   Select missing symbol (one-click)
                 </p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-[var(--az-text-muted)]">
                   Click an option or press 1–{currentPuzzle.choices.length} to submit immediately.
                 </p>
               </div>
               {!currentScaling.hintAllowed && (
-                <span className="rounded-full border border-violet-300/30 bg-violet-500/15 px-2.5 py-0.5 text-[10px] font-bold text-violet-200">
+                <span className="rounded-full border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--az-lavender-ink)]">
                   No hints ({currentScaling.band.label})
                 </span>
               )}
@@ -397,7 +413,7 @@ export function GeoSudokuGame() {
                             : meta.cardAccentClass,
                     )}
                   >
-                    <span className="absolute right-2.5 top-2.5 rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-bold text-slate-400">
+                    <span className="absolute right-2.5 top-2.5 rounded-md border border-[var(--az-border)] bg-[var(--az-surface-inset)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--az-text-muted)]">
                       {index + 1}
                     </span>
 
@@ -407,7 +423,7 @@ export function GeoSudokuGame() {
                       className="size-13 sm:size-15 lg:size-16"
                     />
 
-                    <span className="text-xs font-extrabold tracking-wide text-slate-100 sm:text-sm">
+                    <span className="text-xs font-extrabold tracking-wide text-[var(--az-text)] sm:text-sm">
                       {meta.label}
                     </span>
                   </button>
@@ -418,9 +434,9 @@ export function GeoSudokuGame() {
             {session.usedHintInRound && session.lifecycle === 'ACTIVE' && firstEliminatedSymbol && (
               <div
                 role="status"
-                className="flex items-start gap-2.5 rounded-2xl border border-amber-300/35 bg-amber-400/15 p-3.5 text-xs leading-5 text-amber-100"
+                className="flex items-start gap-2.5 rounded-2xl border border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] p-3.5 text-xs leading-5 text-[var(--az-warning-ink)]"
               >
-                <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" />
+                <Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>
                   Hint: Check Row {currentPuzzle.targetRow + 1} and Column{' '}
                   {currentPuzzle.targetCol + 1}. For example,{' '}

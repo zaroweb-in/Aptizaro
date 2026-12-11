@@ -1,12 +1,13 @@
 import {
   applyMotionMove,
-  encodeMotionState,
-  getBallReachableCells,
-  getBlockSlideRange,
   isBoardSolved,
   validateMotionBoard,
 } from '@/features/games/engines/motion-challenge/engine'
-import type { MotionBoardState, MotionMove } from '@/features/games/engines/motion-challenge/types'
+import {
+  MOTION_GRID_SIZE,
+  type MotionBoardState,
+  type MotionMove,
+} from '@/features/games/engines/motion-challenge/types'
 
 export interface MotionSolverOptions {
   maxVisitedStates?: number
@@ -29,10 +30,24 @@ export type MotionSolverResult =
       readonly visitedCount: number
     }
 
-interface BfsNode {
-  readonly board: MotionBoardState
+interface CompactBfsNode {
+  readonly ballRow: number
+  readonly ballCol: number
+  readonly blockPositions: readonly number[]
   readonly parentIndex: number
   readonly move: MotionMove | null
+}
+
+function encodeCompactState(
+  ballRow: number,
+  ballCol: number,
+  positions: readonly number[],
+): string {
+  let key = String.fromCharCode(48 + ballRow * MOTION_GRID_SIZE + ballCol)
+  for (let i = 0; i < positions.length; i += 1) {
+    key += String.fromCharCode(48 + positions[i]!)
+  }
+  return key
 }
 
 /**
@@ -68,8 +83,71 @@ export function solveMotionBoard(
     }
   }
 
-  const visited = new Set<string>([encodeMotionState(initialBoard)])
-  const queue: BfsNode[] = [{ board: initialBoard, parentIndex: -1, move: null }]
+  const blockCount = initialBoard.blocks.length
+  const blockIds = initialBoard.blocks.map((b) => b.id)
+  const blockLengths = initialBoard.blocks.map((b) => b.length)
+  const blockIsHoriz = initialBoard.blocks.map((b) => b.orientation === 'horizontal')
+  const blockFixedCoord = initialBoard.blocks.map((b) =>
+    b.orientation === 'horizontal' ? b.row : b.col,
+  )
+  const initialPositions = initialBoard.blocks.map((b) =>
+    b.orientation === 'horizontal' ? b.col : b.row,
+  )
+
+  const staticGrid = new Uint8Array(MOTION_GRID_SIZE * MOTION_GRID_SIZE)
+  for (const wall of initialBoard.walls) {
+    staticGrid[wall.row * MOTION_GRID_SIZE + wall.col] = 1
+  }
+  const targetRow = initialBoard.target.row
+  const targetCol = initialBoard.target.col
+  staticGrid[targetRow * MOTION_GRID_SIZE + targetCol] = 2
+
+  const occ = new Uint8Array(MOTION_GRID_SIZE * MOTION_GRID_SIZE)
+  const visited = new Set<string>([
+    encodeCompactState(initialBoard.ball.row, initialBoard.ball.col, initialPositions),
+  ])
+  const queue: CompactBfsNode[] = [
+    {
+      ballRow: initialBoard.ball.row,
+      ballCol: initialBoard.ball.col,
+      blockPositions: initialPositions,
+      parentIndex: -1,
+      move: null,
+    },
+  ]
+
+  const buildSolvedResult = (
+    lastIndex: number,
+    finalMove: MotionMove,
+  ): Extract<MotionSolverResult, { solvable: true }> => {
+    const stepsReversed: MotionMove[] = [finalMove]
+    let traceIdx = lastIndex
+    while (traceIdx >= 0) {
+      const traceNode = queue[traceIdx]!
+      if (traceNode.move) {
+        stepsReversed.push(traceNode.move)
+      }
+      traceIdx = traceNode.parentIndex
+    }
+    const steps = stepsReversed.reverse()
+    const states: MotionBoardState[] = []
+    let replayBoard = initialBoard
+    for (const step of steps) {
+      const applied = applyMotionMove(replayBoard, step)
+      if (applied.moved) {
+        replayBoard = applied.board
+        states.push(replayBoard)
+      }
+    }
+    return {
+      solvable: true,
+      optimalMoves: steps.length,
+      steps,
+      states,
+      visitedCount: visited.size,
+    }
+  }
+
   let head = 0
 
   while (head < queue.length) {
@@ -77,91 +155,137 @@ export function solveMotionBoard(
     const node = queue[head]!
     head += 1
 
-    const candidateMoves: MotionMove[] = []
+    occ.set(staticGrid)
+    occ[node.ballRow * MOTION_GRID_SIZE + node.ballCol] = 3
+    for (let i = 0; i < blockCount; i += 1) {
+      const pos = node.blockPositions[i]!
+      const fixed = blockFixedCoord[i]!
+      const len = blockLengths[i]!
+      if (blockIsHoriz[i]) {
+        const base = fixed * MOTION_GRID_SIZE + pos
+        for (let off = 0; off < len; off += 1) {
+          occ[base + off] = 4
+        }
+      } else {
+        for (let off = 0; off < len; off += 1) {
+          occ[(pos + off) * MOTION_GRID_SIZE + fixed] = 4
+        }
+      }
+    }
 
-    // 1. Expand ball orthogonal slides (prioritize landing on target immediately if reachable)
-    for (const cell of getBallReachableCells(node.board)) {
-      const move: MotionMove = { kind: 'ball', toRow: cell.row, toCol: cell.col }
-      if (cell.row === node.board.target.row && cell.col === node.board.target.col) {
-        const applied = applyMotionMove(node.board, move)
-        if (applied.moved) {
-          const stepsReversed: MotionMove[] = [move]
-          const statesReversed: MotionBoardState[] = [applied.board]
-          let traceIdx = currentIndex
-          while (traceIdx >= 0) {
-            const traceNode = queue[traceIdx]!
-            if (traceNode.move) {
-              stepsReversed.push(traceNode.move)
-              statesReversed.push(traceNode.board)
-            }
-            traceIdx = traceNode.parentIndex
-          }
-          const steps = stepsReversed.reverse()
-          const states = statesReversed.reverse()
+    const pushBallState = (toRow: number, toCol: number): MotionSolverResult | null => {
+      const move: MotionMove = { kind: 'ball', toRow, toCol }
+      if (toRow === targetRow && toCol === targetCol) {
+        return buildSolvedResult(currentIndex, move)
+      }
+      const key = encodeCompactState(toRow, toCol, node.blockPositions)
+      if (!visited.has(key)) {
+        visited.add(key)
+        queue.push({
+          ballRow: toRow,
+          ballCol: toCol,
+          blockPositions: node.blockPositions,
+          parentIndex: currentIndex,
+          move,
+        })
+        if (visited.size >= maxVisitedStates) {
           return {
-            solvable: true,
-            optimalMoves: steps.length,
-            steps,
-            states,
+            solvable: false,
+            reason: 'search-limit-reached',
+            optimalMoves: 0,
+            steps: [],
+            states: [],
             visitedCount: visited.size,
           }
         }
       }
-      candidateMoves.push(move)
+      return null
     }
 
-    // 2. Expand movable blocks along their single valid orientation
-    for (const block of node.board.blocks) {
-      const range = getBlockSlideRange(node.board, block.id)
-      if (!range) continue
+    // 1. Expand ball vertical & horizontal slides (0 = empty, 2 = target are passable)
+    for (let r = node.ballRow - 1; r >= 0; r -= 1) {
+      const cell = occ[r * MOTION_GRID_SIZE + node.ballCol]!
+      if (cell !== 0 && cell !== 2) break
+      const res = pushBallState(r, node.ballCol)
+      if (res) return res
+    }
+    for (let r = node.ballRow + 1; r < MOTION_GRID_SIZE; r += 1) {
+      const cell = occ[r * MOTION_GRID_SIZE + node.ballCol]!
+      if (cell !== 0 && cell !== 2) break
+      const res = pushBallState(r, node.ballCol)
+      if (res) return res
+    }
+    for (let c = node.ballCol - 1; c >= 0; c -= 1) {
+      const cell = occ[node.ballRow * MOTION_GRID_SIZE + c]!
+      if (cell !== 0 && cell !== 2) break
+      const res = pushBallState(node.ballRow, c)
+      if (res) return res
+    }
+    for (let c = node.ballCol + 1; c < MOTION_GRID_SIZE; c += 1) {
+      const cell = occ[node.ballRow * MOTION_GRID_SIZE + c]!
+      if (cell !== 0 && cell !== 2) break
+      const res = pushBallState(node.ballRow, c)
+      if (res) return res
+    }
 
-      if (block.orientation === 'horizontal') {
-        for (let col = range.minCol; col <= range.maxCol; col += 1) {
-          if (col !== block.col) {
-            candidateMoves.push({
-              kind: 'block',
-              blockId: block.id,
-              toRow: block.row,
-              toCol: col,
-            })
+    // 2. Expand block slides along permitted orientation (only 0 = empty is passable)
+    for (let i = 0; i < blockCount; i += 1) {
+      const pos = node.blockPositions[i]!
+      const fixed = blockFixedCoord[i]!
+      const len = blockLengths[i]!
+      const id = blockIds[i]!
+
+      const pushBlockPos = (nextPos: number): MotionSolverResult | null => {
+        const nextPositions = node.blockPositions.slice()
+        nextPositions[i] = nextPos
+        const key = encodeCompactState(node.ballRow, node.ballCol, nextPositions)
+        if (!visited.has(key)) {
+          visited.add(key)
+          queue.push({
+            ballRow: node.ballRow,
+            ballCol: node.ballCol,
+            blockPositions: nextPositions,
+            parentIndex: currentIndex,
+            move: blockIsHoriz[i]
+              ? { kind: 'block', blockId: id, toRow: fixed, toCol: nextPos }
+              : { kind: 'block', blockId: id, toRow: nextPos, toCol: fixed },
+          })
+          if (visited.size >= maxVisitedStates) {
+            return {
+              solvable: false,
+              reason: 'search-limit-reached',
+              optimalMoves: 0,
+              steps: [],
+              states: [],
+              visitedCount: visited.size,
+            }
           }
+        }
+        return null
+      }
+
+      if (blockIsHoriz[i]) {
+        const rowBase = fixed * MOTION_GRID_SIZE
+        for (let c = pos - 1; c >= 0; c -= 1) {
+          if (occ[rowBase + c] !== 0) break
+          const res = pushBlockPos(c)
+          if (res) return res
+        }
+        for (let c = pos + 1; c <= MOTION_GRID_SIZE - len; c += 1) {
+          if (occ[rowBase + c + len - 1] !== 0) break
+          const res = pushBlockPos(c)
+          if (res) return res
         }
       } else {
-        for (let row = range.minRow; row <= range.maxRow; row += 1) {
-          if (row !== block.row) {
-            candidateMoves.push({
-              kind: 'block',
-              blockId: block.id,
-              toRow: row,
-              toCol: block.col,
-            })
-          }
+        for (let r = pos - 1; r >= 0; r -= 1) {
+          if (occ[r * MOTION_GRID_SIZE + fixed] !== 0) break
+          const res = pushBlockPos(r)
+          if (res) return res
         }
-      }
-    }
-
-    for (const move of candidateMoves) {
-      const next = applyMotionMove(node.board, move)
-      if (!next.moved) continue
-
-      const key = encodeMotionState(next.board)
-      if (visited.has(key)) continue
-
-      visited.add(key)
-      queue.push({
-        board: next.board,
-        parentIndex: currentIndex,
-        move,
-      })
-
-      if (visited.size >= maxVisitedStates) {
-        return {
-          solvable: false,
-          reason: 'search-limit-reached',
-          optimalMoves: 0,
-          steps: [],
-          states: [],
-          visitedCount: visited.size,
+        for (let r = pos + 1; r <= MOTION_GRID_SIZE - len; r += 1) {
+          if (occ[(r + len - 1) * MOTION_GRID_SIZE + fixed] !== 0) break
+          const res = pushBlockPos(r)
+          if (res) return res
         }
       }
     }

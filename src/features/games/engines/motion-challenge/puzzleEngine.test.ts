@@ -6,13 +6,19 @@ import {
   validateMotionBoard,
 } from '@/features/games/engines/motion-challenge/engine'
 import {
+  CURATED_MOTION_ARCHETYPES,
+  analyzeMotionSolutionComplexity,
+  generateMotionChallengeCandidate,
   getMotionChallengeFingerprint,
   validateMotionChallengePuzzle,
 } from '@/features/games/engines/motion-challenge/generator'
 import { generateMotionChallengeLevelPuzzle } from '@/features/games/engines/motion-challenge/levels'
 import { solveMotionBoard } from '@/features/games/engines/motion-challenge/solver'
 import type { MotionBoardState } from '@/features/games/engines/motion-challenge/types'
-import { getMotionChallengeLevelScaling } from '@/features/games/services/difficultyScalingEngine'
+import {
+  MOTION_CHALLENGE_DIFFICULTY_BANDS,
+  getMotionChallengeLevelScaling,
+} from '@/features/games/services/difficultyScalingEngine'
 import { clearPuzzleHistory } from '@/features/games/services/puzzleHistoryService'
 
 const sampleCoupledBoard: MotionBoardState = {
@@ -30,7 +36,7 @@ const sampleCoupledBoard: MotionBoardState = {
   ],
 }
 
-describe('Motion Challenge pure engine, collision rules, BFS solver & progression', () => {
+describe('Motion Challenge pure engine, collision rules, BFS solver & upgraded progression', () => {
   beforeEach(() => {
     window.localStorage.clear()
     clearPuzzleHistory()
@@ -133,29 +139,123 @@ describe('Motion Challenge pure engine, collision rules, BFS solver & progressio
     }
   })
 
-  it('scales difficulty cleanly, generates unique solvable puzzles per level/replay, and enforces efficiency & 0-pt Solve scoring', () => {
-    const lvl1 = getMotionChallengeLevelScaling(1)
-    const lvl25 = getMotionChallengeLevelScaling(25)
-    const lvl55 = getMotionChallengeLevelScaling(55)
-    expect(lvl1.band.label).toBe('Very Easy')
-    expect(lvl25.band.label).toBe('Medium')
-    expect(lvl55.band.label).toBe('Expert')
-    expect(lvl55.hintAllowed).toBe(false)
-    expect(lvl55.targetBlockCount).toBeGreaterThan(lvl1.targetBlockCount)
+  it('maps exact Easy -> Medium -> Hard -> Expert bands, keeps hints enabled everywhere, and scales complexity thresholds', () => {
+    expect(MOTION_CHALLENGE_DIFFICULTY_BANDS.map((b) => [b.minLevel, b.maxLevel, b.label])).toEqual(
+      [
+        [1, 5, 'Easy'],
+        [6, 10, 'Medium'],
+        [11, 15, 'Hard'],
+        [16, null, 'Expert'],
+      ],
+    )
 
+    const lvl1 = getMotionChallengeLevelScaling(1)
+    const lvl4 = getMotionChallengeLevelScaling(4)
+    const lvl6 = getMotionChallengeLevelScaling(6)
+    const lvl11 = getMotionChallengeLevelScaling(11)
+    const lvl16 = getMotionChallengeLevelScaling(16)
+    const lvl25 = getMotionChallengeLevelScaling(25)
+
+    expect(lvl1.band.label).toBe('Easy')
+    expect(lvl1.minOptimalMoves).toBeGreaterThanOrEqual(4)
+    expect(lvl1.hintAllowed).toBe(true)
+
+    expect(lvl4.band.label).toBe('Easy')
+    expect(lvl4.minOptimalMoves).toBeGreaterThanOrEqual(5)
+
+    expect(lvl6.band.label).toBe('Medium')
+    expect(lvl6.minOptimalMoves).toBeGreaterThan(lvl4.minOptimalMoves)
+    expect(lvl6.minBallTurns).toBeGreaterThanOrEqual(2)
+    expect(lvl6.hintAllowed).toBe(true)
+
+    expect(lvl11.band.label).toBe('Hard')
+    expect(lvl11.minOptimalMoves).toBeGreaterThan(lvl6.minOptimalMoves)
+    expect(lvl11.minBlockMoves).toBeGreaterThanOrEqual(4)
+    expect(lvl11.hintAllowed).toBe(true)
+
+    expect(lvl16.band.label).toBe('Expert')
+    expect(lvl16.minOptimalMoves).toBeGreaterThan(lvl11.minOptimalMoves)
+    expect(lvl16.hintAllowed).toBe(true)
+
+    expect(lvl25.band.label).toBe('Expert')
+    expect(lvl25.minOptimalMoves).toBeGreaterThanOrEqual(lvl16.minOptimalMoves)
+    expect(lvl25.minBallTurns).toBeGreaterThanOrEqual(3)
+    expect(lvl25.hintAllowed).toBe(true)
+  })
+
+  it('generates qualifying unique BFS-verified puzzles across all bands without silent easy fallbacks, and throws when thresholds are unreachable', () => {
+    const sampleLevels = [1, 2, 4, 6, 9, 11, 14, 16, 19, 21, 26]
     const seenFingerprints = new Set<string>()
-    for (const lvl of [1, 1, 15, 28, 45, 72]) {
-      const { puzzle } = generateMotionChallengeLevelPuzzle(lvl, [...seenFingerprints])
+    const measured: Array<{
+      level: number
+      label: string
+      optimalMoves: number
+      ballTurns: number
+      blockMoves: number
+      distinctBlocksMoved: number
+      walls: number
+      blocks: number
+      ms: number
+    }> = []
+
+    for (const arch of CURATED_MOTION_ARCHETYPES) {
+      const s = solveMotionBoard(arch.board, { maxVisitedStates: 25_000 })
+      expect(s.solvable).toBe(true)
+      const comp = analyzeMotionSolutionComplexity(arch.board, s.steps)
+      expect(comp.optimalMoves).toBeGreaterThanOrEqual(4)
+    }
+
+    for (const lvl of sampleLevels) {
+      const t0 = performance.now()
+      const { puzzle, scaling } = generateMotionChallengeLevelPuzzle(lvl, [...seenFingerprints])
+      const elapsedMs = performance.now() - t0
+      const complexity = analyzeMotionSolutionComplexity(puzzle.initialBoard, puzzle.solutionPath)
+
+      expect(elapsedMs).toBeLessThan(2_000)
       expect(validateMotionChallengePuzzle(puzzle).valid).toBe(true)
       expect(getMotionChallengeFingerprint(puzzle)).toBe(puzzle.fingerprint)
       expect(seenFingerprints.has(puzzle.fingerprint)).toBe(false)
       seenFingerprints.add(puzzle.fingerprint)
+
+      expect(complexity.optimalMoves).toBeGreaterThanOrEqual(scaling.minOptimalMoves)
+      expect(complexity.optimalMoves).toBeLessThanOrEqual(scaling.maxOptimalMoves)
+      expect(complexity.ballMoves).toBeGreaterThanOrEqual(scaling.minBallMoves)
+      expect(complexity.ballTurns).toBeGreaterThanOrEqual(scaling.minBallTurns)
+      expect(complexity.blockMoves).toBeGreaterThanOrEqual(scaling.minBlockMoves)
+      expect(complexity.distinctBlocksMoved).toBeGreaterThanOrEqual(scaling.minDistinctBlocksMoved)
+
+      measured.push({
+        level: lvl,
+        label: scaling.band.label,
+        optimalMoves: complexity.optimalMoves,
+        ballTurns: complexity.ballTurns,
+        blockMoves: complexity.blockMoves,
+        distinctBlocksMoved: complexity.distinctBlocksMoved,
+        walls: puzzle.initialBoard.walls.length,
+        blocks: puzzle.initialBoard.blocks.length,
+        ms: Math.round(elapsedMs),
+      })
     }
 
-    // Efficiency & 0-pt auto-solve scoring rules
+    // Verify later bands require substantially deeper solutions than Level 1
+    const easyMoves = measured[0]!.optimalMoves
+    const expertMoves = measured[measured.length - 1]!.optimalMoves
+    expect(expertMoves).toBeGreaterThanOrEqual(easyMoves + 6)
+
+    // Never silently fall back to an easier puzzle when constraints are impossible
+    const impossibleScaling = {
+      ...getMotionChallengeLevelScaling(16),
+      minOptimalMoves: 99,
+      maxOptimalMoves: 120,
+    }
+    expect(() =>
+      generateMotionChallengeCandidate(12345, 'p-impossible', impossibleScaling),
+    ).toThrow(/unable to generate a qualifying motion challenge puzzle/i)
+
+    // Scoring rules remain intact
     expect(calculateMotionScore(4, 4, false)).toBe(15)
     expect(calculateMotionScore(6, 4, false)).toBe(12)
     expect(calculateMotionScore(12, 4, false)).toBeLessThan(12)
     expect(calculateMotionScore(4, 4, true)).toBe(0)
-  }, 15_000)
+  }, 20_000)
 })
