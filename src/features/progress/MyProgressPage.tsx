@@ -93,18 +93,17 @@ function AnswerReview({ answer }: { answer: AttemptAnswer }) {
 
 export function MyProgressPage() {
   const { user } = useAuth()
+  const userId = user?.id
   const [attempts, setAttempts] = useState<GameAttempt[]>([])
   const [answers, setAnswers] = useState<AttemptAnswer[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
     let active = true
-    setLoading(true)
-    setError(null)
 
-    void getMyGameAttemptHistory(user.id)
+    void getMyGameAttemptHistory(userId)
       .then((history) => {
         if (!active) return
         setAttempts(history.attempts)
@@ -121,7 +120,7 @@ export function MyProgressPage() {
     return () => {
       active = false
     }
-  }, [user])
+  }, [userId])
 
   const summary = useMemo(() => {
     const totalScore = attempts.reduce((sum, attempt) => sum + attempt.total_score, 0)
