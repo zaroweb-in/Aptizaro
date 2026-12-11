@@ -1,5 +1,3 @@
-import type { Json } from '@/lib/database.types'
-
 export type GameLifecycleState =
   'READY' | 'ACTIVE' | 'SUBMITTED' | 'SCORED' | 'EXPIRED' | 'ABANDONED'
 
