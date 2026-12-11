@@ -39,6 +39,7 @@ import {
   getSavedEndlessStats,
 } from '@/features/games/services/endlessProgressionController'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
+import { saveGameAttemptHistory } from '@/features/games/services/gameAttemptHistoryService'
 import { STANDARD_RUN_DURATION_SECONDS, type GameRunMetrics } from '@/features/games/types'
 
 const SOLVE_STEP_DELAY_MS = 280
@@ -107,7 +108,7 @@ export function MotionChallengeGame() {
   )
 
   const handleRunFinished = useCallback(
-    (summary: { metrics: GameRunMetrics }) => {
+    (summary: { metrics: GameRunMetrics; lifecycle: import('@/features/games/types').GameLifecycleState }) => {
       clearSolveTimer()
       setIsSolving(false)
       const outcome = finalizeEndlessRun({
@@ -122,6 +123,9 @@ export function MotionChallengeGame() {
 
       setSavedStats(outcome.stats)
       setIsNewBestScore(outcome.isNewBestScore)
+      void saveGameAttemptHistory('motion-challenge', summary.metrics, summary.lifecycle).catch((error: unknown) => {
+        console.error('Unable to save Motion Challenge attempt history:', error)
+      })
     },
     [clearSolveTimer],
   )
@@ -134,6 +138,14 @@ export function MotionChallengeGame() {
 
   const currentPuzzle = levelBundle.puzzle
   const currentScaling = levelBundle.scaling
+  const questionSnapshot = {
+    game: 'motion-challenge',
+    initialBoard: currentPuzzle.initialBoard,
+    optimalMoves: currentPuzzle.optimalMoves,
+    solutionPath: currentPuzzle.solutionPath,
+    solutionStates: currentPuzzle.solutionStates,
+    explanation: currentPuzzle.explanation,
+  }
 
   const isTimerRunning =
     !session.isRunComplete &&
@@ -185,7 +197,7 @@ export function MotionChallengeGame() {
           `solved:${nextMoves}`,
           'correct',
           timer.elapsedSeconds,
-          { pointsOverride: awarded },
+          { pointsOverride: awarded, correctAnswer: currentPuzzle.solutionPath, questionSnapshot },
         )
       }
     },
@@ -263,7 +275,7 @@ export function MotionChallengeGame() {
           'auto-solved',
           'skipped',
           timer.elapsedSeconds,
-          { pointsOverride: 0 },
+          { pointsOverride: 0, correctAnswer: currentPuzzle.solutionPath, questionSnapshot },
         )
         return
       }
@@ -308,6 +320,8 @@ export function MotionChallengeGame() {
     if (session.lifecycle !== 'ACTIVE' || isSolving) return
     session.submitAnswer(currentPuzzle.puzzleId, null, 'skipped', timer.elapsedSeconds, {
       pointsOverride: 0,
+      correctAnswer: currentPuzzle.solutionPath,
+      questionSnapshot,
     })
   }, [currentPuzzle.puzzleId, isSolving, session, timer.elapsedSeconds])
 
