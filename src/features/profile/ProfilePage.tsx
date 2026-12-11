@@ -102,7 +102,7 @@ export function ProfilePage() {
           as="h1"
           eyebrow="Student Profile"
           title="Your AptiZaro account"
-          description="Manage your profile details. Game scores, streaks, and progress analytics will appear here once playable games launch in later phases."
+          description="Manage your account details and review your recorded practice sessions on the My Progress page."
           action={
             <Button variant="outline" size="sm" onClick={handleSignOut} disabled={signingOut}>
               {signingOut ? (
@@ -184,9 +184,14 @@ export function ProfilePage() {
                     {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                     <span>{saving ? 'Saving...' : 'Save Profile'}</span>
                   </Button>
-                  <ButtonLink to="/games" variant="outline" size="sm">
-                    Browse Practice Games
-                  </ButtonLink>
+                  <div className="flex flex-wrap gap-2">
+                    <ButtonLink to="/my-progress" variant="outline" size="sm">
+                      View My Progress
+                    </ButtonLink>
+                    <ButtonLink to="/games" variant="outline" size="sm">
+                      Browse Practice Games
+                    </ButtonLink>
+                  </div>
                 </div>
               </form>
             </Card>
