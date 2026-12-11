@@ -205,6 +205,7 @@ export function MotionChallengeGame() {
       board,
       currentPuzzle.optimalMoves,
       currentPuzzle.puzzleId,
+      currentPuzzle.solutionPath,
       questionSnapshot,
       isSolving,
       moveCount,
