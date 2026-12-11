@@ -47,6 +47,7 @@ describe('Shared game UI components across game types', () => {
           lifecycle="SCORED"
           metrics={{
             attemptId: 'run-test-1',
+            startedAt: '2026-12-11T00:00:00.000Z',
             totalScore: 110,
             correctCount: 11,
             incorrectCount: 1,
@@ -113,6 +114,7 @@ describe('Shared game UI components across game types', () => {
           lifecycle="EXPIRED"
           metrics={{
             attemptId: 'run-summary-1',
+            startedAt: '2026-12-11T00:00:00.000Z',
             totalScore: 140,
             correctCount: 14,
             incorrectCount: 2,
