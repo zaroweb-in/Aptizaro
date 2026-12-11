@@ -32,7 +32,7 @@ export async function saveGameAttemptHistory(
 
   const status = lifecycle === 'EXPIRED' ? 'expired' : 'abandoned'
 
-  const { error: attemptError } = await client.from('game_attempts').insert({
+  const { error: attemptError } = await client.from('game_attempts').upsert({
     id: metrics.attemptId,
     user_id: user.id,
     game_slug: gameSlug,
@@ -50,7 +50,7 @@ export async function saveGameAttemptHistory(
     ranked_eligible_reported: metrics.rankedEligible,
     verification_status: 'unverified',
     leaderboard_eligible: false,
-  })
+  }, { onConflict: 'id', ignoreDuplicates: true })
 
   if (attemptError) throw attemptError
 
@@ -78,7 +78,10 @@ export async function saveGameAttemptHistory(
       used_hint: result.usedHint,
     }))
 
-    const { error: answersError } = await client.from('attempt_answers').insert(answerRows)
+    const { error: answersError } = await client.from('attempt_answers').upsert(answerRows, {
+      onConflict: 'attempt_id,round_index',
+      ignoreDuplicates: true,
+    })
     if (answersError) throw answersError
   }
 
