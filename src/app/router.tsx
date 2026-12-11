@@ -14,6 +14,7 @@ import { GamesCataloguePage } from '@/features/games/GamesCataloguePage'
 import { HomePage } from '@/features/landing/HomePage'
 import { LeaderboardPage } from '@/features/leaderboard/LeaderboardPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
+import { MyProgressPage } from '@/features/progress/MyProgressPage'
 
 export const appRoutes = [
   {
