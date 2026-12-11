@@ -14,6 +14,8 @@ export type EndlessDifficultyBandId =
 
 export type RoundOutcome = 'correct' | 'incorrect' | 'skipped'
 
+import type { Json } from '@/lib/database.types'
+
 export interface RoundSubmission {
   puzzleId: string
   levelNumber: number
@@ -23,6 +25,8 @@ export interface RoundSubmission {
   usedHint: boolean
   outcome: RoundOutcome
   pointsOverride?: number
+  correctAnswer?: Json | null
+  questionSnapshot?: Json
 }
 
 export interface ScoredRoundResult extends RoundSubmission {
@@ -31,6 +35,7 @@ export interface ScoredRoundResult extends RoundSubmission {
 
 export interface GameRunMetrics {
   attemptId: string
+  startedAt: string
   totalScore: number
   correctCount: number
   incorrectCount: number
