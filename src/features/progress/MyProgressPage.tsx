@@ -33,7 +33,7 @@ function MetricCard({
   label: string
   value: string
   detail: string
-  icon: typeof Trophy
+  icon: LucideIcon
 }) {
   return (
     <Card padding="lg" className="space-y-3">
