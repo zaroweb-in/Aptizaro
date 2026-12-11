@@ -62,8 +62,6 @@ CREATE TABLE IF NOT EXISTS public.attempt_answers (
   CONSTRAINT attempt_answers_unique_round UNIQUE (attempt_id, round_index)
 );
 
-CREATE INDEX IF NOT EXISTS attempt_answers_attempt_round_idx
-  ON public.attempt_answers (attempt_id, round_index);
 
 ALTER TABLE public.game_attempts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.attempt_answers ENABLE ROW LEVEL SECURITY;
@@ -89,6 +87,7 @@ CREATE POLICY "Users can create their own game attempts"
   TO authenticated
   WITH CHECK (
     (SELECT auth.uid()) = user_id
+    AND status IN ('expired', 'abandoned')
     AND verification_status = 'unverified'
     AND leaderboard_eligible = FALSE
   );
