@@ -1,5 +1,5 @@
 -- AptiZaro My Progress: self-reported game attempt history.
--- Client-submitted records are deliberately marked unverified and are never leaderboard-eligible.
+-- Client-submitted records are unverified. Only trusted server-side verification may make them leaderboard-eligible.
 
 CREATE TABLE IF NOT EXISTS public.game_attempts (
   id TEXT PRIMARY KEY,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS public.game_attempts (
   highest_level_reached INTEGER NOT NULL DEFAULT 1 CHECK (highest_level_reached >= 1),
   ranked_eligible_reported BOOLEAN NOT NULL DEFAULT FALSE,
   verification_status TEXT NOT NULL DEFAULT 'unverified' CHECK (verification_status IN ('unverified', 'verified', 'rejected')),
-  leaderboard_eligible BOOLEAN NOT NULL DEFAULT FALSE CHECK (leaderboard_eligible = FALSE),
+  leaderboard_eligible BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT game_attempts_answer_count_matches CHECK (
     correct_count + incorrect_count + skipped_count >= levels_completed
