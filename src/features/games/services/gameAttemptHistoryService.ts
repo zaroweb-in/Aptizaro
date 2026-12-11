@@ -1,5 +1,6 @@
 import type { GameSlug } from '@/features/games/registry'
 import type { GameRunMetrics, GameLifecycleState } from '@/features/games/types'
+import type { Json } from '@/lib/database.types'
 import { requireSupabase } from '@/lib/supabase'
 
 export interface SaveGameAttemptResult {
@@ -62,8 +63,8 @@ export async function saveGameAttemptHistory(
       difficulty_band: result.difficultyBand,
       outcome: result.outcome,
       selected_answer: result.selectedOptionId,
-      correct_answer: result.correctAnswer ?? null,
-      question_snapshot: result.questionSnapshot ?? {},
+      correct_answer: (result.correctAnswer ?? null) as Json | null,
+      question_snapshot: (result.questionSnapshot ?? {}) as Json,
       explanation:
         typeof result.questionSnapshot === 'object' &&
         result.questionSnapshot !== null &&
