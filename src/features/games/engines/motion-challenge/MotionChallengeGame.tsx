@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Flag,
   Lightbulb,
@@ -138,14 +138,14 @@ export function MotionChallengeGame() {
 
   const currentPuzzle = levelBundle.puzzle
   const currentScaling = levelBundle.scaling
-  const questionSnapshot = {
+  const questionSnapshot = useMemo(() => ({
     game: 'motion-challenge',
     initialBoard: currentPuzzle.initialBoard,
     optimalMoves: currentPuzzle.optimalMoves,
     solutionPath: currentPuzzle.solutionPath,
     solutionStates: currentPuzzle.solutionStates,
     explanation: currentPuzzle.explanation,
-  }
+  }), [currentPuzzle])
 
   const isTimerRunning =
     !session.isRunComplete &&
@@ -205,6 +205,7 @@ export function MotionChallengeGame() {
       board,
       currentPuzzle.optimalMoves,
       currentPuzzle.puzzleId,
+      questionSnapshot,
       isSolving,
       moveCount,
       session,
@@ -296,7 +297,7 @@ export function MotionChallengeGame() {
             'auto-solved',
             'skipped',
             timer.elapsedSeconds,
-            { pointsOverride: 0 },
+            { pointsOverride: 0, correctAnswer: currentPuzzle.solutionPath, questionSnapshot },
           )
         }, SOLVE_STEP_DELAY_MS)
       } else {
@@ -311,6 +312,7 @@ export function MotionChallengeGame() {
     currentPuzzle.initialBoard,
     currentPuzzle.puzzleId,
     currentPuzzle.solutionPath,
+    questionSnapshot,
     isSolving,
     session,
     timer.elapsedSeconds,
@@ -323,7 +325,7 @@ export function MotionChallengeGame() {
       correctAnswer: currentPuzzle.solutionPath,
       questionSnapshot,
     })
-  }, [currentPuzzle.puzzleId, isSolving, session, timer.elapsedSeconds])
+  }, [currentPuzzle.puzzleId, isSolving, questionSnapshot, session, timer.elapsedSeconds])
 
   const handleAbandon = useCallback(() => {
     clearSolveTimer()
