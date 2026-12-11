@@ -11,11 +11,7 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   { label: 'Company Prep', to: '/companies', status: 'available' },
   { label: 'Daily Challenge', to: '/daily', status: 'available' },
   { label: 'Leaderboard', to: '/leaderboard', status: 'available' },
-  {
-    label: 'Progress',
-    status: 'soon',
-    description: 'Personal analytics arrive in Phase 3+ with Supabase',
-  },
+  { label: 'Progress', to: '/my-progress', status: 'available' },
 ] as const
 
 export const FOOTER_NAV_LINKS = [
