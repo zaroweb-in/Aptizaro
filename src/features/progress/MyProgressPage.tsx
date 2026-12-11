@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, Award, Clock3, Gamepad2, Target, Trophy } from 'lucide-react'
+import { Activity, Clock3, Gamepad2, Target, Trophy } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ButtonLink } from '@/components/ui/Button'
@@ -175,7 +176,7 @@ export function MyProgressPage() {
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard label="Total score" value={summary.totalScore.toLocaleString()} detail="Points across saved sessions" icon={Trophy} />
               <MetricCard label="Average accuracy" value={attempts.length ? `${summary.averageAccuracy.toFixed(1)}%` : '—'} detail="Average across your sessions" icon={Target} />
-              <MetricCard label="Games played" value={String(attempts.length)} detail="Saved practice sessions" icon={Gamepad2} />
+              <MetricCard label="Sessions played" value={String(attempts.length)} detail="Saved practice sessions" icon={Gamepad2} />
               <MetricCard label="Practice time" value={formatDuration(summary.totalTime)} detail="Time spent in recorded runs" icon={Clock3} />
             </div>
 
