@@ -34,7 +34,10 @@ export const appRoutes = [
       { path: 'reset-password', element: <ResetPasswordPage /> },
       {
         element: <ProtectedRoute />,
-        children: [{ path: 'profile', element: <ProfilePage /> }],
+        children: [
+          { path: 'profile', element: <ProfilePage /> },
+          { path: 'my-progress', element: <MyProgressPage /> },
+        ],
       },
       { path: '*', element: <NotFoundPage /> },
     ],
