@@ -227,7 +227,7 @@ export function SwitchChallengeGame() {
       correctAnswer: currentPuzzle.correctCombinationCodes.join('+'),
       questionSnapshot,
     })
-  }, [currentPuzzle.puzzleId, questionSnapshot, session, timer.elapsedSeconds])
+  }, [currentPuzzle.correctCombinationCodes, currentPuzzle.puzzleId, questionSnapshot, session, timer.elapsedSeconds])
 
   const handleAbandon = useCallback(() => {
     session.abandonRun(timer.elapsedSeconds)
