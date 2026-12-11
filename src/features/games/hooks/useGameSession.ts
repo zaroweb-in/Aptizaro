@@ -35,6 +35,7 @@ export function computeRunMetrics(
   highestLevelReached: number,
   totalElapsedSeconds: number,
   pendingHintUsed: boolean,
+  startedAt: string,
 ): GameRunMetrics {
   let totalScore = 0
   let correctCount = 0
@@ -61,6 +62,7 @@ export function computeRunMetrics(
 
   return {
     attemptId,
+    startedAt,
     totalScore,
     correctCount,
     incorrectCount,
@@ -98,6 +100,7 @@ export function useGameSession({
   const [results, setResults] = useState<ScoredRoundResult[]>([])
   const [isRunComplete, setIsRunComplete] = useState(false)
   const [finalElapsedSeconds, setFinalElapsedSeconds] = useState(0)
+  const [startedAt, setStartedAt] = useState(() => new Date().toISOString())
 
   const submissionLockRef = useRef(false)
   const autoAdvanceTimerRef = useRef<number | null>(null)
@@ -133,6 +136,7 @@ export function useGameSession({
     highestLevelReached,
     finalElapsedSeconds,
     usedHintInRound,
+    startedAt,
   )
 
   const startRun = useCallback(() => {
@@ -143,6 +147,7 @@ export function useGameSession({
     setUsedHintInRound(false)
     setIsRunComplete(false)
     setFinalElapsedSeconds(0)
+    setStartedAt(new Date().toISOString())
     setLifecycle('ACTIVE')
   }, [clearAutoAdvanceTimer])
 
@@ -193,9 +198,15 @@ export function useGameSession({
       selectedOptionId: string | null,
       outcome: RoundOutcome,
       totalRunElapsedSeconds: number,
-      options: { autoScore?: boolean; autoAdvance?: boolean; pointsOverride?: number } = {},
+      options: {
+        autoScore?: boolean
+        autoAdvance?: boolean
+        pointsOverride?: number
+        correctAnswer?: RoundSubmission['correctAnswer']
+        questionSnapshot?: RoundSubmission['questionSnapshot']
+      } = {},
     ) => {
-      const { autoScore = true, autoAdvance = true, pointsOverride } = options
+      const { autoScore = true, autoAdvance = true, pointsOverride, correctAnswer, questionSnapshot } = options
       if (lifecycle !== 'ACTIVE' || submissionLockRef.current) {
         return null
       }
@@ -214,6 +225,8 @@ export function useGameSession({
         usedHint: usedHintInRound,
         outcome,
         pointsOverride,
+        correctAnswer,
+        questionSnapshot,
       }
 
       setPendingSubmission(submission)
@@ -245,6 +258,7 @@ export function useGameSession({
         highestLevelReached,
         totalRunElapsedSeconds,
         usedHintInRound,
+        startedAt,
       )
       onRunFinishedRef.current?.({
         metrics: finalMetrics,
@@ -259,6 +273,7 @@ export function useGameSession({
       lifecycle,
       results,
       usedHintInRound,
+      startedAt,
     ],
   )
 
@@ -290,6 +305,7 @@ export function useGameSession({
       setResults([])
       setIsRunComplete(false)
       setFinalElapsedSeconds(0)
+      setStartedAt(new Date().toISOString())
       setLifecycle(startImmediately ? 'ACTIVE' : 'READY')
     },
     [clearAutoAdvanceTimer],
