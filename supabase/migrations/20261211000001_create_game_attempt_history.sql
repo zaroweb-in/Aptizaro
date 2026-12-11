@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS public.game_attempts (
   levels_completed INTEGER NOT NULL DEFAULT 0 CHECK (levels_completed >= 0),
   highest_level_reached INTEGER NOT NULL DEFAULT 1 CHECK (highest_level_reached >= 1),
   ranked_eligible_reported BOOLEAN NOT NULL DEFAULT FALSE,
-  verification_status TEXT NOT NULL DEFAULT 'unverified' CHECK (verification_status = 'unverified'),
+  verification_status TEXT NOT NULL DEFAULT 'unverified' CHECK (verification_status IN ('unverified', 'verified', 'rejected')),
+  leaderboard_eligible BOOLEAN NOT NULL DEFAULT FALSE CHECK (leaderboard_eligible = FALSE),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT game_attempts_answer_count_matches CHECK (
     correct_count + incorrect_count + skipped_count >= levels_completed
@@ -86,7 +87,11 @@ CREATE POLICY "Users can create their own game attempts"
   ON public.game_attempts
   FOR INSERT
   TO authenticated
-  WITH CHECK ((SELECT auth.uid()) = user_id);
+  WITH CHECK (
+    (SELECT auth.uid()) = user_id
+    AND verification_status = 'unverified'
+    AND leaderboard_eligible = FALSE
+  );
 
 DROP POLICY IF EXISTS "Users can view answers for their own attempts" ON public.attempt_answers;
 CREATE POLICY "Users can view answers for their own attempts"
