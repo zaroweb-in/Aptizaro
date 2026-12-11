@@ -27,8 +27,10 @@ export async function saveGameAttemptHistory(
     error: userError,
   } = await client.auth.getUser()
 
+  if (userError?.name === 'AuthSessionMissingError' || !user) {
+    return { saved: false, reason: 'not-authenticated' }
+  }
   if (userError) throw userError
-  if (!user) return { saved: false, reason: 'not-authenticated' }
 
   const status = lifecycle === 'EXPIRED' ? 'expired' : 'abandoned'
 
