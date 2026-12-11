@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, Award, Clock3, Gamepad2, Target, Trophy } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { ButtonLink } from '@/components/ui/Button'
