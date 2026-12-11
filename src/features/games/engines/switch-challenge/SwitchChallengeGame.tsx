@@ -103,7 +103,7 @@ export function SwitchChallengeGame() {
 
   const currentPuzzle = levelBundle.puzzle
   const currentScaling = levelBundle.scaling
-  const questionSnapshot = {
+  const questionSnapshot = useMemo(() => ({
     game: 'switch-challenge',
     tier: currentPuzzle.tier,
     inputSequence: currentPuzzle.inputSequence,
@@ -114,7 +114,7 @@ export function SwitchChallengeGame() {
     topDownSteps: currentPuzzle.topDownSteps,
     bottomUpSteps: currentPuzzle.bottomUpSteps,
     explanation: currentPuzzle.explanation,
-  }
+  }), [currentPuzzle])
 
   const selectableLayers = useMemo(
     () =>
@@ -205,6 +205,7 @@ export function SwitchChallengeGame() {
       activeSelections,
       currentPuzzle.correctCombinationCodes,
       currentPuzzle.puzzleId,
+      questionSnapshot,
       selectableLayers,
       session,
       timer.elapsedSeconds,
@@ -226,7 +227,7 @@ export function SwitchChallengeGame() {
       correctAnswer: currentPuzzle.correctCombinationCodes.join('+'),
       questionSnapshot,
     })
-  }, [currentPuzzle.puzzleId, session, timer.elapsedSeconds])
+  }, [currentPuzzle.puzzleId, questionSnapshot, session, timer.elapsedSeconds])
 
   const handleAbandon = useCallback(() => {
     session.abandonRun(timer.elapsedSeconds)
