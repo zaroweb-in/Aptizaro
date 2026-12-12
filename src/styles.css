@@ -296,3 +296,27 @@
     animation: none !important;
   }
 }
+
+/* Profile dropdown: theme-aware frosted-glass surface */
+
+/* Dark mode — preserve the existing appearance */
+.az-profile-menu-panel {
+  background-color: rgba(20, 18, 24, 0.96);
+  color: var(--az-text);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.42),
+    0 4px 12px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+}
+
+/* Light mode — bright surface with dark, readable content */
+:root[data-theme='light'] .az-profile-menu-panel {
+  background-color: rgba(255, 255, 255, 0.94);
+  color: #171717;
+  border-color: rgba(20, 20, 20, 0.1);
+  box-shadow: 0 16px 40px rgba(20, 20, 20, 0.12);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+}

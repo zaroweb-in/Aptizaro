@@ -153,7 +153,7 @@ describe('Shared game UI components across game types', () => {
     expect(svgs[0]?.getAttribute('class')).toContain('animate-symbol-pop')
     expect(svgs[0]?.getAttribute('class')).toContain('motion-reduce:animate-none')
 
-    const gradients = container.querySelectorAll('linearGradient[id^="geo-grad-circle-"]')
+    const gradients = container.querySelectorAll('radialGradient[id^="geo-body-circle-"]')
     expect(gradients).toHaveLength(2)
     expect(gradients[0]?.id).not.toBe(gradients[1]?.id)
   })

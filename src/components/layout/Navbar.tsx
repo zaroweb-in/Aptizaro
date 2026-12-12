@@ -142,7 +142,7 @@ export function Navbar() {
                     ref={profilePanelRef}
                     role="region"
                     aria-label="Profile menu"
-                    className="az-glass absolute right-0 mt-2.5 w-72 rounded-2xl p-4"
+                    className="az-profile-menu-panel absolute right-0 z-50 mt-2.5 w-72 rounded-2xl p-4"
                   >
                     <div className="flex items-center gap-3 border-b border-[var(--az-border)] pb-3.5">
                       <UserAvatar
