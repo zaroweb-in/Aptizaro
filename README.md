@@ -4,11 +4,13 @@
 
 AptiZaro is an aptitude and placement-preparation platform built around focused practice, interactive challenges, and measurable learning progress.
 
-## Initial foundation
+## Current foundation
 
-- React 19 + TypeScript
-- Vite 7
-- Tailwind CSS 4
+- React 19 + TypeScript (`strict`, `noUncheckedIndexedAccess`)
+- Vite 7 with `@/*` path aliases
+- Tailwind CSS 4 with `@theme` design tokens and `@layer base`
+- Self-hosted Inter Variable font (`@fontsource-variable/inter`)
+- ESLint, Prettier, and Vitest + Testing Library
 - Responsive landing page and challenge catalogue
 
 ## Planned challenge areas
@@ -26,29 +28,36 @@ These are catalogue entries only; playable game engines are future work.
 
 ## Requirements
 
-Node.js 20.19+ (or 22.12+) and npm.
+- Node.js `22.12+` (`.nvmrc` pins `22.23.5`) and npm
 
 ## Getting started
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
+
+Populate `.env.local` with your Supabase project credentials once backend integration is enabled in a later phase. Never commit `.env` or `.env.local` files or private keys.
 
 ## Scripts
 
 - `npm run dev` — local development server
-- `npm run typecheck` — TypeScript checks
+- `npm run typecheck` — TypeScript checks (`tsc -b`)
+- `npm run lint` — run ESLint across the repository
+- `npm run lint:fix` — auto-fix ESLint issues
+- `npm run format` — format files with Prettier
+- `npm run format:check` — verify Prettier formatting
+- `npm run test` — run unit and component tests once with Vitest
+- `npm run test:watch` — run Vitest in watch mode
 - `npm run build` — type-check and production build
 - `npm run preview` — preview production output
 
 ## Roadmap
 
-1. Shared layout, routing, and design system
-2. Supabase authentication, database schema, and row-level security
-3. Reusable game session, scoring, and level systems
-4. Eight interactive challenge experiences
-5. Player dashboards, daily challenges, and leaderboards
-6. Automated tests and deployment workflow
-
-Never commit credentials or private keys. Environment files are ignored by Git.
+1. Foundation, tooling, and design system
+2. Shared layout, routing, and modularized landing + catalogue
+3. Supabase authentication, database schema, and row-level security
+4. Reusable game session, scoring, and level systems
+5. Eight interactive challenge experiences
+6. Player dashboards, daily challenges, and leaderboards
