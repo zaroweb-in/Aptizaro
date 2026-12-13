@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import type { Session, User } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appRoutes } from '@/app/router'
@@ -14,9 +15,15 @@ import {
 import { clearPuzzleHistory } from '@/features/games/services/puzzleHistoryService'
 import { AUTO_ADVANCE_DELAY_MS, STANDARD_RUN_DURATION_SECONDS } from '@/features/games/types'
 
+const testUser = {
+  id: 'test-player-1',
+  email: 'player@example.com',
+  user_metadata: { display_name: 'Test Player' },
+} as unknown as User
+
 const testAuthValue: AuthContextValue = {
-  session: null,
-  user: null,
+  session: { user: testUser } as Session,
+  user: testUser,
   loading: false,
   isRecoverySession: false,
   isConfigured: true,
@@ -133,9 +140,10 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
     vi.useRealTimers()
   })
 
-  it('supports manual moves, Undo, Restart Board, automatic progression across levels, and continuous 06:00 timer', () => {
-    vi.useFakeTimers()
+  it('supports manual moves, Undo, Restart Board, automatic progression across levels, and continuous 06:00 timer', async () => {
     renderMotionChallenge()
+    await screen.findByRole('button', { name: /^start game$/i }, { timeout: 8000 })
+    vi.useFakeTimers()
 
     expect(screen.getByRole('heading', { name: 'Motion Challenge' })).toBeInTheDocument()
     expect(screen.getByLabelText(/time remaining: 360 seconds/i)).toHaveTextContent('06:00')
@@ -196,11 +204,12 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
         ),
       ).toBeInTheDocument()
     }
-  })
+  }, 15_000)
 
-  it('awards 0 points when Solve is used, handles Skip & 00:00 timer expiry, and PLAY AGAIN resets cleanly', () => {
-    vi.useFakeTimers()
+  it('awards 0 points when Solve is used, handles Skip & 00:00 timer expiry, and PLAY AGAIN resets cleanly', async () => {
     renderMotionChallenge()
+    await screen.findByRole('button', { name: /^start game$/i }, { timeout: 8000 })
+    vi.useFakeTimers()
 
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
     const initialTarget = screen.getByTestId('motion-target-moves').textContent

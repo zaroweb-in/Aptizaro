@@ -292,86 +292,86 @@ export function GeoSudokuGame() {
       }
     >
       {session.lifecycle === 'READY' ? (
-        <div className="mx-auto max-w-2xl rounded-2xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] p-6 text-center sm:p-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-3.5 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[var(--az-lavender-ink)]">
+        <div className="mx-auto max-w-2xl rounded-lg border border-[var(--border)] bg-[var(--bg)] p-6 text-center sm:p-8">
+          <span className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
             <Sparkles className="size-3.5" aria-hidden="true" />
-            <span>6-Minute Endless Challenge</span>
+            <span>6-minute endless challenge</span>
           </span>
 
-          <h2 className="mt-4 font-display text-2xl font-bold text-[var(--az-text)] sm:text-3xl">
+          <h2 className="mt-4 font-display text-3xl font-normal text-[var(--text)] sm:text-4xl">
             Eliminate row &amp; column symbols at speed
           </h2>
 
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--az-text-muted)]">
-            Start at Level 1 (<strong className="text-[var(--az-text)]">Very Easy</strong>) and
-            advance automatically through{' '}
-            <strong className="text-[var(--az-text)]">
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
+            Start at Level 1 (<strong className="font-medium text-[var(--text)]">Very Easy</strong>)
+            and advance automatically through{' '}
+            <strong className="font-medium text-[var(--text)]">
               Easy, Medium, Hard, Very Hard, Expert, Advanced Expert, and Master
             </strong>{' '}
             within one continuous 6-minute timer.
           </p>
 
           {savedStats.totalRuns > 0 && (
-            <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-3">
-              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
-                  Best Score
+            <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-3 font-mono">
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                  Best score
                 </p>
-                <p className="mt-1 font-display text-lg font-bold tabular-nums text-[var(--az-chartreuse-ink)]">
+                <p className="mt-1 text-lg font-medium tabular-nums text-[var(--accent-text)]">
                   {savedStats.bestScore}
                 </p>
               </div>
-              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
-                  Peak Level
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                  Peak level
                 </p>
-                <p className="mt-1 inline-flex items-center gap-1 font-display text-lg font-bold tabular-nums text-[var(--az-lavender-ink)]">
-                  <Trophy className="size-4" aria-hidden="true" />
+                <p className="mt-1 inline-flex items-center gap-1 text-lg font-medium tabular-nums text-[var(--text)]">
+                  <Trophy className="size-4 text-[var(--accent-text)]" aria-hidden="true" />
                   {savedStats.highestLevelReached}
                 </p>
               </div>
-              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
-                  Best Accuracy
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                  Best accuracy
                 </p>
-                <p className="mt-1 font-display text-lg font-bold tabular-nums text-[var(--az-text)]">
+                <p className="mt-1 text-lg font-medium tabular-nums text-[var(--text)]">
                   {savedStats.bestAccuracyPercent}%
                 </p>
               </div>
             </div>
           )}
 
-          <div className="mt-7">
+          <div className="mt-6">
             <button
               type="button"
               onClick={handleStartGame}
-              className="inline-flex items-center gap-2.5 rounded-full bg-[#D4FF3F] px-8 py-4 text-base font-bold text-[#0B0B0B] shadow-[0_12px_28px_-12px_rgba(212,255,63,0.5)] transition hover:-translate-y-0.5 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-surface)]"
+              className="inline-flex items-center gap-2 rounded-md bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-ink)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
             >
-              <Play className="size-5" aria-hidden="true" />
-              <span>START GAME</span>
+              <Play className="size-4" aria-hidden="true" />
+              <span>Start game</span>
             </button>
           </div>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
+        <div className="grid gap-6 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
           <GeoSudokuBoard
             puzzle={currentPuzzle}
             lifecycle={session.lifecycle}
             selectedChoice={displayedChoice}
           />
 
-          <div className="space-y-4 rounded-2xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] p-4 sm:p-5">
+          <div className="space-y-4 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--az-lavender-ink)]">
+                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
                   Select missing symbol (one-click)
                 </p>
-                <p className="mt-1 text-xs text-[var(--az-text-muted)]">
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
                   Click an option or press 1–{currentPuzzle.choices.length} to submit immediately.
                 </p>
               </div>
               {!currentScaling.hintAllowed && (
-                <span className="rounded-full border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--az-lavender-ink)]">
+                <span className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--text-muted)]">
                   No hints ({currentScaling.band.label})
                 </span>
               )}
@@ -413,17 +413,13 @@ export function GeoSudokuGame() {
                             : meta.cardAccentClass,
                     )}
                   >
-                    <span className="absolute right-2.5 top-2.5 rounded-md border border-[var(--az-border)] bg-[var(--az-surface-inset)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--az-text-muted)]">
+                    <span className="absolute right-2.5 top-2.5 rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--text-muted)]">
                       {index + 1}
                     </span>
 
-                    <GeoSymbolIcon
-                      symbol={symbolId}
-                      animated
-                      className="size-13 sm:size-15 lg:size-16"
-                    />
+                    <GeoSymbolIcon symbol={symbolId} animated className="size-12 sm:size-14" />
 
-                    <span className="text-xs font-extrabold tracking-wide text-[var(--az-text)] sm:text-sm">
+                    <span className="text-xs font-medium text-[var(--text)] sm:text-sm">
                       {meta.label}
                     </span>
                   </button>
@@ -434,7 +430,7 @@ export function GeoSudokuGame() {
             {session.usedHintInRound && session.lifecycle === 'ACTIVE' && firstEliminatedSymbol && (
               <div
                 role="status"
-                className="flex items-start gap-2.5 rounded-2xl border border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] p-3.5 text-xs leading-5 text-[var(--az-warning-ink)]"
+                className="flex items-start gap-2.5 rounded-md border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3 text-xs leading-5 text-[var(--warning)]"
               >
                 <Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>

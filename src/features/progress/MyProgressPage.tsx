@@ -13,6 +13,7 @@ import { useAuth } from '@/features/auth/useAuth'
 import { GAMES_CATALOGUE, getGameBySlug } from '@/features/games/registry'
 import { getMyGameAttemptHistory } from '@/features/games/services/myGameAttemptHistoryService'
 import { useProfileIdentity } from '@/features/profile/useProfileIdentity'
+import { SeoHead } from '@/features/seo/SeoHead'
 import type { AttemptAnswer, GameAttempt } from '@/lib/database.types'
 
 function formatDate(value: string): string {
@@ -63,21 +64,31 @@ function MetricCard({
   icon: LucideIcon
 }) {
   return (
-    <Card surface="glass" padding="lg" className="space-y-3">
+    <Card padding="lg" className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--az-text-muted)]">
+        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
           {label}
         </p>
-        <span className="grid size-9 place-items-center rounded-xl border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]">
+        <span className="grid size-8 place-items-center rounded border border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)]">
           <Icon className="size-4" aria-hidden="true" />
         </span>
       </div>
-      <p className="font-display text-3xl font-bold tabular-nums tracking-tight text-[var(--az-text)]">
+      <p className="font-mono text-2xl font-medium tabular-nums tracking-tight text-[var(--text)]">
         {value}
       </p>
-      <p className="text-xs text-[var(--az-text-muted)]">{detail}</p>
+      <p className="text-xs text-[var(--text-muted)]">{detail}</p>
     </Card>
   )
+}
+
+function formatAnswerValue(
+  value: AttemptAnswer['selected_answer'] | AttemptAnswer['correct_answer'],
+): string {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) {
+    return value.map((item) => (typeof item === 'string' ? item : JSON.stringify(item))).join(' → ')
+  }
+  return JSON.stringify(value)
 }
 
 function AnswerReview({ answer }: { answer: AttemptAnswer }) {
@@ -93,16 +104,16 @@ function AnswerReview({ answer }: { answer: AttemptAnswer }) {
       : '')
 
   return (
-    <div className="border-t border-[var(--az-border)] py-4 first:border-0">
+    <div className="border-t border-[var(--border)] py-4 first:border-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-[var(--az-text)]">
+        <p className="font-mono text-xs font-medium text-[var(--text)]">
           Level {answer.level_number} · Round {answer.round_index}
         </p>
         <span
           className={
             answer.outcome === 'correct'
-              ? 'text-xs font-bold text-[var(--az-success-ink)]'
-              : 'text-xs font-bold text-[var(--az-danger-ink)]'
+              ? 'font-mono text-xs font-medium text-[var(--success)]'
+              : 'font-mono text-xs font-medium text-[var(--danger)]'
           }
         >
           {answer.outcome === 'correct'
@@ -112,24 +123,24 @@ function AnswerReview({ answer }: { answer: AttemptAnswer }) {
               : 'Skipped'}
         </span>
       </div>
-      <p className="mt-2 text-xs text-[var(--az-text-muted)]">
+      <p className="mt-2 text-xs text-[var(--text-muted)]">
         Your answer:{' '}
-        <span className="font-medium text-[var(--az-text)]">
-          {selected === null ? 'No answer' : JSON.stringify(selected)}
+        <span className="font-mono text-[var(--text)]">
+          {selected === null ? 'No answer' : formatAnswerValue(selected)}
         </span>
       </p>
       {answer.outcome !== 'correct' && (
-        <p className="mt-1 text-xs text-[var(--az-text-muted)]">
+        <p className="mt-1 text-xs text-[var(--text-muted)]">
           Correct answer:{' '}
-          <span className="font-medium text-[var(--az-success-ink)]">
-            {correct === null ? 'Not recorded' : JSON.stringify(correct)}
+          <span className="font-mono text-[var(--success)]">
+            {correct === null ? 'Not recorded' : formatAnswerValue(correct)}
           </span>
         </p>
       )}
       {explanation && (
-        <p className="mt-2 text-xs leading-5 text-[var(--az-text-muted)]">{explanation}</p>
+        <p className="mt-2 text-xs leading-5 text-[var(--text-muted)]">{explanation}</p>
       )}
-      <p className="mt-2 text-[11px] text-[var(--az-text-muted)]">
+      <p className="mt-2 font-mono text-[11px] text-[var(--text-muted)]">
         {answer.points_awarded} points · {formatDuration(answer.elapsed_seconds)}
         {answer.used_hint ? ' · Hint used' : ''}
       </p>
@@ -225,246 +236,256 @@ export function MyProgressPage() {
   if (!user) return null
 
   return (
-    <section className="py-14 sm:py-20">
-      <Container className="space-y-9">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--az-border)] pb-6">
-          <div className="flex items-center gap-4">
-            {identity && (
-              <UserAvatar
-                avatar={identity.avatar}
-                size="lg"
-                label={`${identity.displayName} avatar`}
-              />
-            )}
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--az-lavender-ink)]">
-                {identity?.displayName ?? 'Your learning analytics'}
-              </p>
-              <h1 className="mt-1 font-display text-3xl font-bold tracking-[-0.02em] text-[var(--az-text)] sm:text-5xl">
-                My Progress
-              </h1>
-              <p className="mt-2 max-w-2xl font-editorial text-base leading-6 text-[var(--az-text-muted)]">
-                Every completed or interrupted practice run adds to your personal learning history.
-                Review your results, spot patterns, and keep improving.
-              </p>
-            </div>
-          </div>
-
-          <ButtonLink to="/games" variant="primary" size="sm">
-            Play a Game
-          </ButtonLink>
-        </div>
-
-        {loading ? (
-          <LoadingState label="Loading your game history..." />
-        ) : error ? (
-          <div
-            role="alert"
-            className="rounded-2xl border border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] p-5 text-sm text-[var(--az-danger-ink)]"
-          >
-            {error}
-          </div>
-        ) : (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <MetricCard
-                label="Total score"
-                value={summary.totalScore.toLocaleString()}
-                detail="Points across saved sessions"
-                icon={Trophy}
-              />
-              <MetricCard
-                label="Average accuracy"
-                value={
-                  summary.averageAccuracy !== null ? `${summary.averageAccuracy.toFixed(1)}%` : '—'
-                }
-                detail="Average across sessions with answered rounds"
-                icon={Target}
-              />
-              <MetricCard
-                label="Sessions played"
-                value={String(attempts.length)}
-                detail={
-                  summary.interruptedCount > 0
-                    ? `Includes ${summary.interruptedCount} ended early`
-                    : 'Saved practice sessions'
-                }
-                icon={Gamepad2}
-              />
-              <MetricCard
-                label="Practice time"
-                value={formatDuration(summary.totalTime)}
-                detail="Time spent in recorded runs"
-                icon={Clock3}
-              />
+    <>
+      <SeoHead
+        title="My Progress — AptiZaro"
+        description="Review your personal AptiZaro scores, accuracy trends, and round-by-round answer reviews."
+        canonicalPath="/my-progress"
+        robots="noindex, nofollow"
+      />
+      <section className="py-12 sm:py-16">
+        <Container className="space-y-8">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-6">
+            <div className="flex items-center gap-4">
+              {identity && (
+                <UserAvatar
+                  avatar={identity.avatar}
+                  size="lg"
+                  label={`${identity.displayName} avatar`}
+                />
+              )}
+              <div>
+                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
+                  {identity?.displayName ?? 'Your learning analytics'}
+                </p>
+                <h1 className="mt-1 font-display text-4xl font-normal tracking-[-0.02em] text-[var(--text)] sm:text-5xl">
+                  My Progress
+                </h1>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
+                  Every completed or interrupted practice run adds to your personal learning
+                  history. Review your results, spot patterns, and keep improving.
+                </p>
+              </div>
             </div>
 
-            {attempts.length === 0 ? (
-              <EmptyState
-                icon={<Activity className="size-5" aria-hidden="true" />}
-                title="Your progress starts with your first game"
-                description="You do not have any saved sessions yet. Complete a six-minute run or end a session early while signed in and your real results will appear here."
-                action={
-                  <ButtonLink to="/games" variant="primary" size="md">
-                    Explore Practice Games
-                  </ButtonLink>
-                }
-              />
-            ) : (
-              <>
-                <section className="space-y-4">
-                  <SectionHeading
-                    as="h2"
-                    eyebrow="Performance by game"
-                    title="Where you're improving"
-                    description="Scores, solved rounds, and accuracy calculated from your saved attempts."
-                  />
-                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {gameStats.map(
-                      ({ game, sessions, endedEarlyCount, solvedRounds, score, accuracy }) => (
-                        <Card key={game.slug} surface="default" padding="lg" className="space-y-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--az-lavender-ink)]">
-                            {game.area}
-                          </p>
-                          <h3 className="font-display text-xl font-bold text-[var(--az-text)]">
-                            {game.name}
-                          </h3>
-                          <div className="flex items-end justify-between gap-3">
-                            <div>
-                              <p className="font-display text-2xl font-bold tabular-nums text-[var(--az-text)]">
-                                {score.toLocaleString()}
-                              </p>
-                              <p className="text-xs text-[var(--az-text-muted)]">Total points</p>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-xl font-bold tabular-nums text-[var(--az-chartreuse-ink)]">
-                                {accuracy !== null ? `${accuracy.toFixed(1)}%` : '—'}
-                              </p>
-                              <p className="text-xs text-[var(--az-text-muted)]">Avg. accuracy</p>
-                            </div>
-                          </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-[var(--az-surface-inset)]">
-                            <div
-                              className="h-full rounded-full bg-[#CBB3E8]"
-                              style={{
-                                width: `${accuracy !== null ? Math.min(100, Math.max(6, accuracy)) : 0}%`,
-                              }}
-                            />
-                          </div>
-                          <p className="text-xs text-[var(--az-text-muted)]">
-                            {sessions} saved {sessions === 1 ? 'session' : 'sessions'} ·{' '}
-                            {solvedRounds} solved
-                            {endedEarlyCount > 0 ? ` · ${endedEarlyCount} ended early` : ''}
-                          </p>
-                        </Card>
-                      ),
-                    )}
-                  </div>
-                </section>
+            <ButtonLink to="/games" variant="primary" size="sm">
+              Play a game
+            </ButtonLink>
+          </div>
 
-                <section className="space-y-4">
-                  <SectionHeading
-                    as="h2"
-                    eyebrow="Session history"
-                    title="Recent activity"
-                    description="Open any session to review answers, corrections, and time spent per round."
-                  />
-                  <div className="space-y-3">
-                    {attempts.map((attempt) => {
-                      const game = getGameBySlug(attempt.game_slug)
-                      const attemptAnswers = answersByAttempt.get(attempt.id) ?? []
-                      const statusMeta = getAttemptStatusMeta(attempt.status)
-                      const totalRounds = getAttemptTotalRounds(attempt)
-                      const remainingSeconds = getAttemptRemainingSeconds(attempt)
+          {loading ? (
+            <LoadingState label="Loading your game history..." />
+          ) : error ? (
+            <div
+              role="alert"
+              className="rounded-md border border-[var(--danger-border)] bg-[var(--danger-bg)] p-5 text-sm text-[var(--danger)]"
+            >
+              {error}
+            </div>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <MetricCard
+                  label="Total score"
+                  value={summary.totalScore.toLocaleString()}
+                  detail="Points across saved sessions"
+                  icon={Trophy}
+                />
+                <MetricCard
+                  label="Average accuracy"
+                  value={
+                    summary.averageAccuracy !== null
+                      ? `${summary.averageAccuracy.toFixed(1)}%`
+                      : '—'
+                  }
+                  detail="Average across sessions with answered rounds"
+                  icon={Target}
+                />
+                <MetricCard
+                  label="Sessions played"
+                  value={String(attempts.length)}
+                  detail={
+                    summary.interruptedCount > 0
+                      ? `Includes ${summary.interruptedCount} ended early`
+                      : 'Saved practice sessions'
+                  }
+                  icon={Gamepad2}
+                />
+                <MetricCard
+                  label="Practice time"
+                  value={formatDuration(summary.totalTime)}
+                  detail="Time spent in recorded runs"
+                  icon={Clock3}
+                />
+              </div>
 
-                      return (
-                        <Card key={attempt.id} surface="default" padding="lg">
-                          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <p className="text-xs text-[var(--az-text-muted)]">
-                                  {formatDate(attempt.ended_at)}
+              {attempts.length === 0 ? (
+                <EmptyState
+                  icon={<Activity className="size-5" aria-hidden="true" />}
+                  title="Your progress starts with your first game"
+                  description="You do not have any saved sessions yet. Complete a six-minute run or end a session early while signed in and your real results will appear here."
+                  action={
+                    <ButtonLink to="/games" variant="primary" size="md">
+                      Explore practice games
+                    </ButtonLink>
+                  }
+                />
+              ) : (
+                <>
+                  <section className="space-y-4">
+                    <SectionHeading
+                      as="h2"
+                      eyebrow="Performance by game"
+                      title="Where you're improving"
+                      description="Scores, solved rounds, and accuracy calculated from your saved attempts."
+                    />
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                      {gameStats.map(
+                        ({ game, sessions, endedEarlyCount, solvedRounds, score, accuracy }) => (
+                          <Card key={game.slug} padding="lg" className="space-y-3">
+                            <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                              {game.area}
+                            </p>
+                            <h3 className="font-display text-2xl font-normal text-[var(--text)]">
+                              {game.name}
+                            </h3>
+                            <div className="flex items-end justify-between gap-3">
+                              <div>
+                                <p className="font-mono text-2xl font-medium tabular-nums text-[var(--text)]">
+                                  {score.toLocaleString()}
                                 </p>
-                                <Badge variant={statusMeta.variant} size="sm">
-                                  {statusMeta.label}
-                                </Badge>
+                                <p className="text-xs text-[var(--text-muted)]">Total points</p>
                               </div>
-                              <h3 className="mt-1 font-display text-lg font-bold text-[var(--az-text)]">
-                                {game?.name ?? attempt.game_slug}
-                              </h3>
-                              <p className="mt-1 text-xs text-[var(--az-text-muted)]">
-                                Level {attempt.highest_level_reached} reached ·{' '}
-                                {attempt.correct_count} solved
-                                {totalRounds > 0
-                                  ? ` of ${totalRounds} ${totalRounds === 1 ? 'round' : 'rounds'}`
-                                  : ' (0 rounds answered)'}
-                                {attempt.incorrect_count > 0
-                                  ? ` · ${attempt.incorrect_count} incorrect`
-                                  : ''}
-                                {attempt.skipped_count > 0
-                                  ? ` · ${attempt.skipped_count} skipped`
-                                  : ''}
-                                {statusMeta.isPartialRun
-                                  ? ` · ${formatDuration(remainingSeconds)} remaining`
-                                  : ''}
-                              </p>
+                              <div className="text-right">
+                                <p className="font-mono text-xl font-medium tabular-nums text-[var(--accent-text)]">
+                                  {accuracy !== null ? `${accuracy.toFixed(1)}%` : '—'}
+                                </p>
+                                <p className="text-xs text-[var(--text-muted)]">Avg. accuracy</p>
+                              </div>
                             </div>
-                            <div className="grid grid-cols-3 gap-4 text-left sm:text-right">
+                            <div className="h-1.5 overflow-hidden rounded-full bg-[var(--surface-hover)]">
+                              <div
+                                className="h-full rounded-full bg-[var(--accent)]"
+                                style={{
+                                  width: `${accuracy !== null ? Math.min(100, Math.max(6, accuracy)) : 0}%`,
+                                }}
+                              />
+                            </div>
+                            <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                              {sessions} saved {sessions === 1 ? 'session' : 'sessions'} ·{' '}
+                              {solvedRounds} solved
+                              {endedEarlyCount > 0 ? ` · ${endedEarlyCount} ended early` : ''}
+                            </p>
+                          </Card>
+                        ),
+                      )}
+                    </div>
+                  </section>
+
+                  <section className="space-y-4">
+                    <SectionHeading
+                      as="h2"
+                      eyebrow="Session history"
+                      title="Recent activity"
+                      description="Open any session to review answers, corrections, and time spent per round."
+                    />
+                    <div className="space-y-3">
+                      {attempts.map((attempt) => {
+                        const game = getGameBySlug(attempt.game_slug)
+                        const attemptAnswers = answersByAttempt.get(attempt.id) ?? []
+                        const statusMeta = getAttemptStatusMeta(attempt.status)
+                        const totalRounds = getAttemptTotalRounds(attempt)
+                        const remainingSeconds = getAttemptRemainingSeconds(attempt)
+
+                        return (
+                          <Card key={attempt.id} padding="lg">
+                            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                               <div>
-                                <p className="text-lg font-bold tabular-nums text-[var(--az-text)]">
-                                  {attempt.total_score}
-                                </p>
-                                <p className="text-[11px] text-[var(--az-text-muted)]">Points</p>
-                              </div>
-                              <div>
-                                <p className="text-lg font-bold tabular-nums text-[var(--az-lavender-ink)]">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="font-mono text-xs text-[var(--text-muted)]">
+                                    {formatDate(attempt.ended_at)}
+                                  </p>
+                                  <Badge variant={statusMeta.variant} size="sm">
+                                    {statusMeta.label}
+                                  </Badge>
+                                </div>
+                                <h3 className="mt-1 font-display text-2xl font-normal text-[var(--text)]">
+                                  {game?.name ?? attempt.game_slug}
+                                </h3>
+                                <p className="mt-1 font-mono text-xs text-[var(--text-muted)]">
+                                  Level {attempt.highest_level_reached} reached ·{' '}
+                                  {attempt.correct_count} solved
                                   {totalRounds > 0
-                                    ? `${attempt.accuracy_percent.toFixed(1)}%`
-                                    : '—'}
+                                    ? ` of ${totalRounds} ${totalRounds === 1 ? 'round' : 'rounds'}`
+                                    : ' (0 rounds answered)'}
+                                  {attempt.incorrect_count > 0
+                                    ? ` · ${attempt.incorrect_count} incorrect`
+                                    : ''}
+                                  {attempt.skipped_count > 0
+                                    ? ` · ${attempt.skipped_count} skipped`
+                                    : ''}
+                                  {statusMeta.isPartialRun
+                                    ? ` · ${formatDuration(remainingSeconds)} remaining`
+                                    : ''}
                                 </p>
-                                <p className="text-[11px] text-[var(--az-text-muted)]">Accuracy</p>
                               </div>
-                              <div>
-                                <p className="text-lg font-bold tabular-nums text-[var(--az-text)]">
-                                  {formatDuration(attempt.elapsed_seconds)}
-                                </p>
-                                <p className="text-[11px] text-[var(--az-text-muted)]">
-                                  {statusMeta.isPartialRun ? 'Elapsed' : 'Time'}
-                                </p>
+                              <div className="grid grid-cols-3 gap-4 font-mono text-left sm:text-right">
+                                <div>
+                                  <p className="text-lg font-medium tabular-nums text-[var(--text)]">
+                                    {attempt.total_score}
+                                  </p>
+                                  <p className="text-[11px] text-[var(--text-muted)]">Points</p>
+                                </div>
+                                <div>
+                                  <p className="text-lg font-medium tabular-nums text-[var(--accent-text)]">
+                                    {totalRounds > 0
+                                      ? `${attempt.accuracy_percent.toFixed(1)}%`
+                                      : '—'}
+                                  </p>
+                                  <p className="text-[11px] text-[var(--text-muted)]">Accuracy</p>
+                                </div>
+                                <div>
+                                  <p className="text-lg font-medium tabular-nums text-[var(--text)]">
+                                    {formatDuration(attempt.elapsed_seconds)}
+                                  </p>
+                                  <p className="text-[11px] text-[var(--text-muted)]">
+                                    {statusMeta.isPartialRun ? 'Elapsed' : 'Time'}
+                                  </p>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                          <details className="mt-4 border-t border-[var(--az-border)] pt-3">
-                            <summary className="cursor-pointer text-xs font-semibold text-[var(--az-lavender-ink)] hover:text-[var(--az-text)]">
-                              Review session ({attemptAnswers.length}{' '}
-                              {attemptAnswers.length === 1 ? 'round' : 'rounds'})
-                            </summary>
-                            <div className="mt-3">
-                              {attemptAnswers.length ? (
-                                attemptAnswers.map((answer) => (
-                                  <AnswerReview key={answer.id} answer={answer} />
-                                ))
-                              ) : (
-                                <p className="py-3 text-xs text-[var(--az-text-muted)]">
-                                  No answered rounds were saved for this session.
-                                </p>
-                              )}
-                            </div>
-                          </details>
-                        </Card>
-                      )
-                    })}
-                  </div>
-                </section>
-              </>
-            )}
-            <p className="text-xs leading-5 text-[var(--az-text-muted)]">
-              Session scores are currently client-reported and marked unverified. They are not
-              eligible for leaderboards.
-            </p>
-          </>
-        )}
-      </Container>
-    </section>
+                            <details className="mt-4 border-t border-[var(--border)] pt-3">
+                              <summary className="cursor-pointer font-mono text-xs font-medium text-[var(--accent-text)] hover:underline">
+                                Review session ({attemptAnswers.length}{' '}
+                                {attemptAnswers.length === 1 ? 'round' : 'rounds'})
+                              </summary>
+                              <div className="mt-3">
+                                {attemptAnswers.length ? (
+                                  attemptAnswers.map((answer) => (
+                                    <AnswerReview key={answer.id} answer={answer} />
+                                  ))
+                                ) : (
+                                  <p className="py-3 text-xs text-[var(--text-muted)]">
+                                    No answered rounds were saved for this session.
+                                  </p>
+                                )}
+                              </div>
+                            </details>
+                          </Card>
+                        )
+                      })}
+                    </div>
+                  </section>
+                </>
+              )}
+              <p className="text-xs leading-5 text-[var(--text-muted)]">
+                Session scores are currently client-reported and marked unverified. They are not
+                eligible for leaderboards.
+              </p>
+            </>
+          )}
+        </Container>
+      </section>
+    </>
   )
 }

@@ -8,9 +8,6 @@ export interface GameTimerProps {
   className?: string
 }
 
-const RING_RADIUS = 14
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
-
 export function GameTimer({
   secondsRemaining,
   totalDurationSeconds,
@@ -20,7 +17,7 @@ export function GameTimer({
   const clampedSeconds = Math.max(0, secondsRemaining)
   const ratio =
     totalDurationSeconds > 0 ? Math.max(0, Math.min(1, clampedSeconds / totalDurationSeconds)) : 0
-  const strokeDashoffset = RING_CIRCUMFERENCE * (1 - ratio)
+  const percent = Math.round(ratio * 100)
 
   const lowThreshold = Math.min(60, Math.max(20, Math.round(totalDurationSeconds * 0.15)))
   const isCritical = isActive && clampedSeconds <= 10
@@ -34,51 +31,35 @@ export function GameTimer({
       data-timer-state={statusState}
       aria-label={`Time remaining: ${clampedSeconds} seconds`}
       className={cn(
-        'inline-flex items-center gap-2.5 rounded-2xl border px-3.5 py-2 text-sm font-bold tabular-nums transition-colors',
+        'min-w-[116px] rounded-md border px-3 py-1.5 font-mono tabular-nums transition-colors motion-reduce:animate-none',
         isCritical
-          ? 'animate-pulse border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] text-[var(--az-danger-ink)] motion-reduce:animate-none'
+          ? 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger)]'
           : isLow
-            ? 'border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] text-[var(--az-warning-ink)]'
-            : 'border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] text-[var(--az-text)]',
+            ? 'border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning)]'
+            : 'border-[var(--border)] bg-[var(--bg)] text-[var(--text)]',
         className,
       )}
     >
-      <svg className="size-8 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
-        <circle
-          cx="18"
-          cy="18"
-          r={RING_RADIUS}
-          fill="none"
-          strokeWidth="3.2"
-          className="stroke-[var(--az-border-strong)]"
-        />
-        <circle
-          cx="18"
-          cy="18"
-          r={RING_RADIUS}
-          fill="none"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          strokeDasharray={RING_CIRCUMFERENCE}
-          strokeDashoffset={strokeDashoffset}
-          className={cn(
-            'transition-[stroke-dashoffset] duration-1000 ease-linear motion-reduce:transition-none',
-            isCritical
-              ? 'stroke-red-500'
-              : isLow
-                ? 'stroke-amber-500'
-                : 'stroke-[var(--az-chartreuse-ink)]',
-          )}
-        />
-      </svg>
-
-      <div className="leading-tight">
-        <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--az-text-muted)]">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
           Timer
         </span>
-        <span className="text-sm font-extrabold tracking-tight">
+        <span className="text-sm font-medium tracking-tight">
           {formatDurationSeconds(clampedSeconds)}
         </span>
+      </div>
+      <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[var(--border)]">
+        <div
+          className={cn(
+            'h-full transition-[width] duration-1000 ease-linear motion-reduce:transition-none',
+            isCritical
+              ? 'bg-[var(--danger)]'
+              : isLow
+                ? 'bg-[var(--warning)]'
+                : 'bg-[var(--accent)]',
+          )}
+          style={{ width: `${percent}%` }}
+        />
       </div>
     </div>
   )

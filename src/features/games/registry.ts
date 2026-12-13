@@ -77,9 +77,10 @@ export const GAMES_CATALOGUE: readonly GameDefinition[] = [
     difficulty: 'foundational',
     description: 'Train your working memory with grid-based tasks.',
     overview:
-      'Recall highlighted cell positions and spatial sequences accurately after brief visual exposure and distraction prompts.',
-    focusSkills: ['Working memory', 'Sustained attention', 'Spatial recall'],
-    sessionFormat: 'Short recall rounds with dual-task focus checks',
+      'Memorize target dots across 6×6 to 10×10 grids in 4 seconds, solve a 3-second vertical mirror-symmetry check, then recall the exact cell order in 10 seconds.',
+    focusSkills: ['Working memory', 'Mirror symmetry judgment', 'Ordered spatial recall'],
+    sessionFormat: 'Four-phase timed rounds (4s memorize, 3s symmetry, 10s recall, 3s result)',
+    playable: true,
   },
   {
     number: '05',

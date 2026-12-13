@@ -1,0 +1,9 @@
+# Explicit SPA rewrites only for private/auth client routes.
+# Public routes use static prerendered HTML files under dist/<route>/index.html,
+# and unknown routes fall through to dist/404.html with HTTP 404.
+/login / 200
+/register / 200
+/forgot-password / 200
+/reset-password / 200
+/profile / 200
+/my-progress / 200

@@ -376,81 +376,82 @@ export function SwitchChallengeGame() {
       }
     >
       {session.lifecycle === 'READY' ? (
-        <div className="mx-auto max-w-2xl rounded-2xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] p-6 text-center sm:p-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-3.5 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[var(--az-lavender-ink)]">
+        <div className="mx-auto max-w-2xl rounded-lg border border-[var(--border)] bg-[var(--bg)] p-6 text-center sm:p-8">
+          <span className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
             <Shuffle className="size-3.5" aria-hidden="true" />
-            <span>6-Minute Endless Challenge</span>
+            <span>6-minute endless challenge</span>
           </span>
 
-          <h2 className="mt-4 font-display text-2xl font-bold text-[var(--az-text)] sm:text-3xl">
+          <h2 className="mt-4 font-display text-3xl font-normal text-[var(--text)] sm:text-4xl">
             Solve multi-layer permutation pipelines
           </h2>
 
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--az-text-muted)]">
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
             Trace Top Input shapes down through 1, 2, or 3 transformation layers to match the Bottom
-            Target. Example: <strong className="text-[var(--az-text)]">[A B C D]</strong> +{' '}
-            <strong className="text-[var(--az-chartreuse-ink)]">1 4 2 3</strong> →{' '}
-            <strong className="text-[var(--az-lavender-ink)]">[A D B C]</strong>.
+            Target. Example:{' '}
+            <strong className="font-mono font-medium text-[var(--text)]">[A B C D]</strong> +{' '}
+            <strong className="font-mono font-medium text-[var(--accent-text)]">1 4 2 3</strong> →{' '}
+            <strong className="font-mono font-medium text-[var(--text)]">[A D B C]</strong>.
           </p>
 
           {savedStats.totalRuns > 0 && (
-            <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-3">
-              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
-                  Best Score
+            <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-3 font-mono">
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                  Best score
                 </p>
-                <p className="mt-1 font-display text-lg font-bold tabular-nums text-[var(--az-chartreuse-ink)]">
+                <p className="mt-1 text-lg font-medium tabular-nums text-[var(--accent-text)]">
                   {savedStats.bestScore}
                 </p>
               </div>
-              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
-                  Peak Level
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                  Peak level
                 </p>
-                <p className="mt-1 inline-flex items-center gap-1 font-display text-lg font-bold tabular-nums text-[var(--az-lavender-ink)]">
-                  <Trophy className="size-4" aria-hidden="true" />
+                <p className="mt-1 inline-flex items-center gap-1 text-lg font-medium tabular-nums text-[var(--text)]">
+                  <Trophy className="size-4 text-[var(--accent-text)]" aria-hidden="true" />
                   {savedStats.highestLevelReached}
                 </p>
               </div>
-              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
-                  Best Accuracy
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                  Best accuracy
                 </p>
-                <p className="mt-1 font-display text-lg font-bold tabular-nums text-[var(--az-text)]">
+                <p className="mt-1 text-lg font-medium tabular-nums text-[var(--text)]">
                   {savedStats.bestAccuracyPercent}%
                 </p>
               </div>
             </div>
           )}
 
-          <div className="mt-7">
+          <div className="mt-6">
             <button
               type="button"
               onClick={handleStartGame}
-              className="inline-flex items-center gap-2.5 rounded-full bg-[#D4FF3F] px-8 py-4 text-base font-bold text-[#0B0B0B] shadow-[0_12px_28px_-12px_rgba(212,255,63,0.5)] transition hover:-translate-y-0.5 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-surface)]"
+              className="inline-flex items-center gap-2 rounded-md bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-ink)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
             >
-              <Play className="size-5" aria-hidden="true" />
-              <span>START GAME</span>
+              <Play className="size-4" aria-hidden="true" />
+              <span>Start game</span>
             </button>
           </div>
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Compact Top-Down / Bottom-Up reasoning status strip (never overlaps board) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] px-4 py-2.5 text-xs text-[var(--az-text-muted)]">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1 font-bold text-[var(--az-chartreuse-ink)]">
+          {/* Compact Top-Down / Bottom-Up reasoning status strip */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-xs text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-3 font-mono">
+              <span className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)]">
                 <ArrowDown className="size-3.5" aria-hidden="true" />
-                Top-Down: Apply layers 1→{currentPuzzle.layers.length}
+                Top-down: Layers 1→{currentPuzzle.layers.length}
               </span>
-              <span className="inline-flex items-center gap-1 font-bold text-[var(--az-lavender-ink)]">
+              <span className="inline-flex items-center gap-1 font-medium text-[var(--text)]">
                 <ArrowUp className="size-3.5" aria-hidden="true" />
-                Bottom-Up: Invert from Target
+                Bottom-up: Invert target
               </span>
             </div>
-            <span className="font-semibold text-[var(--az-text)]">
+            <span className="font-mono font-medium text-[var(--text)]">
               Selected {Object.keys(activeSelections).length} / {selectableLayers.length}{' '}
-              {selectableLayers.length === 1 ? 'layer' : 'layers'} · Keys 1–3 or A–C
+              {selectableLayers.length === 1 ? 'layer' : 'layers'} · Keys 1–3 / A–C
             </span>
           </div>
 
@@ -466,7 +467,7 @@ export function SwitchChallengeGame() {
           {session.usedHintInRound && session.lifecycle === 'ACTIVE' && hintTargetLayer && (
             <div
               role="status"
-              className="flex items-start gap-2.5 rounded-2xl border border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] p-3.5 text-xs leading-5 text-[var(--az-warning-ink)]"
+              className="flex items-start gap-2.5 rounded-md border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3.5 text-xs leading-5 text-[var(--warning)]"
             >
               <Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>

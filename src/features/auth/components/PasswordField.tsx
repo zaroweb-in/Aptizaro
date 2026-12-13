@@ -28,7 +28,7 @@ export function PasswordField({ label, error, hint, ...props }: PasswordFieldPro
           onClick={() => setVisible((prev) => !prev)}
           aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
           aria-pressed={visible}
-          className="grid size-8 place-items-center rounded-lg text-[var(--az-text-muted)] transition hover:bg-[var(--az-lavender-tint)] hover:text-[var(--az-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]"
+          className="grid size-8 place-items-center rounded text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         >
           {visible ? (
             <EyeOff className="size-4" aria-hidden="true" />

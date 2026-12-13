@@ -13,23 +13,22 @@ export function buttonVariants({
   className?: string
 } = {}): string {
   const base =
-    'inline-flex items-center justify-center gap-2 rounded-full font-semibold tracking-[-0.01em] transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--az-chartreuse)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-bg)] disabled:pointer-events-none disabled:opacity-50 active:scale-[0.99]'
+    'inline-flex items-center justify-center gap-2 rounded-md font-sans font-medium tracking-[-0.01em] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-45'
 
   const variants: Record<ButtonVariant, string> = {
     primary:
-      'bg-[var(--az-chartreuse)] text-[var(--az-cta-ink)] font-bold shadow-[0_12px_28px_-14px_rgba(212,255,63,0.55)] hover:-translate-y-0.5 hover:brightness-95',
+      'border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90',
     secondary:
-      'border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)] hover:bg-[var(--az-lavender)] hover:text-[#0B0B0B]',
+      'border border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text)] hover:border-[var(--text-muted)]',
     outline:
-      'border border-[var(--az-border-strong)] bg-[var(--az-surface)] text-[var(--az-text)] hover:border-[var(--az-lavender)]',
-    ghost:
-      'text-[var(--az-text-muted)] hover:bg-[var(--az-lavender-tint)] hover:text-[var(--az-text)]',
+      'border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)]',
+    ghost: 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]',
   }
 
   const sizes: Record<ButtonSize, string> = {
-    sm: 'px-4 py-2 text-xs',
-    md: 'px-5 py-2.5 text-sm',
-    lg: 'px-7 py-3.5 text-sm',
+    sm: 'px-3 py-1.5 text-xs',
+    md: 'px-4 py-2 text-sm',
+    lg: 'px-6 py-3 text-sm',
   }
 
   return cn(base, variants[variant], sizes[size], className)

@@ -79,7 +79,7 @@ export const ENDLESS_DIFFICULTY_BANDS: readonly EndlessDifficultyBand[] = [
     shortLabel: 'Master',
     minLevel: 71,
     maxLevel: null,
-    badgeClass: 'border-[#CBB3E8] bg-[#CBB3E8] text-[#0B0B0B]',
+    badgeClass: 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]',
   },
 ] as const
 
@@ -489,5 +489,130 @@ export function getMotionChallengeLevelScaling(
     minBlockMoves: Math.min(8, 6 + Math.floor(extraTier / 2)),
     minDistinctBlocksMoved: 4,
     hintAllowed: true,
+  }
+}
+
+export interface GridChallengeLevelScaling {
+  levelNumber: number
+  band: EndlessDifficultyBand
+  gridSize: 6 | 8 | 10
+  sequenceLength: number
+  memorizeDurationMs: 4000
+  symmetryDurationMs: 3000
+  recallDurationMs: 10000
+  resultDurationMs: 3000
+  stepLitMs: number
+  stepGapMs: number
+  minTurns: number
+  minBoundingSpan: number
+  maxAdjacentRun: number
+  allowLongJumps: boolean
+  symmetryRows: 5 | 6
+  symmetryCols: 6 | 8
+  symmetryMismatchCount: 1 | 2 | 3
+  hintAllowed: boolean
+  pointsPerCorrect: number
+}
+
+function buildGridMemorizeCadence(sequenceLength: number): {
+  stepLitMs: number
+  stepGapMs: number
+} {
+  const leadInMs = 60
+  const totalBudgetMs = 4000 - leadInMs
+  const stepGapMs = sequenceLength <= 5 ? 80 : sequenceLength <= 8 ? 65 : 55
+  const stepLitMs = Math.max(
+    180,
+    Math.floor((totalBudgetMs - sequenceLength * stepGapMs) / sequenceLength),
+  )
+  return { stepLitMs, stepGapMs }
+}
+
+/**
+ * Endless scaling for the four-phase Grid Challenge (Levels 1..71+):
+ * - Levels 1-10:  6x6 grid (3 to 6 target dots)
+ * - Levels 11-20: 8x8 grid (6 to 8 target dots)
+ * - Levels 21+:   10x10 grid (8 to 11 target dots)
+ * Phase durations stay fixed at 4s Memorize, 3s Symmetry, 10s Recall, 3s Result.
+ */
+export function getGridChallengeLevelScaling(rawLevelNumber: number): GridChallengeLevelScaling {
+  const levelNumber = Math.max(1, Math.floor(rawLevelNumber))
+  const band = getDifficultyBandForLevel(levelNumber)
+
+  if (levelNumber <= 10) {
+    const sequenceLength = levelNumber <= 2 ? 3 : levelNumber <= 5 ? 4 : levelNumber <= 8 ? 5 : 6
+    const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength)
+    return {
+      levelNumber,
+      band,
+      gridSize: 6,
+      sequenceLength,
+      memorizeDurationMs: 4000,
+      symmetryDurationMs: 3000,
+      recallDurationMs: 10000,
+      resultDurationMs: 3000,
+      stepLitMs,
+      stepGapMs,
+      minTurns: levelNumber <= 2 ? 1 : 2,
+      minBoundingSpan: levelNumber <= 4 ? 3 : 4,
+      maxAdjacentRun: 3,
+      allowLongJumps: levelNumber >= 3,
+      symmetryRows: 5,
+      symmetryCols: 6,
+      symmetryMismatchCount: levelNumber <= 5 ? 3 : 2,
+      hintAllowed: true,
+      pointsPerCorrect: 10,
+    }
+  }
+
+  if (levelNumber <= 20) {
+    const sequenceLength = levelNumber <= 14 ? 6 : levelNumber <= 18 ? 7 : 8
+    const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength)
+    return {
+      levelNumber,
+      band,
+      gridSize: 8,
+      sequenceLength,
+      memorizeDurationMs: 4000,
+      symmetryDurationMs: 3000,
+      recallDurationMs: 10000,
+      resultDurationMs: 3000,
+      stepLitMs,
+      stepGapMs,
+      minTurns: 3,
+      minBoundingSpan: 6,
+      maxAdjacentRun: 3,
+      allowLongJumps: true,
+      symmetryRows: 6,
+      symmetryCols: 6,
+      symmetryMismatchCount: 2,
+      hintAllowed: true,
+      pointsPerCorrect: 10,
+    }
+  }
+
+  const sequenceLength = levelNumber <= 28 ? 8 : levelNumber <= 40 ? 9 : levelNumber <= 60 ? 10 : 11
+  const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength)
+
+  return {
+    levelNumber,
+    band,
+    gridSize: 10,
+    sequenceLength,
+    memorizeDurationMs: 4000,
+    symmetryDurationMs: 3000,
+    recallDurationMs: 10000,
+    resultDurationMs: 3000,
+    stepLitMs,
+    stepGapMs,
+    minTurns: levelNumber <= 35 ? 4 : 5,
+    minBoundingSpan: levelNumber <= 35 ? 8 : 10,
+    maxAdjacentRun: 2,
+    allowLongJumps: true,
+    symmetryRows: 6,
+    symmetryCols: 8,
+    symmetryMismatchCount: levelNumber <= 30 ? 2 : 1,
+    hintAllowed: true,
+    pointsPerCorrect: 10,
   }
 }

@@ -33,7 +33,7 @@ export function GameControls({
   onRestart,
 }: GameControlsProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--az-border)] pt-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
       <div className="flex flex-wrap items-center gap-2">
         {lifecycle === 'ACTIVE' && (
           <>
@@ -42,7 +42,7 @@ export function GameControls({
                 type="button"
                 onClick={onUndo}
                 disabled={!canUndo || isSolving}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] px-3.5 py-1.5 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-lavender)] hover:text-[var(--az-lavender-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
               >
                 <Undo2 className="size-3.5" aria-hidden="true" />
                 <span>Undo</span>
@@ -54,10 +54,10 @@ export function GameControls({
                 type="button"
                 onClick={onResetBoard}
                 disabled={isSolving}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] px-3.5 py-1.5 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-lavender)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
               >
                 <RotateCcw className="size-3.5" aria-hidden="true" />
-                <span>Restart Board</span>
+                <span>Restart board</span>
               </button>
             )}
 
@@ -66,7 +66,7 @@ export function GameControls({
                 type="button"
                 onClick={onHint}
                 disabled={!canUseHint || isSolving}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] px-3.5 py-1.5 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-warning-border)] hover:text-[var(--az-warning-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--warning-border)] hover:text-[var(--warning)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
               >
                 <Lightbulb className="size-3.5" aria-hidden="true" />
                 <span>Hint</span>
@@ -78,7 +78,7 @@ export function GameControls({
                 type="button"
                 onClick={onSolve}
                 disabled={!canSolve || isSolving}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-3.5 py-1.5 text-xs font-bold text-[var(--az-lavender-ink)] transition hover:bg-[#CBB3E8] hover:text-[#0B0B0B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-hover)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
               >
                 <Wand2 className="size-3.5" aria-hidden="true" />
                 <span>{isSolving ? 'Solving...' : 'Solve (0 pts)'}</span>
@@ -89,7 +89,7 @@ export function GameControls({
               type="button"
               onClick={onSkip}
               disabled={isSolving}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] px-3.5 py-1.5 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-lavender)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
             >
               <SkipForward className="size-3.5" aria-hidden="true" />
               <span>Skip</span>
@@ -98,10 +98,10 @@ export function GameControls({
             <button
               type="button"
               onClick={onAbandon}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-[var(--az-text-muted)] transition hover:bg-[var(--az-danger-bg)] hover:text-[var(--az-danger-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-bg)] hover:text-[var(--danger)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
               <Flag className="size-3.5" aria-hidden="true" />
-              <span>End Run</span>
+              <span>End run</span>
             </button>
           </>
         )}
@@ -112,18 +112,18 @@ export function GameControls({
           <button
             type="button"
             onClick={onRestart}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] px-3.5 py-1.5 text-xs font-bold text-[var(--az-text)] transition hover:border-[#D4FF3F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
             <RotateCcw className="size-3.5" aria-hidden="true" />
-            <span>Restart Run</span>
+            <span>Restart run</span>
           </button>
         )}
 
         <Link
           to="/games"
-          className="inline-flex items-center rounded-full px-3 py-1.5 text-xs font-bold text-[var(--az-text-muted)] transition hover:bg-[var(--az-lavender-tint)] hover:text-[var(--az-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]"
+          className="inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         >
-          All Games
+          All games
         </Link>
       </div>
     </div>

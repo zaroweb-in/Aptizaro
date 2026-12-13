@@ -116,7 +116,7 @@ describe('Brand theme system, profile-only theme switch, identity, and 30 avatar
     expect(resolveAuthenticatedUserIdentity(emailOnly, null).displayName).toBe('priya.k')
   })
 
-  it('opens authenticated profile menu with real name, avatar, and profile-only Dark/Light toggle', async () => {
+  it('opens authenticated profile menu with real name, avatar, account actions, and zero duplicate theme controls', async () => {
     const user = userEvent.setup()
     const fakeUser = createFakeUser()
     const fakeProfile: Profile = {
@@ -139,11 +139,19 @@ describe('Brand theme system, profile-only theme switch, identity, and 30 avatar
     const menu = screen.getByRole('region', { name: /profile menu/i })
     expect(within(menu).getByText('Ananya S.')).toBeInTheDocument()
     expect(within(menu).getByText('ananya.sharma@example.com')).toBeInTheDocument()
-    expect(within(menu).getByText('Appearance')).toBeInTheDocument()
-
-    await user.click(within(menu).getByRole('button', { name: /^light$/i }))
-    expect(document.documentElement.dataset.theme).toBe('light')
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
+    expect(within(menu).getByRole('link', { name: /profile & avatars/i })).toHaveAttribute(
+      'href',
+      '/profile',
+    )
+    expect(within(menu).getByRole('link', { name: /my progress/i })).toHaveAttribute(
+      'href',
+      '/my-progress',
+    )
+    expect(within(menu).getByRole('button', { name: /sign out/i })).toBeInTheDocument()
+    expect(within(menu).queryByText(/appearance/i)).not.toBeInTheDocument()
+    expect(within(menu).queryByRole('button', { name: /^dark$/i })).not.toBeInTheDocument()
+    expect(within(menu).queryByRole('button', { name: /^light$/i })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /switch to light theme/i })).toHaveLength(1)
 
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('region', { name: /profile menu/i })).not.toBeInTheDocument()
@@ -178,7 +186,21 @@ describe('Brand theme system, profile-only theme switch, identity, and 30 avatar
     })
     expect(await screen.findByText(/avatar updated successfully/i)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /light theme/i }))
+    const appearanceGroup = screen.getByRole('group', { name: /appearance theme/i })
+    await user.click(within(appearanceGroup).getByRole('button', { name: /light theme/i }))
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
+  })
+
+  it('toggles dark and light theme via the accessible navbar theme toggle button', async () => {
+    const user = userEvent.setup()
+    renderAppWithAuth('/', null)
+
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    const [toggleButton] = screen.getAllByRole('button', { name: /switch to light theme/i })
+    expect(toggleButton).toBeDefined()
+    await user.click(toggleButton!)
+
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
   })

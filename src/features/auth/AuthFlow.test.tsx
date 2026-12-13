@@ -142,4 +142,28 @@ describe('Phase 3 authentication & route protection', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/supabase is not configured/i)
     expect(screen.getByRole('button', { name: /^sign in$/i })).toBeDisabled()
   })
+
+  it('allows browsing game descriptions signed out, requires auth on Start game, and returns to the selected game after sign in', async () => {
+    const user = userEvent.setup()
+    const signInWithEmail = vi.fn().mockResolvedValue({ error: null })
+    const { memoryRouter } = renderWithAuth('/games/motion-challenge', { signInWithEmail })
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /motion challenge/i }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/sign in required to start motion challenge/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /start game/i }))
+
+    expect(memoryRouter.state.location.pathname).toBe('/login')
+    expect(memoryRouter.state.location.state).toEqual({ from: '/games/motion-challenge' })
+    expect(screen.getByText(/account required to play/i)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/email address/i), 'student@example.com')
+    await user.type(screen.getByLabelText(/^password$/i), 'StrongPass123')
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }))
+
+    expect(signInWithEmail).toHaveBeenCalledWith('student@example.com', 'StrongPass123')
+    expect(memoryRouter.state.location.pathname).toBe('/games/motion-challenge')
+  })
 })

@@ -1,9 +1,11 @@
+import { useContext } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
+import { AuthContext } from '@/features/auth/authContext'
 import { DifficultyIndicator } from '@/features/games/components/DifficultyIndicator'
 import { GamePreview } from '@/features/games/components/GamePreview'
+import { getGameAccentStyle } from '@/features/games/gameVisualConfig'
 import type { GameDefinition } from '@/features/games/registry'
 import { cn } from '@/lib/utils/cn'
 
@@ -13,60 +15,94 @@ export interface GameCardProps {
 }
 
 export function GameCard({ game, className }: GameCardProps) {
+  const auth = useContext(AuthContext)
+  const user = auth?.user ?? null
+  const gameRoute = `/games/${game.slug}`
+  const isComingSoon = !game.playable
+
   return (
     <Card
       interactive
-      surface="glass"
-      className={cn('group flex h-full flex-col justify-between', className)}
+      style={getGameAccentStyle(game.slug, isComingSoon)}
+      className={cn('group flex h-full flex-col p-4 xl:p-5', className)}
     >
-      <div>
+      <div className="flex flex-1 flex-col">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold tabular-nums text-[var(--az-lavender-ink)]">
+          <span className="font-mono text-xs font-medium tabular-nums text-[var(--text-muted)]">
             {game.number}
           </span>
-          <DifficultyIndicator level={game.difficulty} />
+          <DifficultyIndicator
+            level={game.difficulty}
+            useGameColor
+            className={isComingSoon ? 'opacity-75' : undefined}
+          />
         </div>
 
-        <GamePreview slug={game.slug} className="mt-4" />
+        <GamePreview slug={game.slug} muted={isComingSoon} className="mt-4" />
 
         <div className="mt-4 flex items-center justify-between gap-2">
-          <Badge variant="neutral" size="sm" className="uppercase tracking-wider">
+          <span
+            className={cn(
+              'inline-flex items-center rounded border px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wider',
+              isComingSoon && 'opacity-75',
+            )}
+            style={{
+              color: 'var(--game-color)',
+              backgroundColor: 'var(--game-color-soft)',
+              borderColor: 'color-mix(in srgb, var(--game-color) 35%, transparent)',
+            }}
+          >
             {game.area}
-          </Badge>
+          </span>
         </div>
 
-        <h3 className="mt-3 font-display text-xl font-bold text-[var(--az-text)]">{game.name}</h3>
-        <p className="mt-2 font-editorial text-base leading-6 text-[var(--az-text-muted)]">
-          {game.description}
-        </p>
+        <h3 className="mt-3 font-display text-2xl font-normal leading-tight text-[var(--text)]">
+          <Link
+            to={gameRoute}
+            className="rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          >
+            {game.name}
+          </Link>
+        </h3>
+
+        <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">{game.description}</p>
       </div>
 
-      <div className="mt-6 flex items-center justify-between border-t border-[var(--az-border)] pt-4">
+      <div className="mt-6 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-4">
         {game.playable ? (
           <>
             <Link
-              to={`/games/${game.slug}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#D4FF3F] px-4 py-1.5 text-xs font-bold text-[#0B0B0B] transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-bg)]"
+              to={user ? gameRoute : '/login'}
+              state={user ? undefined : { from: gameRoute }}
+              style={{
+                backgroundColor: 'var(--game-color)',
+                borderColor: 'var(--game-color)',
+                color: '#0B0B0B',
+              }}
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[8px] border px-3 text-xs font-medium transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
             >
-              <span>Play Now</span>
-              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              <span>Play now</span>
+              <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
             </Link>
-            <Badge variant="brand" size="sm">
-              Playable
-            </Badge>
+            <Link
+              to={gameRoute}
+              className="inline-flex h-9 items-center whitespace-nowrap rounded-[8px] px-2 font-mono text-[11px] text-[var(--text-muted)] underline-offset-4 hover:text-[var(--text)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            >
+              Overview
+            </Link>
           </>
         ) : (
           <>
             <Link
-              to={`/games/${game.slug}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--az-text-muted)] transition hover:border-[var(--az-lavender)] hover:text-[var(--az-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]"
+              to={gameRoute}
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
-              <span>View Brief</span>
-              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              <span>View brief</span>
+              <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
             </Link>
-            <Badge variant="neutral" size="sm">
-              Coming Soon
-            </Badge>
+            <span className="inline-flex h-9 items-center whitespace-nowrap rounded-[8px] border border-[var(--border)] bg-[var(--surface-hover)] px-2.5 font-mono text-[11px] font-medium text-[var(--text-muted)]">
+              Coming soon
+            </span>
           </>
         )}
       </div>

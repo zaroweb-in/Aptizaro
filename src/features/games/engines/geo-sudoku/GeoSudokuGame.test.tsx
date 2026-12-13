@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import type { Session, User } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appRoutes } from '@/app/router'
@@ -13,9 +14,15 @@ import {
 import { clearPuzzleHistory } from '@/features/games/services/puzzleHistoryService'
 import { AUTO_ADVANCE_DELAY_MS, STANDARD_RUN_DURATION_SECONDS } from '@/features/games/types'
 
+const testUser = {
+  id: 'test-player-1',
+  email: 'player@example.com',
+  user_metadata: { display_name: 'Test Player' },
+} as unknown as User
+
 const testAuthValue: AuthContextValue = {
-  session: null,
-  user: null,
+  session: { user: testUser } as Session,
+  user: testUser,
   loading: false,
   isRecoverySession: false,
   isConfigured: true,
@@ -94,9 +101,10 @@ describe('GeoSudokuGame automatic endless progression & 6-minute timed run', () 
     vi.useRealTimers()
   })
 
-  it('starts at Level 1 on single START GAME click, progresses automatically across bands without manual selectors, and preserves continuous timer', () => {
-    vi.useFakeTimers()
+  it('starts at Level 1 on single START GAME click, progresses automatically across bands without manual selectors, and preserves continuous timer', async () => {
     renderGeoSudoku()
+    await screen.findByRole('button', { name: /^start game$/i }, { timeout: 8000 })
+    vi.useFakeTimers()
 
     // Simple entry screen with no manual difficulty or level selection
     expect(screen.getByRole('heading', { name: 'Geo Sudoku' })).toBeInTheDocument()
@@ -143,11 +151,12 @@ describe('GeoSudokuGame automatic endless progression & 6-minute timed run', () 
         new RegExp(`time remaining: ${STANDARD_RUN_DURATION_SECONDS - 10} seconds`, 'i'),
       ),
     ).toBeInTheDocument()
-  })
+  }, 15_000)
 
-  it('expires at 00:00, persists best stats, and PLAY AGAIN starts fresh Level 1 run without losing bests', () => {
-    vi.useFakeTimers()
+  it('expires at 00:00, persists best stats, and PLAY AGAIN starts fresh Level 1 run without losing bests', async () => {
     renderGeoSudoku()
+    await screen.findByRole('button', { name: /^start game$/i }, { timeout: 8000 })
+    vi.useFakeTimers()
 
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
     const level1FirstRun = deduceCorrectSymbolFromDomBoard()

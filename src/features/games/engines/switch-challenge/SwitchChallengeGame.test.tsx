@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import type { Session, User } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appRoutes } from '@/app/router'
@@ -23,9 +24,15 @@ import { STANDARD_RUN_DURATION_SECONDS } from '@/features/games/types'
 
 const SWITCH_AUTO_ADVANCE_MS = 800
 
+const testUser = {
+  id: 'test-player-1',
+  email: 'player@example.com',
+  user_metadata: { display_name: 'Test Player' },
+} as unknown as User
+
 const testAuthValue: AuthContextValue = {
-  session: null,
-  user: null,
+  session: { user: testUser } as Session,
+  user: testUser,
   loading: false,
   isRecoverySession: false,
   isConfigured: true,
@@ -139,9 +146,10 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
     vi.useRealTimers()
   })
 
-  it('progresses automatically across Easy (1 selectable), Medium (fixed alternating top/bottom), Hard (2 selectable layers), and Expert (3 layers) with aligned CSS Grid digits and continuous 06:00 timer', () => {
-    vi.useFakeTimers()
+  it('progresses automatically across Easy (1 selectable), Medium (fixed alternating top/bottom), Hard (2 selectable layers), and Expert (3 layers) with aligned CSS Grid digits and continuous 06:00 timer', async () => {
     renderSwitchChallenge()
+    await screen.findByRole('button', { name: /^start game$/i }, { timeout: 5000 })
+    vi.useFakeTimers()
 
     // Entry screen: 06:00 timer, no manual difficulty selectors
     expect(screen.getByRole('heading', { name: 'Switch Challenge' })).toBeInTheDocument()
@@ -230,9 +238,10 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
     ).toBeInTheDocument()
   }, 25_000)
 
-  it('supports A/B/C and 1/2/3 keyboard shortcuts, handles incorrect submission, expires at 00:00, and resets cleanly on PLAY AGAIN', () => {
-    vi.useFakeTimers()
+  it('supports A/B/C and 1/2/3 keyboard shortcuts, handles incorrect submission, expires at 00:00, and resets cleanly on PLAY AGAIN', async () => {
     renderSwitchChallenge()
+    await screen.findByRole('button', { name: /^start game$/i }, { timeout: 5000 })
+    vi.useFakeTimers()
 
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
     const initial = solveMultiLayerPuzzleFromDom()

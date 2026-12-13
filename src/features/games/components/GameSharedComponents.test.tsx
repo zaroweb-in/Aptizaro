@@ -140,7 +140,7 @@ describe('Shared game UI components across game types', () => {
     expect(screen.queryByRole('button', { name: /change difficulty/i })).not.toBeInTheDocument()
   })
 
-  it('renders glossy 3D GeoSymbolIcon instances with unique gradient IDs and reduced-motion support', () => {
+  it('renders flat architectural GeoSymbolIcon instances without gradients and with reduced-motion support', () => {
     const { container } = render(
       <>
         <GeoSymbolIcon symbol="circle" animated className="size-16" />
@@ -148,13 +148,10 @@ describe('Shared game UI components across game types', () => {
       </>,
     )
 
-    const svgs = container.querySelectorAll('svg')
+    const svgs = container.querySelectorAll('svg[data-symbol="circle"]')
     expect(svgs).toHaveLength(2)
     expect(svgs[0]?.getAttribute('class')).toContain('animate-symbol-pop')
     expect(svgs[0]?.getAttribute('class')).toContain('motion-reduce:animate-none')
-
-    const gradients = container.querySelectorAll('radialGradient[id^="geo-body-circle-"]')
-    expect(gradients).toHaveLength(2)
-    expect(gradients[0]?.id).not.toBe(gradients[1]?.id)
+    expect(container.querySelectorAll('radialGradient, linearGradient')).toHaveLength(0)
   })
 })

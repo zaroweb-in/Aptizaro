@@ -1,126 +1,158 @@
 @import 'tailwindcss';
 
-/*
- * Self-hosted brand webfont slots (uncomment once licensed .woff2 assets exist under public/fonts/):
- *
- * @font-face {
- *   font-family: 'Surgena';
- *   src: url('/fonts/Surgena-Regular.woff2') format('woff2');
- *   font-weight: 400 700;
- *   font-display: swap;
- * }
- * @font-face {
- *   font-family: 'Ancola';
- *   src: url('/fonts/Ancola-Regular.woff2') format('woff2');
- *   font-weight: 400 700;
- *   font-display: swap;
- * }
- * @font-face {
- *   font-family: 'Craftwork Grotesk';
- *   src: url('/fonts/CraftworkGrotesk-Regular.woff2') format('woff2');
- *   font-weight: 400 700;
- *   font-display: swap;
- * }
- */
-
 @theme {
-  /* Target brand stacks with temporary fallback fonts until .woff2 assets are added */
-  --font-display: 'Surgena', 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --font-editorial: 'Ancola', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-editorial: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --font-serif: var(--font-display);
   --font-sans:
-    'Craftwork Grotesk', 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-brand-black: #0b0b0b;
-  --color-brand-charcoal: #191919;
-  --color-brand-lavender: #cbb3e8;
-  --color-brand-lavender-light: #ede5f6;
-  --color-brand-chartreuse: #d4ff3f;
-  --color-brand-offwhite: #f7f5f2;
-  --color-brand-muted: #888888;
-
-  --color-surface-canvas: var(--az-bg);
-  --color-surface-card: var(--az-surface);
-  --color-brand-primary: var(--az-chartreuse);
-  --color-ink-primary: var(--az-text);
-  --color-ink-secondary: var(--az-text-muted);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
 }
 
 :root,
 :root[data-theme='dark'] {
-  --az-bg: #0b0b0b;
-  --az-surface: #191919;
-  --az-surface-elevated: #222222;
-  --az-surface-inset: #111111;
-  --az-lavender: #cbb3e8;
-  --az-lavender-tint: rgba(203, 179, 232, 0.14);
-  --az-lavender-border: rgba(203, 179, 232, 0.34);
-  --az-lavender-ink: #cbb3e8;
-  --az-chartreuse: #d4ff3f;
-  --az-chartreuse-tint: rgba(212, 255, 63, 0.14);
-  --az-chartreuse-border: rgba(212, 255, 63, 0.42);
-  --az-chartreuse-ink: #d4ff3f;
-  --az-cta-ink: #0b0b0b;
-  --az-text: #ffffff;
-  --az-text-muted: #888888;
-  --az-border: rgba(255, 255, 255, 0.11);
-  --az-border-strong: rgba(255, 255, 255, 0.22);
-  --az-glass: rgba(25, 25, 25, 0.78);
-  --az-glass-nav: rgba(11, 11, 11, 0.82);
-  --az-grid-line: rgba(255, 255, 255, 0.04);
-  --az-shadow: 0 24px 56px -24px rgba(0, 0, 0, 0.75);
-  --az-success-bg: rgba(212, 255, 63, 0.14);
-  --az-success-border: rgba(212, 255, 63, 0.48);
-  --az-success-ink: #d4ff3f;
-  --az-danger-bg: rgba(239, 68, 68, 0.15);
-  --az-danger-border: rgba(248, 113, 113, 0.45);
-  --az-danger-ink: #fca5a5;
-  --az-warning-bg: rgba(245, 158, 11, 0.15);
-  --az-warning-border: rgba(251, 191, 36, 0.45);
-  --az-warning-ink: #fcd34d;
+  /* Core supplied editorial design tokens */
+  --bg: #0b0b0b;
+  --surface: #141414;
+  --surface-hover: #1a1a1a;
+  --border: #262626;
+  --text: #f4f1ea;
+  --text-muted: #8a8a85;
+  --accent: #d4ff3a;
+  --accent-ink: #0b0b0b;
+  --success: #4ade80;
+  --danger: #f87171;
+
+  /* WCAG AA contrast helpers derived directly from the system */
+  --nav-bg: rgba(11, 11, 11, 0.85);
+  --game-color: #38bdf8;
+  --game-color-soft: rgba(56, 189, 248, 0.14);
+  --border-strong: #363636;
+  --accent-text: #d4ff3a;
+  --accent-tint: rgba(212, 255, 58, 0.1);
+  --accent-border: rgba(212, 255, 58, 0.45);
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.1);
+  --warning-border: rgba(251, 191, 36, 0.45);
+  --success-bg: rgba(74, 222, 128, 0.1);
+  --success-border: rgba(74, 222, 128, 0.45);
+  --danger-bg: rgba(248, 113, 113, 0.1);
+  --danger-border: rgba(248, 113, 113, 0.45);
+
+  /* Compatibility aliases (flat hairline editorial — zero gradients, glow, or heavy shadows) */
+  --az-bg: var(--bg);
+  --az-surface: var(--surface);
+  --az-surface-elevated: var(--surface-hover);
+  --az-surface-inset: var(--bg);
+  --az-lavender: var(--border-strong);
+  --az-lavender-tint: var(--surface-hover);
+  --az-lavender-border: var(--border);
+  --az-lavender-ink: var(--text);
+  --az-chartreuse: var(--accent);
+  --az-chartreuse-tint: var(--accent-tint);
+  --az-chartreuse-border: var(--accent-border);
+  --az-chartreuse-ink: var(--accent-text);
+  --az-cta-ink: var(--accent-ink);
+  --az-text: var(--text);
+  --az-text-muted: var(--text-muted);
+  --az-border: var(--border);
+  --az-border-strong: var(--border-strong);
+  --az-glass: var(--surface);
+  --az-glass-nav: var(--bg);
+  --az-grid-line: rgba(244, 241, 234, 0.04);
+  --az-shadow: none;
+  --az-success-bg: var(--success-bg);
+  --az-success-border: var(--success-border);
+  --az-success-ink: var(--success);
+  --az-danger-bg: var(--danger-bg);
+  --az-danger-border: var(--danger-border);
+  --az-danger-ink: var(--danger);
+  --az-warning-bg: var(--warning-bg);
+  --az-warning-border: var(--warning-border);
+  --az-warning-ink: var(--warning);
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --az-bg: #f7f5f2;
-  --az-surface: #ffffff;
-  --az-surface-elevated: #ede5f6;
-  --az-surface-inset: #f0ede7;
-  --az-lavender: #cbb3e8;
-  --az-lavender-tint: #ede5f6;
-  --az-lavender-border: rgba(11, 11, 11, 0.16);
-  --az-lavender-ink: #4a3566;
-  --az-chartreuse: #d4ff3f;
-  --az-chartreuse-tint: rgba(212, 255, 63, 0.34);
-  --az-chartreuse-border: rgba(11, 11, 11, 0.24);
-  --az-chartreuse-ink: #0b0b0b;
-  --az-cta-ink: #0b0b0b;
-  --az-text: #0b0b0b;
-  --az-text-muted: #777777;
-  --az-border: rgba(11, 11, 11, 0.11);
-  --az-border-strong: rgba(11, 11, 11, 0.24);
-  --az-glass: rgba(255, 255, 255, 0.78);
-  --az-glass-nav: rgba(247, 245, 242, 0.84);
-  --az-grid-line: rgba(11, 11, 11, 0.045);
-  --az-shadow: 0 20px 48px -24px rgba(11, 11, 11, 0.16);
-  --az-success-bg: #ecfccb;
-  --az-success-border: rgba(63, 98, 18, 0.35);
-  --az-success-ink: #254007;
-  --az-danger-bg: #fef2f2;
-  --az-danger-border: rgba(185, 28, 28, 0.35);
-  --az-danger-ink: #991b1b;
-  --az-warning-bg: #fefce8;
-  --az-warning-border: rgba(161, 98, 7, 0.32);
-  --az-warning-ink: #713f12;
+  /* Core supplied editorial light tokens */
+  --bg: #f7f5ef;
+  --surface: #ffffff;
+  --surface-hover: #f0eee7;
+  --border: #e4e1d8;
+  --text: #141414;
+  --text-muted: #666660;
+  --accent: #a8d100;
+  --accent-ink: #0b0b0b;
+  --success: #15803d;
+  --danger: #dc2626;
+
+  /* WCAG AA contrast helpers derived directly from the system */
+  --nav-bg: rgba(247, 245, 239, 0.85);
+  --game-color: #0284c7;
+  --game-color-soft: rgba(2, 132, 199, 0.12);
+  --border-strong: #c8c4b8;
+  --accent-text: #4a5c00;
+  --accent-tint: rgba(168, 209, 0, 0.16);
+  --accent-border: #7c9900;
+  --warning: #b45309;
+  --warning-bg: rgba(180, 83, 9, 0.08);
+  --warning-border: rgba(180, 83, 9, 0.38);
+  --success-bg: rgba(21, 128, 61, 0.08);
+  --success-border: rgba(21, 128, 61, 0.36);
+  --danger-bg: rgba(220, 38, 38, 0.08);
+  --danger-border: rgba(220, 38, 38, 0.36);
+
+  /* Compatibility aliases (flat hairline editorial — zero gradients, glow, or heavy shadows) */
+  --az-bg: var(--bg);
+  --az-surface: var(--surface);
+  --az-surface-elevated: var(--surface-hover);
+  --az-surface-inset: var(--surface-hover);
+  --az-lavender: var(--border-strong);
+  --az-lavender-tint: var(--surface-hover);
+  --az-lavender-border: var(--border);
+  --az-lavender-ink: var(--text);
+  --az-chartreuse: var(--accent);
+  --az-chartreuse-tint: var(--accent-tint);
+  --az-chartreuse-border: var(--accent-border);
+  --az-chartreuse-ink: var(--accent-text);
+  --az-cta-ink: var(--accent-ink);
+  --az-text: var(--text);
+  --az-text-muted: var(--text-muted);
+  --az-border: var(--border);
+  --az-border-strong: var(--border-strong);
+  --az-glass: var(--surface);
+  --az-glass-nav: var(--bg);
+  --az-grid-line: rgba(20, 20, 20, 0.045);
+  --az-shadow: none;
+  --az-success-bg: var(--success-bg);
+  --az-success-border: var(--success-border);
+  --az-success-ink: var(--success);
+  --az-danger-bg: var(--danger-bg);
+  --az-danger-border: var(--danger-border);
+  --az-danger-ink: var(--danger);
+  --az-warning-bg: var(--warning-bg);
+  --az-warning-border: var(--warning-border);
+  --az-warning-ink: var(--warning);
   color-scheme: light;
 }
 
 @layer base {
   :root {
     font-family: var(--font-sans);
-    color: var(--az-text);
-    background-color: var(--az-bg);
+    color: var(--text);
+    background-color: var(--bg);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -133,11 +165,17 @@
     margin: 0;
     min-width: 320px;
     min-height: 100vh;
-    background-color: var(--az-bg);
-    color: var(--az-text);
-    transition:
-      background-color 180ms ease,
-      color 180ms ease;
+    background-color: var(--bg);
+    color: var(--text);
+    font-weight: 400;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 400;
   }
 
   a {
@@ -146,31 +184,32 @@
   }
 
   ::selection {
-    color: #0b0b0b;
-    background-color: #d4ff3f;
+    color: var(--accent-ink);
+    background-color: var(--accent);
   }
 }
 
+/* Flat editorial panels — zero backdrop blur, zero gradients, zero shadows */
 .az-glass {
-  background-color: var(--az-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--az-border);
-  box-shadow: var(--az-shadow);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
 }
 
 .az-glass-nav {
-  background-color: var(--az-glass-nav);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid var(--az-border);
-  box-shadow: var(--az-shadow);
+  background-color: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.az-profile-menu-panel {
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
 }
 
 @keyframes hero-reveal {
   0% {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
   100% {
     opacity: 1;
@@ -179,13 +218,13 @@
 }
 
 .animate-hero-reveal {
-  animation: hero-reveal 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hero-reveal 360ms ease-out both;
 }
 
 @keyframes symbol-pop {
   0% {
     opacity: 0;
-    transform: scale(0.84);
+    transform: scale(0.92);
   }
   100% {
     opacity: 1;
@@ -196,37 +235,30 @@
 @keyframes level-enter {
   0% {
     opacity: 0;
-    transform: translateY(6px) scale(0.99);
+    transform: translateY(4px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 @keyframes target-attention {
   0%,
   100% {
-    box-shadow:
-      0 0 0 0 rgba(212, 255, 63, 0.44),
-      0 0 18px rgba(203, 179, 232, 0.36);
+    border-color: var(--accent);
   }
   50% {
-    box-shadow:
-      0 0 0 5px rgba(212, 255, 63, 0.16),
-      0 0 26px rgba(212, 255, 63, 0.45);
+    border-color: var(--text);
   }
 }
 
 @keyframes feedback-correct {
   0% {
-    transform: scale(0.96);
-  }
-  45% {
-    transform: scale(1.02);
+    opacity: 0.7;
   }
   100% {
-    transform: scale(1);
+    opacity: 1;
   }
 }
 
@@ -235,88 +267,630 @@
   100% {
     transform: translateX(0);
   }
-  20% {
-    transform: translateX(-5px);
-  }
-  45% {
-    transform: translateX(5px);
-  }
-  70% {
+  25% {
     transform: translateX(-3px);
   }
-  85% {
+  75% {
     transform: translateX(3px);
   }
 }
 
-@keyframes particle-float {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-    opacity: 0.4;
-  }
-  50% {
-    transform: translate3d(8px, -14px, 0);
-    opacity: 0.85;
-  }
-}
-
 .animate-symbol-pop {
-  animation: symbol-pop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: symbol-pop 200ms ease-out both;
 }
 
 .animate-level-enter {
-  animation: level-enter 240ms ease-out both;
+  animation: level-enter 200ms ease-out both;
 }
 
 .animate-target-attention {
-  animation: target-attention 2.2s ease-in-out infinite;
+  animation: target-attention 2s ease-in-out infinite;
 }
 
 .animate-feedback-correct {
-  animation: feedback-correct 280ms ease-out both;
+  animation: feedback-correct 200ms ease-out both;
 }
 
 .animate-feedback-incorrect {
-  animation: feedback-incorrect 320ms ease-in-out both;
+  animation: feedback-incorrect 240ms ease-in-out both;
 }
 
-.animate-particle-float {
-  animation: particle-float 7s ease-in-out infinite;
+.az-preview-root[data-paused='true'] * {
+  animation-play-state: paused !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-hero-reveal,
-  .animate-symbol-pop,
-  .animate-level-enter,
-  .animate-target-attention,
-  .animate-feedback-correct,
-  .animate-feedback-incorrect,
-  .animate-particle-float {
-    animation: none !important;
+@keyframes az-motion-ball {
+  0%,
+  12% {
+    transform: translate(0px, 0px);
+    opacity: 1;
+  }
+  28% {
+    transform: translate(34px, 0px);
+  }
+  46% {
+    transform: translate(34px, 34px);
+  }
+  66% {
+    transform: translate(85px, 34px);
+  }
+  78%,
+  90% {
+    transform: translate(85px, 68px);
+    opacity: 1;
+  }
+  96% {
+    transform: translate(85px, 68px);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(0px, 0px);
+    opacity: 1;
   }
 }
 
-/* Profile dropdown: theme-aware frosted-glass surface */
-
-/* Dark mode — preserve the existing appearance */
-.az-profile-menu-panel {
-  background-color: rgba(20, 18, 24, 0.96);
-  color: var(--az-text);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 16px 40px rgba(0, 0, 0, 0.42),
-    0 4px 12px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
+@keyframes az-motion-block-h {
+  0%,
+  14% {
+    transform: translateX(0px);
+  }
+  34%,
+  88% {
+    transform: translateX(-34px);
+  }
+  96%,
+  100% {
+    transform: translateX(0px);
+  }
 }
 
-/* Light mode — bright surface with dark, readable content */
-:root[data-theme='light'] .az-profile-menu-panel {
-  background-color: rgba(255, 255, 255, 0.94);
-  color: #171717;
-  border-color: rgba(20, 20, 20, 0.1);
-  box-shadow: 0 16px 40px rgba(20, 20, 20, 0.12);
-  backdrop-filter: blur(12px) saturate(140%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
+@keyframes az-motion-block-v {
+  0%,
+  36% {
+    transform: translateY(0px);
+  }
+  56%,
+  88% {
+    transform: translateY(-34px);
+  }
+  96%,
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+@keyframes az-motion-target {
+  0%,
+  72% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  82% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  92%,
+  100% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+}
+
+@keyframes az-geo-q {
+  0%,
+  16% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  22%,
+  92% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes az-geo-alt-a {
+  0%,
+  18% {
+    opacity: 0;
+  }
+  22%,
+  36% {
+    opacity: 0.9;
+  }
+  40%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes az-geo-alt-b {
+  0%,
+  36% {
+    opacity: 0;
+  }
+  40%,
+  54% {
+    opacity: 0.9;
+  }
+  58%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes az-geo-answer {
+  0%,
+  54% {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.75);
+  }
+  64%,
+  90% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: translateY(0px) scale(0.85);
+  }
+}
+
+@keyframes az-geo-crosshair {
+  0%,
+  60% {
+    opacity: 0.14;
+  }
+  68%,
+  86% {
+    opacity: 1;
+  }
+  96%,
+  100% {
+    opacity: 0.14;
+  }
+}
+
+@keyframes az-inductive-step-1 {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(0.86);
+  }
+  50% {
+    transform: rotate(45deg) scale(0.92);
+  }
+}
+
+@keyframes az-inductive-step-2 {
+  0%,
+  100% {
+    transform: rotate(45deg) scale(0.92);
+  }
+  50% {
+    transform: rotate(90deg) scale(0.98);
+  }
+}
+
+@keyframes az-inductive-flip-q {
+  0%,
+  44% {
+    opacity: 1;
+    transform: rotateY(0deg);
+  }
+  54%,
+  92% {
+    opacity: 0;
+    transform: rotateY(90deg);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg);
+  }
+}
+
+@keyframes az-inductive-flip-ans {
+  0%,
+  48% {
+    opacity: 0;
+    transform: rotateY(-90deg) scale(0.9);
+  }
+  60%,
+  88% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: rotateY(-90deg) scale(0.9);
+  }
+}
+
+@keyframes az-grid-cell-1 {
+  0%,
+  6% {
+    opacity: 0.16;
+    transform: scale(0.96);
+  }
+  12%,
+  36% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  44%,
+  64% {
+    opacity: 0.16;
+    transform: scale(0.96);
+  }
+  70%,
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  98%,
+  100% {
+    opacity: 0.16;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes az-grid-cell-2 {
+  0%,
+  18% {
+    opacity: 0.16;
+    transform: scale(0.96);
+  }
+  24%,
+  44% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50%,
+  68% {
+    opacity: 0.16;
+    transform: scale(0.96);
+  }
+  74%,
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  98%,
+  100% {
+    opacity: 0.16;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes az-grid-cell-3 {
+  0%,
+  30% {
+    opacity: 0.16;
+    transform: scale(0.96);
+  }
+  36%,
+  52% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  58%,
+  72% {
+    opacity: 0.16;
+    transform: scale(0.96);
+  }
+  78%,
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  98%,
+  100% {
+    opacity: 0.16;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes az-switch-tok-1 {
+  0%,
+  28% {
+    transform: translate(0px, 0px);
+    opacity: 1;
+  }
+  44%,
+  90% {
+    transform: translate(44px, 44px);
+    opacity: 1;
+  }
+  96%,
+  100% {
+    transform: translate(0px, 0px);
+    opacity: 0;
+  }
+}
+
+@keyframes az-switch-tok-2 {
+  0%,
+  46% {
+    transform: translate(0px, 0px);
+    opacity: 1;
+  }
+  62%,
+  90% {
+    transform: translate(44px, 44px);
+    opacity: 1;
+  }
+  96%,
+  100% {
+    transform: translate(0px, 0px);
+    opacity: 0;
+  }
+}
+
+@keyframes az-switch-tok-3 {
+  0%,
+  12% {
+    transform: translate(0px, 0px);
+    opacity: 1;
+  }
+  28%,
+  90% {
+    transform: translate(-88px, 44px);
+    opacity: 1;
+  }
+  96%,
+  100% {
+    transform: translate(0px, 0px);
+    opacity: 0;
+  }
+}
+
+@keyframes az-di-bar-1 {
+  0%,
+  8% {
+    transform: scaleY(0.15);
+  }
+  24%,
+  88% {
+    transform: scaleY(1);
+  }
+  96%,
+  100% {
+    transform: scaleY(0.15);
+  }
+}
+
+@keyframes az-di-bar-2 {
+  0%,
+  18% {
+    transform: scaleY(0.15);
+  }
+  34%,
+  88% {
+    transform: scaleY(1);
+  }
+  96%,
+  100% {
+    transform: scaleY(0.15);
+  }
+}
+
+@keyframes az-di-bar-3 {
+  0%,
+  28% {
+    transform: scaleY(0.15);
+  }
+  44%,
+  88% {
+    transform: scaleY(1);
+  }
+  96%,
+  100% {
+    transform: scaleY(0.15);
+  }
+}
+
+@keyframes az-di-bar-4 {
+  0%,
+  38% {
+    transform: scaleY(0.15);
+  }
+  54%,
+  88% {
+    transform: scaleY(1);
+  }
+  96%,
+  100% {
+    transform: scaleY(0.15);
+  }
+}
+
+@keyframes az-di-marker {
+  0%,
+  44% {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  58%,
+  88% {
+    opacity: 1;
+    transform: translateX(0px);
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translateX(0px);
+  }
+}
+
+@keyframes az-di-chip {
+  0%,
+  56% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+  }
+  66%,
+  88% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translateY(0px) scale(0.95);
+  }
+}
+
+@keyframes az-rc-scan {
+  0%,
+  8% {
+    transform: translateY(0px);
+    opacity: 0.45;
+  }
+  32% {
+    transform: translateY(18px);
+    opacity: 0.7;
+  }
+  52%,
+  88% {
+    transform: translateY(27px);
+    opacity: 1;
+  }
+  96%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.45;
+  }
+}
+
+@keyframes az-rc-answer {
+  0%,
+  56% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  68%,
+  88% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes az-queen-1 {
+  0%,
+  8% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  16%,
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes az-queen-conflict {
+  0%,
+  20% {
+    opacity: 0;
+  }
+  26%,
+  36% {
+    opacity: 1;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes az-queen-2 {
+  0%,
+  40% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  48%,
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes az-queen-3 {
+  0%,
+  56% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  64%,
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes az-queen-4 {
+  0%,
+  70% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  78%,
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .az-preview-reduced-static {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .az-preview-reduced-hide {
+    opacity: 0 !important;
+  }
 }

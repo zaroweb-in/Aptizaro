@@ -13,16 +13,15 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 const paddingStyles = {
   none: '',
   sm: 'p-4',
-  md: 'p-5',
+  md: 'p-6',
   lg: 'p-6 sm:p-8',
 } as const
 
 const surfaceStyles: Record<CardSurface, string> = {
-  default:
-    'border-[var(--az-border)] bg-[var(--az-surface)] text-[var(--az-text)] shadow-[var(--az-shadow)]',
-  glass: 'az-glass text-[var(--az-text)]',
-  lavender: 'border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-text)]',
-  dark: 'border-white/12 bg-[#191919] text-white shadow-[0_24px_56px_-24px_rgba(0,0,0,0.75)]',
+  default: 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)]',
+  glass: 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)]',
+  lavender: 'border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text)]',
+  dark: 'border-[#262626] bg-[#141414] text-[#F4F1EA]',
 }
 
 export function Card({
@@ -36,10 +35,10 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-2xl border',
+        'rounded-lg border',
         surfaceStyles[surface],
         interactive &&
-          'transition duration-200 hover:-translate-y-0.5 hover:border-[var(--az-lavender)]',
+          'transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]',
         paddingStyles[padding],
         className,
       )}

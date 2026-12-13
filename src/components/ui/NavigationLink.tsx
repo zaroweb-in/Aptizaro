@@ -25,7 +25,7 @@ export function NavigationLink({
         aria-disabled="true"
         title={title ?? `${label} arrives in a later phase`}
         className={cn(
-          'inline-flex cursor-not-allowed items-center gap-1.5 text-sm font-medium text-[var(--az-text-muted)]',
+          'inline-flex cursor-not-allowed items-center gap-1.5 text-sm font-normal text-[var(--text-muted)]',
           className,
         )}
       >
@@ -44,10 +44,10 @@ export function NavigationLink({
       onClick={onClick}
       className={({ isActive }) =>
         cn(
-          'relative rounded-full px-3 py-1.5 text-sm font-medium transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--az-chartreuse)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-bg)]',
+          'inline-flex h-10 items-center whitespace-nowrap rounded-[8px] px-3.5 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] max-[1179px]:px-[10px] max-[1179px]:tracking-[-0.02em]',
           isActive
-            ? 'bg-[var(--az-lavender-tint)] font-semibold text-[var(--az-text)] ring-1 ring-[var(--az-lavender-border)]'
-            : 'text-[var(--az-text-muted)] hover:bg-[var(--az-lavender-tint)] hover:text-[var(--az-text)]',
+            ? 'bg-[var(--surface-hover)] text-[var(--text)]'
+            : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)]/60 hover:text-[var(--text)]',
           className,
         )
       }

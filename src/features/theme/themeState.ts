@@ -40,7 +40,7 @@ export function applyThemeToDocument(theme: ThemeMode) {
   document.documentElement.style.colorScheme = theme
   const themeMeta = document.querySelector('meta[name="theme-color"]')
   if (themeMeta) {
-    themeMeta.setAttribute('content', theme === 'light' ? '#F7F5F2' : '#0B0B0B')
+    themeMeta.setAttribute('content', theme === 'light' ? '#F7F5EF' : '#0B0B0B')
   }
 }
 

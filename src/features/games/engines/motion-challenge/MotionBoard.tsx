@@ -24,16 +24,12 @@ export interface MotionBoardProps {
 }
 
 const BLOCK_COLOR_STYLES: Record<MotionBlockColor, string> = {
-  cyan: 'border-[#0B66C3]/60 border-b-[3px] border-b-[#074B94] bg-gradient-to-b from-[#72E2FF] via-[#22B5F9] to-[#0E74CE] text-white shadow-[0_6px_14px_-2px_rgba(14,116,206,0.42),inset_0_2px_2px_rgba(255,255,255,0.65)]',
-  amber:
-    'border-[#C26A00]/55 border-b-[3px] border-b-[#8A4600] bg-gradient-to-b from-[#FFE985] via-[#FFBD24] to-[#DC7B06] text-[#4A2600] shadow-[0_6px_14px_-2px_rgba(220,123,6,0.38),inset_0_2px_2px_rgba(255,255,255,0.72)]',
-  violet:
-    'border-[#5E1CC2]/60 border-b-[3px] border-b-[#431094] bg-gradient-to-b from-[#E5B8FF] via-[#A34DFF] to-[#6820CC] text-white shadow-[0_6px_14px_-2px_rgba(104,32,204,0.42),inset_0_2px_2px_rgba(255,255,255,0.6)]',
-  emerald:
-    'border-[#0B8748]/60 border-b-[3px] border-b-[#066132] bg-gradient-to-b from-[#82FFC0] via-[#22D172] to-[#0D9149] text-white shadow-[0_6px_14px_-2px_rgba(13,145,73,0.42),inset_0_2px_2px_rgba(255,255,255,0.65)]',
-  blue: 'border-[#1C3FA8]/60 border-b-[3px] border-b-[#112A7A] bg-gradient-to-b from-[#96BCFF] via-[#3E76FF] to-[#1A43BD] text-white shadow-[0_6px_14px_-2px_rgba(26,67,189,0.42),inset_0_2px_2px_rgba(255,255,255,0.62)]',
-  orange:
-    'border-[#BA3B06]/60 border-b-[3px] border-b-[#852602] bg-gradient-to-b from-[#FFC48A] via-[#FF7724] to-[#CE4106] text-white shadow-[0_6px_14px_-2px_rgba(206,65,6,0.42),inset_0_2px_2px_rgba(255,255,255,0.65)]',
+  cyan: 'border-[#0284C7] bg-[#38BDF8] text-[#082F49]',
+  amber: 'border-[#B45309] bg-[#FBBF24] text-[#451A03]',
+  violet: 'border-[#5B21B6] bg-[#A78BFA] text-[#1E1B4B]',
+  emerald: 'border-[#047857] bg-[#34D399] text-[#022C22]',
+  blue: 'border-[#1D4ED8] bg-[#60A5FA] text-[#172554]',
+  orange: 'border-[#C2410C] bg-[#FB923C] text-[#431407]',
 }
 
 interface RefDragSession {
@@ -345,7 +341,7 @@ export function MotionBoard({ board, lifecycle, isSolving, hintMove, onMove }: M
       <div
         role="grid"
         aria-label="Motion Challenge 6 by 6 puzzle board"
-        className="relative aspect-square w-full touch-none select-none rounded-2xl border-2 border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] p-2 shadow-[var(--az-shadow)]"
+        className="relative aspect-square w-full touch-none select-none rounded-lg border border-[var(--border)] bg-[var(--bg)] p-2"
       >
         <div ref={boardContainerRef} className="relative h-full w-full">
           {/* 6x6 Base Grid Layer */}
@@ -375,22 +371,22 @@ export function MotionBoard({ board, lifecycle, isSolving, hintMove, onMove }: M
                       }
                     }}
                     className={cn(
-                      'relative m-[1.5px] grid place-items-center rounded-lg border transition-colors duration-150',
+                      'relative m-[1.5px] grid place-items-center rounded border transition-colors duration-150',
                       isWall
-                        ? 'border-[#394150] border-b-[3px] border-b-[#1E232D] bg-gradient-to-b from-[#6B7487] via-[#4B5261] to-[#2F3541] shadow-[0_4px_8px_rgba(0,0,0,0.28),inset_0_1.5px_1px_rgba(255,255,255,0.28)]'
+                        ? 'border-[var(--border-strong)] bg-[var(--surface-hover)]'
                         : isTarget
                           ? isTargetReachable
-                            ? 'border-emerald-400 bg-emerald-500/15 shadow-[0_0_20px_rgba(36,209,114,0.38)] data-[target-approached=true]:bg-emerald-400/35'
-                            : 'border-[var(--az-lavender-border)] bg-[var(--az-surface-inset)]'
+                            ? 'border-2 border-[var(--accent)] bg-[var(--accent-tint)] data-[target-approached=true]:bg-[var(--accent)]/30'
+                            : 'border-[var(--border-strong)] bg-[var(--surface)]'
                           : isReachableByBall
-                            ? 'cursor-pointer border-rose-400/50 bg-rose-500/10 hover:border-rose-400'
-                            : 'border-[var(--az-border)] bg-[var(--az-surface)]',
+                            ? 'cursor-pointer border-[var(--border-strong)] bg-[var(--surface-hover)] hover:border-[var(--accent)]'
+                            : 'border-[var(--border)] bg-[var(--surface)]',
                     )}
                   >
                     {isWall && (
                       <span
                         aria-hidden="true"
-                        className="size-3 rotate-45 rounded-[3px] border border-white/30 bg-gradient-to-br from-[#929CB0] to-[#49505F] shadow-[0_2px_4px_rgba(0,0,0,0.35)]"
+                        className="size-2.5 rotate-45 border border-[var(--border-strong)] bg-[var(--text-muted)]"
                       />
                     )}
 
@@ -398,28 +394,25 @@ export function MotionBoard({ board, lifecycle, isSolving, hintMove, onMove }: M
                       <span
                         aria-hidden="true"
                         className={cn(
-                          'grid size-[76%] place-items-center rounded-full border-2 bg-[radial-gradient(circle_at_50%_62%,#252936_0%,#0E1016_68%,#050608_100%)] transition-all duration-150',
+                          'grid size-[74%] place-items-center rounded-full border-2 bg-[var(--bg)] transition-colors duration-150',
                           isTargetReachable
-                            ? 'border-emerald-400 shadow-[inset_0_5px_10px_rgba(0,0,0,0.92),0_0_18px_rgba(36,209,114,0.62)]'
-                            : 'border-sky-300/80 shadow-[inset_0_5px_10px_rgba(0,0,0,0.92),0_2px_6px_rgba(0,0,0,0.25)]',
+                            ? 'border-[var(--accent)]'
+                            : 'border-[var(--border-strong)]',
                         )}
                       >
                         <span
                           className={cn(
-                            'rounded-full transition-all duration-150',
+                            'rounded-full transition-colors duration-150',
                             isTargetReachable
-                              ? 'size-3.5 bg-gradient-to-br from-[#A6FFD1] via-[#24D67B] to-[#098749] shadow-[0_0_10px_rgba(36,214,123,0.9)]'
-                              : 'size-2.5 bg-gradient-to-br from-[#B5EEFF] to-[#38A8FF] shadow-[0_1px_4px_rgba(56,168,255,0.65)]',
+                              ? 'size-3 bg-[var(--accent)]'
+                              : 'size-2 bg-[var(--text-muted)]',
                           )}
                         />
                       </span>
                     )}
 
                     {!isTarget && isReachableByBall && (
-                      <span
-                        aria-hidden="true"
-                        className="size-2.5 rounded-full bg-gradient-to-br from-[#FFB0C0] via-[#FF476D] to-[#BD0F34] shadow-[0_2px_6px_rgba(255,71,109,0.5)]"
-                      />
+                      <span aria-hidden="true" className="size-2 rounded-full bg-[var(--accent)]" />
                     )}
                   </div>
                 )
@@ -452,30 +445,26 @@ export function MotionBoard({ board, lifecycle, isSolving, hintMove, onMove }: M
                   transform: buildRestTransform(block.col, block.row, xCells, yCells),
                 }}
                 className={cn(
-                  'absolute touch-none select-none p-[3.5px] transition-transform duration-150 ease-out focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] motion-reduce:transition-none disabled:cursor-default',
+                  'absolute touch-none select-none p-[3.5px] transition-transform duration-150 ease-out focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] motion-reduce:transition-none disabled:cursor-default',
                   isInteractive ? 'cursor-grab active:cursor-grabbing' : 'cursor-default',
                 )}
               >
                 <span
                   className={cn(
-                    'relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border',
+                    'flex h-full w-full items-center justify-center rounded-md border',
                     BLOCK_COLOR_STYLES[block.color],
-                    isHinted && 'ring-2 ring-[#D4FF3F] ring-offset-1 ring-offset-[#0B0B0B]',
+                    isHinted && 'ring-2 ring-[var(--accent)] ring-offset-1 ring-offset-[var(--bg)]',
                   )}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-1.5 top-1 h-[30%] rounded-xl bg-gradient-to-b from-white/45 to-transparent"
-                  />
                   {block.orientation === 'horizontal' ? (
-                    <span className="relative flex gap-1.5" aria-hidden="true">
-                      <span className="h-1.5 w-5 rounded-full bg-current opacity-55 shadow-[0_1px_2px_rgba(0,0,0,0.2)]" />
-                      <span className="h-1.5 w-2 rounded-full bg-current opacity-40 shadow-[0_1px_2px_rgba(0,0,0,0.2)]" />
+                    <span className="flex gap-1" aria-hidden="true">
+                      <span className="h-1 w-5 rounded-full bg-current opacity-65" />
+                      <span className="h-1 w-2 rounded-full bg-current opacity-40" />
                     </span>
                   ) : (
-                    <span className="relative flex flex-col gap-1.5" aria-hidden="true">
-                      <span className="h-5 w-1.5 rounded-full bg-current opacity-55 shadow-[0_1px_2px_rgba(0,0,0,0.2)]" />
-                      <span className="h-2 w-1.5 rounded-full bg-current opacity-40 shadow-[0_1px_2px_rgba(0,0,0,0.2)]" />
+                    <span className="flex flex-col gap-1" aria-hidden="true">
+                      <span className="h-5 w-1 rounded-full bg-current opacity-65" />
+                      <span className="h-2 w-1 rounded-full bg-current opacity-40" />
                     </span>
                   )}
                 </span>
@@ -483,7 +472,7 @@ export function MotionBoard({ board, lifecycle, isSolving, hintMove, onMove }: M
             )
           })}
 
-          {/* Soft 3D Coral-Red Active Ball — smooth translate3d glide with zero bounce */}
+          {/* Flat Coral-Red Active Ball — smooth translate3d glide with zero bounce */}
           <button
             type="button"
             disabled={!isInteractive}
@@ -502,27 +491,18 @@ export function MotionBoard({ board, lifecycle, isSolving, hintMove, onMove }: M
               transform: buildRestTransform(board.ball.col, board.ball.row, 1, 1),
             }}
             className={cn(
-              'absolute z-10 grid touch-none select-none place-items-center p-1 transition-transform duration-150 ease-out focus-visible:z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-surface-inset)] motion-reduce:transition-none',
+              'absolute z-10 grid touch-none select-none place-items-center p-1 transition-transform duration-150 ease-out focus-visible:z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] motion-reduce:transition-none',
               isInteractive ? 'cursor-grab active:cursor-grabbing' : 'cursor-default',
             )}
           >
             <span
               data-testid="motion-red-ball-visual"
               className={cn(
-                'relative block size-[82%] rounded-full border border-[#9E0B2D]/75 bg-[radial-gradient(circle_at_32%_28%,#FFB8C6_0%,#FF4268_42%,#C91038_84%,#8A0724_100%)] transition-shadow duration-200 ease-out',
-                isSolvedState
-                  ? 'shadow-[0_0_24px_rgba(36,214,123,0.85),inset_0_-4px_7px_rgba(95,0,22,0.45),inset_0_2px_4px_rgba(255,255,255,0.65)] ring-2 ring-emerald-400'
-                  : isInteractive
-                    ? 'shadow-[0_6px_15px_rgba(201,16,56,0.48),inset_0_-4px_7px_rgba(95,0,22,0.45),inset_0_2px_4px_rgba(255,255,255,0.65)] hover:shadow-[0_6px_22px_rgba(255,66,104,0.75),inset_0_-4px_7px_rgba(95,0,22,0.45),inset_0_2px_4px_rgba(255,255,255,0.7)]'
-                    : 'shadow-[0_4px_12px_rgba(0,0,0,0.35),inset_0_-3px_5px_rgba(95,0,22,0.4)]',
-                hintMove?.kind === 'ball' && 'ring-2 ring-amber-300',
+                'relative block size-[80%] rounded-full border-2 border-[#991B1B] bg-[#EF4444] transition-colors duration-150',
+                isSolvedState && 'ring-2 ring-[var(--accent)]',
+                hintMove?.kind === 'ball' && 'ring-2 ring-[var(--accent)]',
               )}
-            >
-              <span
-                aria-hidden="true"
-                className="absolute left-[21%] top-[16%] h-[25%] w-[40%] -rotate-18 rounded-full bg-white/75 blur-[0.5px]"
-              />
-            </span>
+            />
           </button>
         </div>
       </div>

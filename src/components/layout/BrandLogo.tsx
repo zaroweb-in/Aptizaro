@@ -13,35 +13,35 @@ export function BrandLogo({ className, onClick }: BrandLogoProps) {
       to="/"
       onClick={onClick}
       className={cn(
-        'group inline-flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-bg)]',
+        'inline-flex items-center gap-2.5 max-[1179px]:gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]',
         className,
       )}
       aria-label="AptiZaro home"
     >
       <span
         aria-hidden="true"
-        className="grid size-10 place-items-center rounded-xl border border-[#CBB3E8]/40 bg-[#0B0B0B] text-white shadow-sm transition duration-200 group-hover:-translate-y-0.5 group-hover:border-[#D4FF3F]/70"
+        className="grid size-8 place-items-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
       >
-        <svg viewBox="0 0 32 32" fill="none" className="size-6" role="presentation">
+        <svg viewBox="0 0 32 32" fill="none" className="size-5" role="presentation">
           <path
             d="M5.5 23.5L12.5 8.5L17.5 19.5"
-            stroke="#FFFFFF"
+            stroke="currentColor"
             strokeWidth="2.1"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <path d="M8.5 18.2H15" stroke="#D4FF3F" strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M8.5 18.2H15" stroke="var(--accent)" strokeWidth="2.1" strokeLinecap="round" />
           <path
             d="M17 11.5H26.5L17.5 23.5H26.5"
-            stroke="#CBB3E8"
+            stroke="currentColor"
             strokeWidth="2.1"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         </svg>
       </span>
-      <span className="font-display text-xl font-bold tracking-[-0.025em] text-[var(--az-text)]">
-        Apti<span className="text-[var(--az-lavender-ink)]">Zaro</span>
+      <span className="font-display text-2xl font-normal tracking-[-0.02em] text-[var(--text)]">
+        Apti<em className="italic">Zaro</em>
       </span>
     </Link>
   )

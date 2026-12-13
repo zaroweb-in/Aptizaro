@@ -135,4 +135,68 @@ describe('MyProgressPage showcase compatibility & Geo Sudoku round breakdown', (
     ).toBeInTheDocument()
     expect(screen.getByText('Review session (58 rounds)')).toBeInTheDocument()
   })
+
+  it('formats Grid Challenge coordinate arrays cleanly in round review', async () => {
+    const attempts: GameAttempt[] = [
+      {
+        id: 'run-grid-1',
+        user_id: 'user-progress-1',
+        game_slug: 'grid-challenge',
+        status: 'expired',
+        started_at: '2026-12-13T10:00:00.000Z',
+        ended_at: '2026-12-13T10:06:00.000Z',
+        duration_seconds: 360,
+        elapsed_seconds: 360,
+        total_score: 0,
+        correct_count: 0,
+        incorrect_count: 1,
+        skipped_count: 0,
+        accuracy_percent: 0,
+        levels_completed: 0,
+        highest_level_reached: 1,
+        ranked_eligible_reported: true,
+        verification_status: 'unverified',
+        leaderboard_eligible: false,
+        created_at: '2026-12-13T10:06:00.000Z',
+      },
+    ]
+    const answers: AttemptAnswer[] = [
+      {
+        id: 9001,
+        attempt_id: 'run-grid-1',
+        round_index: 1,
+        level_number: 1,
+        puzzle_id: 'grid-l1-r1',
+        difficulty_band: 'easy',
+        outcome: 'incorrect',
+        selected_answer: 'R1C1 → R2C2 → R3C3',
+        correct_answer: ['R1C1', 'R2C3', 'R3C2'],
+        question_snapshot: {
+          explanation: 'Target sequence was R1C1 → R2C3 → R3C2 on a 3×3 grid.',
+        },
+        explanation: 'Target sequence was R1C1 → R2C3 → R3C2 on a 3×3 grid.',
+        points_awarded: 0,
+        elapsed_seconds: 7,
+        used_hint: false,
+        created_at: '2026-12-13T10:01:00.000Z',
+      },
+    ]
+
+    hoisted.getMyGameAttemptHistory.mockResolvedValue({ attempts, answers })
+
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider value={signedInAuthValue}>
+          <MyProgressPage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    )
+
+    expect((await screen.findAllByText('Grid Challenge')).length).toBeGreaterThanOrEqual(1)
+    const user = await import('@testing-library/user-event').then((m) => m.default.setup())
+    await user.click(screen.getByText(/review session \(1 round\)/i))
+
+    expect(screen.getByText('R1C1 → R2C2 → R3C3')).toBeInTheDocument()
+    expect(screen.getByText('R1C1 → R2C3 → R3C2')).toBeInTheDocument()
+  })
 })

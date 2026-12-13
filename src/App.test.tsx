@@ -53,7 +53,7 @@ describe('App & routing', () => {
     for (const game of GAMES_CATALOGUE) {
       const { unmount } = renderAt(`/games/${game.slug}`)
       expect(
-        await screen.findByRole('heading', { name: new RegExp(game.name, 'i') }),
+        await screen.findByRole('heading', { level: 1, name: new RegExp(game.name, 'i') }),
       ).toBeInTheDocument()
       if (game.playable) {
         expect(
@@ -61,7 +61,7 @@ describe('App & routing', () => {
         ).toBeGreaterThanOrEqual(1)
         expect(screen.queryByText(/choose difficulty/i)).not.toBeInTheDocument()
       } else {
-        expect(screen.getByText(/engine scheduled for a future phase/i)).toBeInTheDocument()
+        expect(screen.getByText(/challenge coming soon/i)).toBeInTheDocument()
       }
       expect(document.title).toBe(`${game.name} — AptiZaro`)
       unmount()
@@ -98,6 +98,12 @@ describe('App & routing', () => {
     expect(
       await screen.findByRole('heading', { name: /independent platform notice/i }),
     ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /who aptizaro is built for/i })).toBeInTheDocument()
+    expect(screen.queryByText(/development roadmap|phase 1/i)).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: /who aptizaro is built for/i }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/development roadmap|phase 1/i)).not.toBeInTheDocument()
     expect(document.title).toBe('About — AptiZaro')
   })
 
@@ -123,9 +129,9 @@ describe('App & routing', () => {
     expect(await screen.findByRole('heading', { name: /the aptizaro arena/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /launch first game/i })).toHaveAttribute(
       'href',
-      '/games/motion-challenge',
+      '/login',
     )
-    expect(screen.getAllByRole('link', { name: /play now/i })).toHaveLength(3)
+    expect(screen.getAllByRole('link', { name: /play now/i })).toHaveLength(4)
     expect(
       screen.getByRole('heading', { name: /your progress\. your growth\./i }),
     ).toBeInTheDocument()

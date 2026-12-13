@@ -11,19 +11,16 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const variantStyles: Record<BadgeVariant, string> = {
-  brand:
-    'border-[var(--az-chartreuse-border)] bg-[var(--az-chartreuse-tint)] text-[var(--az-chartreuse-ink)]',
-  neutral: 'border-[var(--az-border)] bg-[var(--az-surface-elevated)] text-[var(--az-text-muted)]',
-  info: 'border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]',
-  warning:
-    'border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] text-[var(--az-warning-ink)]',
-  success:
-    'border-[var(--az-success-border)] bg-[var(--az-success-bg)] text-[var(--az-success-ink)]',
+  brand: 'border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent-text)]',
+  neutral: 'border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text-muted)]',
+  info: 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)]',
+  warning: 'border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning)]',
+  success: 'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]',
 }
 
 const sizeStyles: Record<BadgeSize, string> = {
-  sm: 'px-2.5 py-0.5 text-[11px]',
-  md: 'px-3.5 py-1.5 text-xs',
+  sm: 'px-2 py-0.5 text-[11px]',
+  md: 'px-3 py-1 text-xs',
 }
 
 export function Badge({
@@ -36,7 +33,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border font-semibold',
+        'inline-flex items-center gap-1.5 rounded border font-mono font-medium',
         variantStyles[variant],
         sizeStyles[size],
         className,

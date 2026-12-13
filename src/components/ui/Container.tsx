@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils/cn'
 
 export interface ContainerProps extends HTMLAttributes<HTMLElement> {
   as?: ElementType
-  size?: 'default' | 'narrow'
+  size?: 'default' | 'narrow' | 'wide'
   children: ReactNode
 }
 
@@ -17,8 +17,8 @@ export function Container({
   return (
     <Component
       className={cn(
-        'mx-auto w-full px-6 lg:px-10',
-        size === 'default' ? 'max-w-7xl' : 'max-w-4xl',
+        'mx-auto w-full px-4 sm:px-6 lg:px-8',
+        size === 'narrow' ? 'max-w-[780px]' : size === 'wide' ? 'max-w-[1260px]' : 'max-w-[1100px]',
         className,
       )}
       {...props}

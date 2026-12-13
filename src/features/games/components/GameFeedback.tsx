@@ -25,16 +25,16 @@ export function GameFeedback({
       role="status"
       aria-live="polite"
       className={cn(
-        'space-y-2 rounded-2xl border p-4 text-sm',
+        'space-y-2 rounded-md border p-4 text-sm',
         isCorrect
-          ? 'animate-feedback-correct motion-reduce:animate-none border-[var(--az-success-border)] bg-[var(--az-success-bg)] text-[var(--az-success-ink)]'
+          ? 'animate-feedback-correct motion-reduce:animate-none border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]'
           : isSkipped
-            ? 'border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-text)]'
-            : 'animate-feedback-incorrect motion-reduce:animate-none border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] text-[var(--az-danger-ink)]',
+            ? 'border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text)]'
+            : 'animate-feedback-incorrect motion-reduce:animate-none border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger)]',
         className,
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+      <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
         <span className="inline-flex items-center gap-2">
           {isCorrect ? (
             <CheckCircle2 className="size-4" aria-hidden="true" />
@@ -46,21 +46,23 @@ export function GameFeedback({
           <span>{isCorrect ? 'Correct!' : isSkipped ? 'Skipped' : 'Incorrect'}</span>
         </span>
 
-        <span className="rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-[var(--az-text)]">
+        <span className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-[var(--text)]">
           +{result.pointsAwarded} pts
         </span>
       </div>
 
       {!isCorrect && correctAnswerLabel && (
-        <p className="text-xs font-bold text-[var(--az-text)]">
+        <p className="text-xs font-medium text-[var(--text)]">
           Correct answer:{' '}
-          <span className="text-[var(--az-lavender-ink)] underline">{correctAnswerLabel}</span>
+          <span className="font-mono text-[var(--accent-text)] underline underline-offset-4">
+            {correctAnswerLabel}
+          </span>
         </p>
       )}
 
-      {explanation && <p className="text-xs leading-5 text-[var(--az-text)]">{explanation}</p>}
+      {explanation && <p className="text-xs leading-5 text-[var(--text)]">{explanation}</p>}
 
-      <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--az-text-muted)]">
+      <p className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-muted)]">
         <Clock className="size-3" aria-hidden="true" />
         <span>
           {nextLevelLabel

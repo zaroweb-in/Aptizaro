@@ -77,12 +77,7 @@ export function GameShell({
 }: GameShellProps) {
   return (
     <div className={GAME_SURFACE_CLASSES.shell}>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#CBB3E8]/60 to-transparent"
-      />
-
-      <div className="relative space-y-2.5">
+      <div className="space-y-4">
         <GameHeader
           title={title}
           category={category}
@@ -119,8 +114,8 @@ export function GameShell({
               onRestart={onRestart}
             />
 
-            <p className="flex items-center gap-1.5 text-[11px] text-[var(--az-text-muted)]">
-              <Info className="size-3 shrink-0 text-[var(--az-lavender-ink)]" aria-hidden="true" />
+            <p className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+              <Info className="size-3.5 shrink-0" aria-hidden="true" />
               <span>
                 Automatic endless progression: every solved level generates a fresh validated
                 puzzle.

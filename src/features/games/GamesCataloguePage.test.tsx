@@ -4,6 +4,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { appRoutes } from '@/app/router'
 import { AuthProvider } from '@/features/auth/AuthProvider'
+import { GAME_VISUAL_CONFIG } from '@/features/games/gameVisualConfig'
+import type { GameSlug } from '@/features/games/registry'
 
 function renderCatalogue(path = '/games') {
   const memoryRouter = createMemoryRouter(appRoutes, { initialEntries: [path] })
@@ -40,5 +42,23 @@ describe('GamesCataloguePage', () => {
     expect(await screen.findAllByRole('link', { name: /play now|view brief/i })).toHaveLength(2)
     expect(screen.getByRole('heading', { name: 'Geo Sudoku' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Tab Based DI' })).toBeInTheDocument()
+  })
+
+  it('applies centralized game-specific accent colors and 16:9 previews without lime leakage', async () => {
+    const { container } = renderCatalogue()
+    await screen.findAllByRole('link', { name: /play now|view brief/i })
+
+    const previewNodes = Array.from(container.querySelectorAll<HTMLElement>('[data-game-preview]'))
+    expect(previewNodes).toHaveLength(8)
+
+    for (const preview of previewNodes) {
+      const slug = preview.dataset.gamePreview as GameSlug
+      const expected = GAME_VISUAL_CONFIG[slug]
+      expect(preview.className).toContain('aspect-video')
+      expect(preview.style.getPropertyValue('--game-color')).toBe(expected.accent)
+      expect(preview.style.getPropertyValue('--game-color-soft')).toBe(expected.soft)
+      expect(preview.innerHTML).not.toContain('var(--accent)')
+      expect(preview.innerHTML.toLowerCase()).not.toContain('#d4ff3a')
+    }
   })
 })

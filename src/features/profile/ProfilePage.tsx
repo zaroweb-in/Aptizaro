@@ -14,6 +14,7 @@ import { APTI_AVATARS, toStoredAvatarUrl, type AptiAvatarId } from '@/features/p
 import { updateMyProfile } from '@/features/profile/profileService'
 import { notifyProfileUpdated, useProfileIdentity } from '@/features/profile/useProfileIdentity'
 import { useTheme } from '@/features/theme/themeState'
+import { SeoHead } from '@/features/seo/SeoHead'
 import { cn } from '@/lib/utils/cn'
 
 export function ProfilePage() {
@@ -108,247 +109,261 @@ export function ProfilePage() {
   }
 
   return (
-    <section className="py-14 sm:py-20">
-      <Container size="narrow" className="space-y-8">
-        <SectionHeading
-          as="h1"
-          eyebrow="Student Profile"
-          title="Your AptiZaro account"
-          description="Manage your identity, choose one of 30 geometric avatars, and switch between Dark and Light appearance."
-          action={
-            <Button variant="outline" size="sm" onClick={handleSignOut} disabled={signingOut}>
-              {signingOut ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <LogOut className="size-3.5" aria-hidden="true" />
-              )}
-              <span>{signingOut ? 'Signing out...' : 'Sign Out'}</span>
-            </Button>
-          }
-        />
+    <>
+      <SeoHead
+        title="Profile — AptiZaro"
+        description="Manage your AptiZaro profile identity, avatar selection, and theme appearance."
+        canonicalPath="/profile"
+        robots="noindex, nofollow"
+      />
+      <section className="py-12 sm:py-16">
+        <Container size="narrow" className="space-y-8">
+          <SectionHeading
+            as="h1"
+            eyebrow="Student profile"
+            title="Your AptiZaro account"
+            description="Manage your identity, choose one of 30 geometric avatars, and switch between Dark and Light appearance."
+            action={
+              <Button variant="outline" size="sm" onClick={handleSignOut} disabled={signingOut}>
+                {signingOut ? (
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LogOut className="size-3.5" aria-hidden="true" />
+                )}
+                <span>{signingOut ? 'Signing out...' : 'Sign out'}</span>
+              </Button>
+            }
+          />
 
-        {profileLoading ? (
-          <LoadingState label="Loading your profile..." />
-        ) : (
-          <div className="grid gap-6">
-            {/* User Identity & Name Form */}
-            <Card surface="glass" padding="lg" className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--az-border)] pb-5">
-                <div className="flex items-center gap-4">
-                  <UserAvatar
-                    avatar={identity.avatar}
-                    size="xl"
-                    label={`${identity.displayName} avatar`}
+          {profileLoading ? (
+            <LoadingState label="Loading your profile..." />
+          ) : (
+            <div className="grid gap-6">
+              {/* User Identity & Name Form */}
+              <Card padding="lg" className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
+                  <div className="flex items-center gap-4">
+                    <UserAvatar
+                      avatar={identity.avatar}
+                      size="xl"
+                      label={`${identity.displayName} avatar`}
+                    />
+                    <div>
+                      <h2 className="font-display text-2xl font-normal text-[var(--text)]">
+                        {identity.displayName}
+                      </h2>
+                      {identity.email && (
+                        <p className="font-mono text-xs text-[var(--text-muted)]">
+                          {identity.email}
+                        </p>
+                      )}
+                      <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
+                        Avatar: {identity.avatar.name}
+                      </p>
+                    </div>
+                  </div>
+                  <Badge variant="success" size="sm">
+                    <ShieldCheck className="size-3.5" aria-hidden="true" />
+                    <span>Authenticated</span>
+                  </Badge>
+                </div>
+
+                {profileError && (
+                  <div
+                    role="alert"
+                    className="rounded-md border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-3 text-xs leading-5 text-[var(--warning)]"
+                  >
+                    {profileError}
+                  </div>
+                )}
+
+                {saveError && (
+                  <div
+                    role="alert"
+                    className="rounded-md border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-xs text-[var(--danger)]"
+                  >
+                    {saveError}
+                  </div>
+                )}
+
+                {saveSuccess && (
+                  <div
+                    role="status"
+                    className="flex items-center gap-2 rounded-md border border-[var(--success-border)] bg-[var(--success-bg)] px-4 py-3 text-xs font-medium text-[var(--success)]"
+                  >
+                    <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                    <span>{saveSuccess}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleSaveName} className="space-y-4">
+                  <FormInput
+                    label="Display name"
+                    type="text"
+                    name="displayName"
+                    placeholder="Add your display name"
+                    value={displayNameInput}
+                    onChange={(event) => {
+                      setDraftNameState({ userId: user.id, value: event.target.value })
+                      if (saveSuccess) setSaveSuccess(null)
+                    }}
                   />
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <Button type="submit" variant="primary" size="md" disabled={saving}>
+                      {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                      <span>{saving ? 'Saving...' : 'Save profile'}</span>
+                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <ButtonLink to="/my-progress" variant="outline" size="sm">
+                        View My Progress
+                      </ButtonLink>
+                      <ButtonLink to="/games" variant="outline" size="sm">
+                        Browse games
+                      </ButtonLink>
+                    </div>
+                  </div>
+                </form>
+              </Card>
+
+              {/* Theme / Appearance Setting */}
+              <Card padding="lg" className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="font-display text-2xl font-bold text-[var(--az-text)]">
-                      {identity.displayName}
+                    <h2 className="font-display text-2xl font-normal text-[var(--text)]">
+                      Appearance
                     </h2>
-                    {identity.email && (
-                      <p className="text-xs text-[var(--az-text-muted)]">{identity.email}</p>
-                    )}
-                    <p className="mt-1 text-[11px] font-medium text-[var(--az-lavender-ink)]">
-                      Avatar: {identity.avatar.name}
+                    <p className="mt-1 text-sm text-[var(--text-muted)]">
+                      Choose Dark (default) or Light mode. Your preference applies across all pages
+                      and games and persists on this device.
                     </p>
                   </div>
+                  <Badge variant="info" size="sm">
+                    {theme === 'dark' ? 'Dark active' : 'Light active'}
+                  </Badge>
                 </div>
-                <Badge variant="success" size="sm">
-                  <ShieldCheck className="size-3.5" aria-hidden="true" />
-                  <span>Authenticated</span>
-                </Badge>
-              </div>
 
-              {profileError && (
                 <div
-                  role="alert"
-                  className="rounded-xl border border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] px-4 py-3 text-xs leading-5 text-[var(--az-warning-ink)]"
+                  role="group"
+                  aria-label="Appearance theme"
+                  className="grid gap-3 sm:grid-cols-2"
                 >
-                  {profileError}
-                </div>
-              )}
-
-              {saveError && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] px-4 py-3 text-xs text-[var(--az-danger-ink)]"
-                >
-                  {saveError}
-                </div>
-              )}
-
-              {saveSuccess && (
-                <div
-                  role="status"
-                  className="flex items-center gap-2 rounded-xl border border-[var(--az-success-border)] bg-[var(--az-success-bg)] px-4 py-3 text-xs font-medium text-[var(--az-success-ink)]"
-                >
-                  <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-                  <span>{saveSuccess}</span>
-                </div>
-              )}
-
-              <form onSubmit={handleSaveName} className="space-y-4">
-                <FormInput
-                  label="Display name"
-                  type="text"
-                  name="displayName"
-                  placeholder="Add your display name"
-                  value={displayNameInput}
-                  onChange={(event) => {
-                    setDraftNameState({ userId: user.id, value: event.target.value })
-                    if (saveSuccess) setSaveSuccess(null)
-                  }}
-                />
-
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <Button type="submit" variant="primary" size="md" disabled={saving}>
-                    {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-                    <span>{saving ? 'Saving...' : 'Save Profile'}</span>
-                  </Button>
-                  <div className="flex flex-wrap gap-2">
-                    <ButtonLink to="/my-progress" variant="outline" size="sm">
-                      View My Progress
-                    </ButtonLink>
-                    <ButtonLink to="/games" variant="outline" size="sm">
-                      Browse Practice Games
-                    </ButtonLink>
-                  </div>
-                </div>
-              </form>
-            </Card>
-
-            {/* Profile-Only Theme / Appearance Setting */}
-            <Card surface="default" padding="lg" className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-xl font-bold text-[var(--az-text)]">
-                    Appearance
-                  </h2>
-                  <p className="mt-1 text-sm text-[var(--az-text-muted)]">
-                    Choose Dark (default) or Light mode. Your preference applies instantly across
-                    all pages and games and stays saved on this device.
-                  </p>
-                </div>
-                <Badge variant="info" size="sm">
-                  {theme === 'dark' ? 'Dark Active' : 'Light Active'}
-                </Badge>
-              </div>
-
-              <div role="group" aria-label="Appearance theme" className="grid gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  aria-pressed={theme === 'dark'}
-                  onClick={() => setTheme('dark')}
-                  className={cn(
-                    'flex items-center justify-between rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]',
-                    theme === 'dark'
-                      ? 'border-[#D4FF3F] bg-[var(--az-chartreuse-tint)] ring-1 ring-[#D4FF3F]'
-                      : 'border-[var(--az-border)] bg-[var(--az-surface-inset)] hover:border-[var(--az-lavender)]',
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-10 place-items-center rounded-xl bg-[#0B0B0B] text-[#D4FF3F] ring-1 ring-white/15">
-                      <Moon className="size-4" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-bold text-[var(--az-text)]">Dark Theme</p>
-                      <p className="text-xs text-[var(--az-text-muted)]">
-                        Jet Black #0B0B0B &amp; Lavender
-                      </p>
+                  <button
+                    type="button"
+                    aria-pressed={theme === 'dark'}
+                    onClick={() => setTheme('dark')}
+                    className={cn(
+                      'flex items-center justify-between rounded-md border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]',
+                      theme === 'dark'
+                        ? 'border-[var(--accent)] bg-[var(--accent-tint)]'
+                        : 'border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-hover)]',
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-9 place-items-center rounded border border-[#262626] bg-[#0B0B0B] text-[#D4FF3A]">
+                        <Moon className="size-4" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-medium text-[var(--text)]">Dark theme</p>
+                        <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                          #0B0B0B &amp; #141414
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <span className="text-xs font-bold text-[var(--az-chartreuse-ink)]">
-                    {theme === 'dark' ? 'Selected' : 'Use'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={theme === 'light'}
-                  onClick={() => setTheme('light')}
-                  className={cn(
-                    'flex items-center justify-between rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]',
-                    theme === 'light'
-                      ? 'border-[#0B0B0B] bg-[var(--az-lavender-tint)] ring-2 ring-[#CBB3E8]'
-                      : 'border-[var(--az-border)] bg-[var(--az-surface-inset)] hover:border-[var(--az-lavender)]',
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-10 place-items-center rounded-xl bg-[#F7F5F2] text-[#0B0B0B] ring-1 ring-black/15">
-                      <Sun className="size-4" aria-hidden="true" />
+                    <span className="font-mono text-xs font-medium text-[var(--accent-text)]">
+                      {theme === 'dark' ? 'Active' : 'Use'}
                     </span>
-                    <div>
-                      <p className="text-sm font-bold text-[var(--az-text)]">Light Theme</p>
-                      <p className="text-xs text-[var(--az-text-muted)]">
-                        Soft Off-White #F7F5F2 &amp; Lavender
-                      </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={theme === 'light'}
+                    onClick={() => setTheme('light')}
+                    className={cn(
+                      'flex items-center justify-between rounded-md border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]',
+                      theme === 'light'
+                        ? 'border-[var(--accent)] bg-[var(--accent-tint)]'
+                        : 'border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-hover)]',
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-9 place-items-center rounded border border-[#E4E1D8] bg-[#F7F5EF] text-[#141414]">
+                        <Sun className="size-4" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-medium text-[var(--text)]">Light theme</p>
+                        <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                          #F7F5EF &amp; #FFFFFF
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <span className="text-xs font-bold text-[var(--az-text)]">
-                    {theme === 'light' ? 'Selected' : 'Use'}
-                  </span>
-                </button>
-              </div>
-            </Card>
-
-            {/* 30 Unique Geometric Avatars Picker */}
-            <Card surface="default" padding="lg" className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-xl font-bold text-[var(--az-text)]">
-                    AptiZaro Avatar Collection
-                  </h2>
-                  <p className="mt-1 text-sm text-[var(--az-text-muted)]">
-                    Assigned deterministically to your account by default. Select any of the 30
-                    geometric emblems to personalize your profile.
-                  </p>
+                    <span className="font-mono text-xs font-medium text-[var(--text)]">
+                      {theme === 'light' ? 'Active' : 'Use'}
+                    </span>
+                  </button>
                 </div>
-                <Badge variant="neutral" size="sm">
-                  30 Avatars
-                </Badge>
-              </div>
+              </Card>
 
-              <div
-                role="radiogroup"
-                aria-label="Choose profile avatar"
-                className="grid grid-cols-5 gap-2.5 sm:grid-cols-6 md:grid-cols-10"
-              >
-                {APTI_AVATARS.map((avatar) => {
-                  const isSelected = identity.avatar.id === avatar.id
-                  const isBusy = savingAvatarId === avatar.id
-                  return (
-                    <button
-                      key={avatar.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      aria-label={`Select avatar ${avatar.name}`}
-                      title={avatar.name}
-                      disabled={Boolean(savingAvatarId)}
-                      onClick={() => void handleSelectAvatar(avatar.id)}
-                      className={cn(
-                        'relative grid place-items-center rounded-2xl p-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:opacity-60',
-                        isSelected
-                          ? 'bg-[var(--az-chartreuse-tint)] ring-2 ring-[#D4FF3F]'
-                          : 'hover:bg-[var(--az-lavender-tint)]',
-                      )}
-                    >
-                      <UserAvatar avatar={avatar} size="md" />
-                      {isBusy && (
-                        <span className="absolute inset-0 grid place-items-center rounded-2xl bg-black/50">
-                          <Loader2
-                            className="size-4 animate-spin text-[#D4FF3F]"
-                            aria-hidden="true"
-                          />
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            </Card>
-          </div>
-        )}
-      </Container>
-    </section>
+              {/* 30 Unique Geometric Avatars Picker */}
+              <Card padding="lg" className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-2xl font-normal text-[var(--text)]">
+                      Avatar collection
+                    </h2>
+                    <p className="mt-1 text-sm text-[var(--text-muted)]">
+                      Assigned deterministically to your account by default. Select any of the 30
+                      geometric emblems to personalize your profile.
+                    </p>
+                  </div>
+                  <Badge variant="neutral" size="sm">
+                    30 avatars
+                  </Badge>
+                </div>
+
+                <div
+                  role="radiogroup"
+                  aria-label="Choose profile avatar"
+                  className="grid grid-cols-5 gap-2.5 sm:grid-cols-6 md:grid-cols-10"
+                >
+                  {APTI_AVATARS.map((avatar) => {
+                    const isSelected = identity.avatar.id === avatar.id
+                    const isBusy = savingAvatarId === avatar.id
+                    return (
+                      <button
+                        key={avatar.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        aria-label={`Select avatar ${avatar.name}`}
+                        title={avatar.name}
+                        disabled={Boolean(savingAvatarId)}
+                        onClick={() => void handleSelectAvatar(avatar.id)}
+                        className={cn(
+                          'relative grid place-items-center rounded-md border p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-55',
+                          isSelected
+                            ? 'border-[var(--accent)] bg-[var(--accent-tint)]'
+                            : 'border-transparent hover:border-[var(--border)] hover:bg-[var(--surface-hover)]',
+                        )}
+                      >
+                        <UserAvatar avatar={avatar} size="md" />
+                        {isBusy && (
+                          <span className="absolute inset-0 grid place-items-center rounded-md bg-black/55">
+                            <Loader2
+                              className="size-4 animate-spin text-[var(--accent)]"
+                              aria-hidden="true"
+                            />
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </Card>
+            </div>
+          )}
+        </Container>
+      </section>
+    </>
   )
 }

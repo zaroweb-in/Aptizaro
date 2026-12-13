@@ -23,25 +23,23 @@ export function AuthCardLayout({
   const { isConfigured, configError } = useAuth()
 
   return (
-    <section className="relative py-12 sm:py-20">
-      <Container size="narrow" className="relative max-w-lg">
-        <Card surface="glass" padding="lg">
+    <section className="py-12 sm:py-16">
+      <Container size="narrow" className="max-w-lg">
+        <Card padding="lg">
           <div className="space-y-2">
-            <Badge variant="info" size="sm" className="uppercase tracking-[0.18em]">
+            <Badge variant="neutral" size="sm" className="uppercase tracking-[0.14em]">
               {eyebrow}
             </Badge>
-            <h1 className="pt-1 font-display text-3xl font-bold tracking-[-0.02em] text-[var(--az-text)] sm:text-4xl">
+            <h1 className="pt-1 font-display text-3xl font-normal tracking-[-0.02em] text-[var(--text)] sm:text-4xl">
               {title}
             </h1>
-            <p className="font-editorial text-base leading-6 text-[var(--az-text-muted)]">
-              {description}
-            </p>
+            <p className="text-sm leading-6 text-[var(--text-muted)]">{description}</p>
           </div>
 
           {!isConfigured && configError && (
             <div
               role="alert"
-              className="mt-6 flex items-start gap-3 rounded-xl border border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] px-4 py-3 text-xs leading-5 text-[var(--az-warning-ink)]"
+              className="mt-6 flex items-start gap-3 rounded-md border border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-3 text-xs leading-5 text-[var(--warning)]"
             >
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>{configError}</span>
@@ -51,7 +49,7 @@ export function AuthCardLayout({
           <div className="mt-6">{children}</div>
 
           {footer && (
-            <div className="mt-6 border-t border-[var(--az-border)] pt-5 text-sm">{footer}</div>
+            <div className="mt-6 border-t border-[var(--border)] pt-4 text-sm">{footer}</div>
           )}
         </Card>
       </Container>

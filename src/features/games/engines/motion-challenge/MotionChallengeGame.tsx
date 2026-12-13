@@ -446,47 +446,47 @@ export function MotionChallengeGame() {
       }
     >
       {session.lifecycle === 'READY' ? (
-        <div className="mx-auto max-w-2xl rounded-2xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] p-5 text-center sm:p-7">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-3.5 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[var(--az-lavender-ink)]">
+        <div className="mx-auto max-w-2xl rounded-lg border border-[var(--border)] bg-[var(--bg)] p-6 text-center sm:p-8">
+          <span className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
             <Route className="size-3.5" aria-hidden="true" />
-            <span>6-Minute Endless Challenge</span>
+            <span>6-minute endless challenge</span>
           </span>
 
-          <h2 className="mt-3 font-display text-2xl font-bold text-[var(--az-text)] sm:text-3xl">
+          <h2 className="mt-4 font-display text-3xl font-normal text-[var(--text)] sm:text-4xl">
             Clear sliding blocks &amp; reach the hole
           </h2>
 
-          <p className="mx-auto mt-2.5 max-w-xl text-sm leading-6 text-[var(--az-text-muted)]">
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
             Drag blocks along their lanes and slide the{' '}
-            <strong className="text-[var(--az-text)]">active ball</strong> to the target hole in as
-            few moves as possible across a continuous{' '}
-            <strong className="text-[var(--az-text)]">06:00</strong> timed run.
+            <strong className="font-medium text-[var(--text)]">active ball</strong> to the target
+            hole in as few moves as possible across a continuous{' '}
+            <strong className="font-mono font-medium text-[var(--text)]">06:00</strong> timed run.
           </p>
 
           {savedStats.totalRuns > 0 && (
-            <div className="mx-auto mt-5 grid max-w-md grid-cols-3 gap-3">
-              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
-                  Best Score
+            <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-3 font-mono">
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                  Best score
                 </p>
-                <p className="mt-1 font-display text-lg font-bold tabular-nums text-[var(--az-chartreuse-ink)]">
+                <p className="mt-1 text-lg font-medium tabular-nums text-[var(--accent-text)]">
                   {savedStats.bestScore}
                 </p>
               </div>
-              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
-                  Peak Level
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                  Peak level
                 </p>
-                <p className="mt-1 inline-flex items-center gap-1 font-display text-lg font-bold tabular-nums text-[var(--az-lavender-ink)]">
-                  <Trophy className="size-4" aria-hidden="true" />
+                <p className="mt-1 inline-flex items-center gap-1 text-lg font-medium tabular-nums text-[var(--text)]">
+                  <Trophy className="size-4 text-[var(--accent-text)]" aria-hidden="true" />
                   {savedStats.highestLevelReached}
                 </p>
               </div>
-              <div className="rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
-                  Best Accuracy
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                  Best accuracy
                 </p>
-                <p className="mt-1 font-display text-lg font-bold tabular-nums text-[var(--az-text)]">
+                <p className="mt-1 text-lg font-medium tabular-nums text-[var(--text)]">
                   {savedStats.bestAccuracyPercent}%
                 </p>
               </div>
@@ -497,39 +497,39 @@ export function MotionChallengeGame() {
             <button
               type="button"
               onClick={handleStartGame}
-              className="inline-flex items-center gap-2.5 rounded-full bg-[#D4FF3F] px-8 py-3.5 text-base font-bold text-[#0B0B0B] shadow-[0_12px_28px_-12px_rgba(212,255,63,0.5)] transition hover:-translate-y-0.5 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-surface)]"
+              className="inline-flex items-center gap-2 rounded-md bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[var(--accent-ink)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
             >
-              <Play className="size-5" aria-hidden="true" />
-              <span>START GAME</span>
+              <Play className="size-4" aria-hidden="true" />
+              <span>Start game</span>
             </button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center gap-2.5">
+        <div className="flex flex-col items-center justify-center gap-3">
           {/* MOVES / TARGET / COMPACT HORIZONTAL CONTROLS TOOLBAR ABOVE BOARD */}
-          <div className="flex w-full max-w-[780px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] px-3 py-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] px-2.5 py-1 text-xs font-bold text-[var(--az-text)]">
-                <Move className="size-3.5 text-[var(--az-lavender-ink)]" aria-hidden="true" />
-                <span className="text-[11px] uppercase tracking-wider text-[var(--az-text-muted)]">
+          <div className="flex w-full max-w-[780px] flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2 font-mono">
+              <div className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text)]">
+                <Move className="size-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                   Moves
                 </span>
                 <span
                   data-testid="motion-current-moves"
-                  className="text-sm font-extrabold tabular-nums text-[var(--az-text)]"
+                  className="text-sm font-medium tabular-nums text-[var(--text)]"
                 >
                   {moveCount}
                 </span>
               </div>
 
-              <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--az-border)] bg-[var(--az-surface)] px-2.5 py-1 text-xs font-bold text-[var(--az-text)]">
-                <Sparkles className="size-3.5 text-[var(--az-chartreuse-ink)]" aria-hidden="true" />
-                <span className="text-[11px] uppercase tracking-wider text-[var(--az-text-muted)]">
+              <div className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text)]">
+                <Sparkles className="size-3.5 text-[var(--accent-text)]" aria-hidden="true" />
+                <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                   Target
                 </span>
                 <span
                   data-testid="motion-target-moves"
-                  className="text-sm font-extrabold tabular-nums text-[var(--az-chartreuse-ink)]"
+                  className="text-sm font-medium tabular-nums text-[var(--accent-text)]"
                 >
                   {currentPuzzle.optimalMoves}
                 </span>
@@ -543,7 +543,7 @@ export function MotionChallengeGame() {
                     type="button"
                     onClick={handleUndo}
                     disabled={moveHistory.length === 0 || isSolving}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-3 py-1 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-lavender)] hover:text-[var(--az-lavender-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
                   >
                     <Undo2 className="size-3.5" aria-hidden="true" />
                     <span>Undo</span>
@@ -553,10 +553,10 @@ export function MotionChallengeGame() {
                     type="button"
                     onClick={handleResetBoard}
                     disabled={isSolving}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-3 py-1 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-lavender)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
                   >
                     <RotateCcw className="size-3.5" aria-hidden="true" />
-                    <span>Restart Board</span>
+                    <span>Restart board</span>
                   </button>
 
                   {canUseHint && (
@@ -564,7 +564,7 @@ export function MotionChallengeGame() {
                       type="button"
                       onClick={handleHint}
                       disabled={isSolving}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-3 py-1 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-warning-border)] hover:text-[var(--az-warning-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
+                      className="inline-flex min-h-8 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--warning-border)] hover:text-[var(--warning)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
                     >
                       <Lightbulb className="size-3.5" aria-hidden="true" />
                       <span>Hint</span>
@@ -575,7 +575,7 @@ export function MotionChallengeGame() {
                     type="button"
                     onClick={handleSolve}
                     disabled={isSolving}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-3 py-1 text-xs font-bold text-[var(--az-lavender-ink)] transition hover:bg-[#CBB3E8] hover:text-[#0B0B0B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface-hover)] px-3 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
                   >
                     <Wand2 className="size-3.5" aria-hidden="true" />
                     <span>{isSolving ? 'Solving...' : 'Solve (0 pts)'}</span>
@@ -585,7 +585,7 @@ export function MotionChallengeGame() {
                     type="button"
                     onClick={handleSkip}
                     disabled={isSolving}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-3 py-1 text-xs font-bold text-[var(--az-text)] transition hover:border-[var(--az-lavender)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] disabled:pointer-events-none disabled:opacity-40"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
                   >
                     <SkipForward className="size-3.5" aria-hidden="true" />
                     <span>Skip</span>
@@ -594,10 +594,10 @@ export function MotionChallengeGame() {
                   <button
                     type="button"
                     onClick={handleAbandon}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-[var(--az-text-muted)] transition hover:bg-[var(--az-danger-bg)] hover:text-[var(--az-danger-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-bg)] hover:text-[var(--danger)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                   >
                     <Flag className="size-3.5" aria-hidden="true" />
-                    <span>End Run</span>
+                    <span>End run</span>
                   </button>
                 </>
               )}
@@ -605,10 +605,10 @@ export function MotionChallengeGame() {
               <button
                 type="button"
                 onClick={handlePlayAgain}
-                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-2.5 py-1 text-xs font-bold text-[var(--az-text)] transition hover:border-[#D4FF3F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]"
+                className="inline-flex min-h-8 items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
               >
                 <RotateCcw className="size-3.5" aria-hidden="true" />
-                <span>Restart Run</span>
+                <span>Restart run</span>
               </button>
             </div>
           </div>
@@ -616,7 +616,7 @@ export function MotionChallengeGame() {
           {isSolving && (
             <div
               role="status"
-              className="w-full max-w-[510px] rounded-xl border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-3 py-1.5 text-center text-xs font-bold text-[var(--az-lavender-ink)]"
+              className="w-full max-w-[510px] rounded-md border border-[var(--border)] bg-[var(--surface-hover)] px-3 py-1.5 text-center text-xs font-medium text-[var(--text)]"
             >
               Auto-solving with BFS pathfinding (0 pts awarded for auto-solve)...
             </div>
@@ -625,7 +625,7 @@ export function MotionChallengeGame() {
           {session.usedHintInRound && hintMove && session.lifecycle === 'ACTIVE' && (
             <div
               role="status"
-              className="flex w-full max-w-[510px] items-center justify-center gap-2 rounded-xl border border-[var(--az-warning-border)] bg-[var(--az-warning-bg)] px-3 py-1.5 text-xs text-[var(--az-warning-ink)]"
+              className="flex w-full max-w-[510px] items-center justify-center gap-2 rounded-md border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3 py-1.5 text-xs text-[var(--warning)]"
             >
               <Lightbulb className="size-3.5 shrink-0" aria-hidden="true" />
               <span>
@@ -663,16 +663,16 @@ export function MotionChallengeGame() {
           {generationError && (
             <div
               role="alert"
-              className="w-full max-w-[510px] rounded-2xl border border-[var(--az-danger-border)] bg-[var(--az-danger-bg)] p-3.5 text-center text-xs text-[var(--az-danger-ink)]"
+              className="w-full max-w-[510px] rounded-md border border-[var(--danger-border)] bg-[var(--danger-bg)] p-3.5 text-center text-xs text-[var(--danger)]"
             >
-              <p className="font-semibold">{generationError}</p>
+              <p className="font-medium">{generationError}</p>
               <button
                 type="button"
                 onClick={() => loadPuzzleForLevel(session.currentLevelNumber)}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--az-danger-border)] bg-[var(--az-surface)] px-3.5 py-1 font-bold text-[var(--az-text)] transition hover:border-[#D4FF3F]"
+                className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-[var(--danger-border)] bg-[var(--surface)] px-3.5 py-1 font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)]"
               >
                 <RotateCcw className="size-3.5" aria-hidden="true" />
-                <span>Retry Puzzle Generation</span>
+                <span>Retry puzzle generation</span>
               </button>
             </div>
           )}

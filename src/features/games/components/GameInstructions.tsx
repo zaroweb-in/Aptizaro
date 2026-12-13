@@ -34,7 +34,7 @@ export function GameInstructions({ open, title, onClose, children }: GameInstruc
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="game-instructions-title"
@@ -44,9 +44,9 @@ export function GameInstructions({ open, title, onClose, children }: GameInstruc
         }
       }}
     >
-      <div className="az-glass w-full max-w-lg rounded-3xl p-6 text-[var(--az-text)]">
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--az-border)] pb-4">
-          <h2 id="game-instructions-title" className="font-display text-2xl font-bold">
+      <div className="w-full max-w-lg rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--text)]">
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-4">
+          <h2 id="game-instructions-title" className="font-display text-2xl font-normal">
             {title}
           </h2>
           <button
@@ -54,21 +54,19 @@ export function GameInstructions({ open, title, onClose, children }: GameInstruc
             type="button"
             onClick={onClose}
             aria-label="Close instructions"
-            className="grid size-8 place-items-center rounded-lg text-[var(--az-text-muted)] transition hover:bg-[var(--az-lavender-tint)] hover:text-[var(--az-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F]"
+            className="grid size-8 place-items-center rounded text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-5 space-y-4 text-sm leading-6 text-[var(--az-text-muted)]">
-          {children}
-        </div>
+        <div className="mt-4 space-y-4 text-sm leading-6 text-[var(--text-muted)]">{children}</div>
 
-        <div className="mt-6 flex justify-end border-t border-[var(--az-border)] pt-4">
+        <div className="mt-6 flex justify-end border-t border-[var(--border)] pt-4">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full bg-[#D4FF3F] px-5 py-2.5 text-xs font-bold text-[#0B0B0B] transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-surface)]"
+            className="rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-ink)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
           >
             Got it
           </button>

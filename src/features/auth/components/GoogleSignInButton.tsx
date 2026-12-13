@@ -19,7 +19,7 @@ export function GoogleSignInButton({
       type="button"
       variant="outline"
       size="md"
-      className="w-full rounded-xl py-3"
+      className="w-full py-2.5"
       onClick={onClick}
       disabled={disabled || loading}
     >

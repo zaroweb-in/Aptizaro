@@ -1,0 +1,6 @@
+# Provisional production host: https://aptizaro.pages.dev
+# Update Sitemap URL below when the custom domain is configured.
+User-agent: *
+Allow: /
+
+Sitemap: https://aptizaro.pages.dev/sitemap.xml

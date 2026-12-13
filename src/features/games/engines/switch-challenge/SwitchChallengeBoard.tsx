@@ -27,43 +27,32 @@ export interface SwitchChallengeBoardProps {
 
 const LAYER_STYLES = [
   {
-    wrapper: 'border-[var(--az-lavender-border)] bg-[var(--az-surface)]',
-    badge:
-      'border-[var(--az-chartreuse-border)] bg-[var(--az-chartreuse-tint)] text-[var(--az-chartreuse-ink)]',
-    digit:
-      'border-[var(--az-chartreuse-border)] bg-[var(--az-chartreuse-tint)] text-[var(--az-chartreuse-ink)]',
+    wrapper: 'border-[var(--border)] bg-[var(--surface)]',
+    badge: 'border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent-text)]',
+    digit: 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)]',
     optionIdle:
-      'border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] hover:border-[#D4FF3F]',
-    optionSelected: 'border-[#D4FF3F] bg-[var(--az-chartreuse-tint)] ring-2 ring-[#D4FF3F]/55',
+      'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]',
+    optionSelected: 'border-[var(--accent)] bg-[var(--accent-tint)]',
   },
   {
-    wrapper: 'border-[var(--az-lavender-border)] bg-[var(--az-surface)]',
-    badge:
-      'border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]',
-    digit:
-      'border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]',
+    wrapper: 'border-[var(--border)] bg-[var(--surface)]',
+    badge: 'border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text)]',
+    digit: 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)]',
     optionIdle:
-      'border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] hover:border-[#CBB3E8]',
-    optionSelected: 'border-[#CBB3E8] bg-[var(--az-lavender-tint)] ring-2 ring-[#CBB3E8]/55',
+      'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]',
+    optionSelected: 'border-[var(--accent)] bg-[var(--accent-tint)]',
   },
   {
-    wrapper: 'border-[var(--az-border-strong)] bg-[var(--az-surface)]',
-    badge: 'border-[var(--az-border-strong)] bg-[var(--az-surface-elevated)] text-[var(--az-text)]',
-    digit: 'border-[var(--az-border-strong)] bg-[var(--az-surface-elevated)] text-[var(--az-text)]',
+    wrapper: 'border-[var(--border)] bg-[var(--surface)]',
+    badge: 'border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text)]',
+    digit: 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)]',
     optionIdle:
-      'border-[var(--az-border-strong)] bg-[var(--az-surface-inset)] hover:border-[#D4FF3F]',
-    optionSelected: 'border-[#D4FF3F] bg-[var(--az-chartreuse-tint)] ring-2 ring-[#CBB3E8]/55',
+      'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]',
+    optionSelected: 'border-[var(--accent)] bg-[var(--accent-tint)]',
   },
 ] as const
 
 const SHORTCUT_LETTERS = ['A', 'B', 'C'] as const
-
-const DIGIT_TILE_STYLES: Record<1 | 2 | 3 | 4, string> = {
-  1: 'border-[#0B66C3]/70 border-b-[3px] border-b-[#074B94] bg-gradient-to-b from-[#78E2FF] via-[#24B4F8] to-[#0D72CC] text-white shadow-[0_4px_10px_-2px_rgba(13,114,204,0.42),inset_0_1.5px_1px_rgba(255,255,255,0.68)] [text-shadow:0_1px_2px_rgba(7,75,148,0.55)]',
-  2: 'border-[#0B8748]/70 border-b-[3px] border-b-[#066132] bg-gradient-to-b from-[#85FFC0] via-[#22D172] to-[#0D9149] text-white shadow-[0_4px_10px_-2px_rgba(13,145,73,0.42),inset_0_1.5px_1px_rgba(255,255,255,0.68)] [text-shadow:0_1px_2px_rgba(6,97,50,0.55)]',
-  3: 'border-[#C45106]/70 border-b-[3px] border-b-[#8F3702] bg-gradient-to-b from-[#FFD480] via-[#FF8C24] to-[#D65807] text-white shadow-[0_4px_10px_-2px_rgba(214,88,7,0.42),inset_0_1.5px_1px_rgba(255,255,255,0.68)] [text-shadow:0_1px_2px_rgba(143,55,2,0.55)]',
-  4: 'border-[#6821CF]/70 border-b-[3px] border-b-[#471196] bg-gradient-to-b from-[#E5B8FF] via-[#A34DFF] to-[#6820CC] text-white shadow-[0_4px_10px_-2px_rgba(104,32,204,0.42),inset_0_1.5px_1px_rgba(255,255,255,0.68)] [text-shadow:0_1px_2px_rgba(71,17,150,0.55)]',
-}
 
 interface OperatorDigitsGridProps {
   digits: readonly (number | '?')[]
@@ -78,10 +67,10 @@ function OperatorDigitsGrid({ digits, cellClassName, testId }: OperatorDigitsGri
         <span
           key={idx}
           className={cn(
-            'grid h-9 min-w-0 place-items-center rounded-xl border font-mono text-base font-extrabold tabular-nums transition-transform sm:h-10 sm:text-lg',
+            'grid h-9 min-w-0 place-items-center rounded border font-mono text-base font-medium tabular-nums sm:h-10 sm:text-lg',
             digit === '?'
-              ? 'border-dashed border-sky-400/55 bg-sky-500/10 text-sky-400 shadow-[inset_0_2px_5px_rgba(0,0,0,0.18)]'
-              : (DIGIT_TILE_STYLES[digit as 1 | 2 | 3 | 4] ?? cellClassName),
+              ? 'border-dashed border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent-text)]'
+              : (cellClassName ?? 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)]'),
           )}
         >
           {digit}
@@ -94,14 +83,12 @@ function OperatorDigitsGrid({ digits, cellClassName, testId }: OperatorDigitsGri
 function FunnelConnector({ label }: { label?: string }) {
   return (
     <div className="flex flex-col items-center py-0.5" aria-hidden="true">
-      <div className="h-2.5 w-0.5 bg-[var(--az-lavender-border)]" />
-      <div className="flex items-center gap-1.5 rounded-full border border-[var(--az-border-strong)] bg-[var(--az-surface)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)] shadow-[0_3px_8px_rgba(0,0,0,0.18),inset_0_1px_1px_rgba(255,255,255,0.22)]">
-        <span className="grid size-4 place-items-center rounded-full bg-gradient-to-b from-[#78E2FF] to-[#117AD8] text-white shadow-[0_2px_4px_rgba(17,122,216,0.45),inset_0_1px_1px_rgba(255,255,255,0.6)]">
-          <ArrowDown className="size-2.5" />
-        </span>
+      <div className="h-2.5 w-px bg-[var(--border)]" />
+      <div className="flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+        <ArrowDown className="size-3 text-[var(--accent-text)]" />
         {label && <span>{label}</span>}
       </div>
-      <div className="h-2.5 w-0.5 bg-[var(--az-lavender-border)]" />
+      <div className="h-2.5 w-px bg-[var(--border)]" />
     </div>
   )
 }
@@ -119,21 +106,17 @@ function SequencePanel({ title, subtitle, ariaPrefix, sequence, tone }: Sequence
     <section
       aria-label={title}
       className={cn(
-        'rounded-2xl border p-3 sm:p-4',
+        'rounded-md border p-3 sm:p-4',
         tone === 'target'
-          ? 'border-[var(--az-chartreuse-border)] bg-[var(--az-surface)]'
-          : 'border-[var(--az-lavender-border)] bg-[var(--az-surface)]',
+          ? 'border-[var(--accent-border)] bg-[var(--surface)]'
+          : 'border-[var(--border)] bg-[var(--surface)]',
       )}
     >
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-[0.16em]">
-        <span
-          className={
-            tone === 'target' ? 'text-[var(--az-chartreuse-ink)]' : 'text-[var(--az-lavender-ink)]'
-          }
-        >
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em]">
+        <span className={tone === 'target' ? 'text-[var(--accent-text)]' : 'text-[var(--text)]'}>
           {title}
         </span>
-        <span className="rounded-full border border-[var(--az-border)] bg-[var(--az-surface-inset)] px-2.5 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-[var(--az-text-muted)]">
+        <span className="rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 text-[10px] font-normal normal-case tracking-normal text-[var(--text-muted)]">
           {subtitle}
         </span>
       </div>
@@ -146,19 +129,19 @@ function SequencePanel({ title, subtitle, ariaPrefix, sequence, tone }: Sequence
               key={`${ariaPrefix}-${idx}-${symbolId}`}
               aria-label={`${ariaPrefix} ${idx + 1}: ${meta.label}`}
               className={cn(
-                'flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-2.5 sm:p-3',
+                'flex flex-col items-center justify-center gap-1.5 rounded-md border p-2.5 sm:p-3',
                 tone === 'target'
-                  ? 'border-[var(--az-chartreuse-border)] bg-[var(--az-surface-inset)]'
-                  : 'border-[var(--az-border)] bg-[var(--az-surface-inset)]',
+                  ? 'border-[var(--accent-border)] bg-[var(--bg)]'
+                  : 'border-[var(--border)] bg-[var(--bg)]',
               )}
             >
               <GeoSymbolIcon symbol={symbolId} animated className="size-10 sm:size-12 lg:size-14" />
               <span
                 className={cn(
-                  'rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider tabular-nums',
+                  'rounded px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider tabular-nums',
                   tone === 'target'
-                    ? 'bg-[var(--az-chartreuse-tint)] text-[var(--az-chartreuse-ink)]'
-                    : 'bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]',
+                    ? 'bg-[var(--accent-tint)] text-[var(--accent-text)]'
+                    : 'bg-[var(--surface-hover)] text-[var(--text-muted)]',
                 )}
               >
                 Pos {idx + 1}
@@ -183,11 +166,11 @@ function IntermediateSequencePanel({
   return (
     <section
       aria-label={`Intermediate Sequence ${stageIndex + 1}`}
-      className="rounded-2xl border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] p-3 sm:px-4"
+      className="rounded-md border border-[var(--border)] bg-[var(--surface-hover)] p-3 sm:px-4"
     >
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[var(--az-lavender-ink)]">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text)]">
         <span>Intermediate Sequence {stageIndex + 1}</span>
-        <span className="rounded-full border border-[var(--az-border)] bg-[var(--az-surface)] px-2.5 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-[var(--az-text-muted)]">
+        <span className="rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-normal normal-case tracking-normal text-[var(--text-muted)]">
           {revealed
             ? `Output of Layer ${stageIndex + 1} → Input to Layer ${stageIndex + 2}`
             : `Layer ${stageIndex + 1} output becomes Layer ${stageIndex + 2} input`}
@@ -206,10 +189,10 @@ function IntermediateSequencePanel({
                   : `Intermediate ${stageIndex + 1} position ${idx + 1}: Awaiting validation`
               }
               className={cn(
-                'flex flex-col items-center justify-center gap-1 rounded-xl border p-2',
+                'flex flex-col items-center justify-center gap-1 rounded-md border p-2',
                 revealed
-                  ? 'border-[var(--az-lavender-border)] bg-[var(--az-surface)]'
-                  : 'border-dashed border-[var(--az-lavender-border)] bg-[var(--az-surface)]/70',
+                  ? 'border-[var(--border)] bg-[var(--surface)]'
+                  : 'border-dashed border-[var(--border-strong)] bg-[var(--bg)]',
               )}
             >
               {revealed ? (
@@ -217,12 +200,12 @@ function IntermediateSequencePanel({
               ) : (
                 <span
                   aria-hidden="true"
-                  className="grid size-8 place-items-center rounded-xl border border-dashed border-purple-400/50 bg-gradient-to-b from-purple-400/20 to-purple-500/10 font-mono text-sm font-black text-purple-400 shadow-[inset_0_2px_4px_rgba(0,0,0,0.18)] sm:size-10 sm:text-base"
+                  className="grid size-8 place-items-center font-mono text-sm font-medium text-[var(--text-muted)] sm:size-10 sm:text-base"
                 >
                   ?
                 </span>
               )}
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--az-text-muted)]">
+              <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Pos {idx + 1}
               </span>
             </div>
@@ -271,14 +254,14 @@ export function SwitchChallengeBoard({
 
               <section
                 aria-label={`Layer ${idx + 1} fixed operator: ${formatOperatorSpaced(layer.operator)}`}
-                className="rounded-2xl border border-[var(--az-lavender-border)] bg-[var(--az-surface)] p-3.5 sm:p-4"
+                className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4"
               >
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[var(--az-lavender-ink)]">
+                  <span className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface-hover)] px-2.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wider text-[var(--text)]">
                     <Lock className="size-3" aria-hidden="true" />
                     <span>Layer {idx + 1} · Fixed Operator</span>
                   </span>
-                  <span className="text-[11px] font-semibold text-[var(--az-text-muted)]">
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
                     Preset transformation
                   </span>
                 </div>
@@ -287,9 +270,9 @@ export function SwitchChallengeBoard({
                   <OperatorDigitsGrid
                     testId={`fixed-layer-grid-${idx + 1}`}
                     digits={layer.operator}
-                    cellClassName="border-[var(--az-lavender-border)] bg-[var(--az-lavender-tint)] text-[var(--az-lavender-ink)]"
+                    cellClassName="border-[var(--border)] bg-[var(--bg)] text-[var(--text)]"
                   />
-                  <p className="mt-1.5 text-center text-[11px] font-bold uppercase tracking-widest text-[var(--az-lavender-ink)]">
+                  <p className="mt-1.5 text-center font-mono text-[11px] font-medium uppercase tracking-widest text-[var(--text-muted)]">
                     Switch {formatOperatorSpaced(layer.operator)}
                   </p>
                 </div>
@@ -323,16 +306,16 @@ export function SwitchChallengeBoard({
               aria-label={`Layer ${idx + 1} selectable operator`}
               onClick={() => onFocusSelectableLayer(selectableLayer.id)}
               className={cn(
-                'rounded-2xl border p-3.5 transition-all sm:p-4',
+                'rounded-md border p-4 transition-colors',
                 layerStyle.wrapper,
-                isKeyboardActive && 'ring-2 ring-[#D4FF3F]/65',
+                isKeyboardActive && 'border-[var(--accent)]',
               )}
             >
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider',
+                      'inline-flex items-center gap-1.5 rounded border px-2.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wider',
                       layerStyle.badge,
                     )}
                   >
@@ -341,13 +324,13 @@ export function SwitchChallengeBoard({
                   </span>
 
                   {isKeyboardActive && (
-                    <span className="rounded-full bg-[var(--az-chartreuse-tint)] px-2 py-0.5 text-[10px] font-bold text-[var(--az-chartreuse-ink)]">
-                      Active for keys 1–3 / A–C
+                    <span className="rounded border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--accent-text)]">
+                      Keys 1–3 / A–C
                     </span>
                   )}
                 </div>
 
-                <span className="text-xs font-bold text-[var(--az-text)]">
+                <span className="font-mono text-xs font-medium text-[var(--text)]">
                   {chosenOperator
                     ? `Chosen: ${formatOperatorSpaced(chosenOperator)}`
                     : 'Choose 1 of 3'}
@@ -355,13 +338,13 @@ export function SwitchChallengeBoard({
               </div>
 
               {/* Current slot readout for this layer */}
-              <div className="mx-auto mb-3.5 max-w-sm rounded-xl border border-[var(--az-border)] bg-[var(--az-surface-inset)] p-2.5">
+              <div className="mx-auto mb-3.5 max-w-sm rounded-md border border-[var(--border)] bg-[var(--bg)] p-2.5">
                 <OperatorDigitsGrid
                   testId={`selectable-layer-readout-${idx + 1}`}
                   digits={chosenOperator ?? ['?', '?', '?', '?']}
                   cellClassName={layerStyle.digit}
                 />
-                <p className="mt-1.5 text-center text-[11px] font-semibold uppercase tracking-widest text-[var(--az-text-muted)]">
+                <p className="mt-1.5 text-center font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
                   {chosenOperator
                     ? `Selected: ${formatOperatorSpaced(chosenOperator)}`
                     : `Layer ${idx + 1} Operator Slot`}
@@ -395,7 +378,7 @@ export function SwitchChallengeBoard({
                         onSelectLayerOption(selectableLayer.id, option)
                       }}
                       className={cn(
-                        'flex w-full min-w-0 flex-col items-center rounded-2xl border p-3 text-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4FF3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--az-surface)] disabled:cursor-default',
+                        'flex w-full min-w-0 flex-col items-center rounded-md border p-3 text-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] disabled:cursor-default',
                         showCorrect
                           ? GAME_SURFACE_CLASSES.answerCardCorrect
                           : showWrong
@@ -411,7 +394,7 @@ export function SwitchChallengeBoard({
                         cellClassName={layerStyle.digit}
                       />
 
-                      <span className="mt-2 block text-xs font-extrabold uppercase tracking-wider text-[var(--az-text)]">
+                      <span className="mt-2 block font-mono text-xs font-medium uppercase tracking-wider text-[var(--text)]">
                         {shortcutLetter} · Switch {optionSpaced}
                       </span>
                     </button>

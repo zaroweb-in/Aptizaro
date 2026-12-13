@@ -30,7 +30,7 @@ export function FormInput({
     <div className="space-y-1.5">
       <label
         htmlFor={inputId}
-        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--az-text-muted)]"
+        className="block font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]"
       >
         {label}
       </label>
@@ -41,10 +41,10 @@ export function FormInput({
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={describedBy}
           className={cn(
-            'w-full rounded-xl border bg-[var(--az-surface-inset)] px-4 py-3 text-sm text-[var(--az-text)] placeholder:text-[var(--az-text-muted)] transition focus:bg-[var(--az-surface)] focus:outline-none focus:ring-2',
+            'w-full rounded-md border bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] transition-colors focus:bg-[var(--surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
             error
-              ? 'border-[var(--az-danger-border)] focus:border-[var(--az-danger-ink)] focus:ring-[var(--az-danger-bg)]'
-              : 'border-[var(--az-border-strong)] focus:border-[var(--az-lavender)] focus:ring-[var(--az-lavender-tint)]',
+              ? 'border-[var(--danger)] focus:border-[var(--danger)]'
+              : 'border-[var(--border)] focus:border-[var(--border-strong)]',
             rightSlot && 'pr-11',
             className,
           )}
@@ -56,12 +56,12 @@ export function FormInput({
       </div>
 
       {hint && !error && (
-        <p id={hintId} className="text-xs text-[var(--az-text-muted)]">
+        <p id={hintId} className="text-xs text-[var(--text-muted)]">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="text-xs font-medium text-[var(--az-danger-ink)]">
+        <p id={errorId} role="alert" className="text-xs font-medium text-[var(--danger)]">
           {error}
         </p>
       )}
