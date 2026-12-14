@@ -924,6 +924,7 @@
 .az-motion-tray {
   width: min(92vw, 520px);
   max-width: 100%;
+  overflow: hidden;
   border-radius: 16px;
   background-color: #101214;
   border: 1px solid #262626;
@@ -945,6 +946,7 @@
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .az-motion-grid {
@@ -975,35 +977,6 @@
 .az-motion-cell--target {
   background-color: rgba(56, 189, 248, 0.12);
   border-color: rgba(56, 189, 248, 0.35);
-}
-
-.az-motion-cell--target[data-target-approached='true'] {
-  background-color: rgba(56, 189, 248, 0.24);
-  border-color: #38bdf8;
-}
-
-.az-motion-cell--reachable {
-  cursor: pointer;
-  border-color: rgba(56, 189, 248, 0.26);
-  background-color: #192028;
-}
-
-.az-motion-cell--reachable:hover {
-  border-color: rgba(56, 189, 248, 0.55);
-  background-color: #1d2732;
-}
-
-.az-motion-cell--preview {
-  border-color: rgba(56, 189, 248, 0.52);
-  background-color: rgba(56, 189, 248, 0.14);
-}
-
-.az-motion-cell--snap-target {
-  border-color: #38bdf8;
-  background-color: rgba(56, 189, 248, 0.22);
-  box-shadow:
-    inset 0 0 0 1px rgba(56, 189, 248, 0.45),
-    0 0 12px rgba(56, 189, 248, 0.22);
 }
 
 .az-motion-cell--wall {
@@ -1296,6 +1269,22 @@
     inset 0 2px 4px rgba(255, 180, 180, 0.45),
     inset 0 -4px 6px rgba(60, 0, 0, 0.65),
     0 5px 10px rgba(0, 0, 0, 0.6);
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out;
+}
+
+.az-motion-ball-btn[data-dragging='true'] .az-motion-ball-sphere {
+  transform: translateY(-4px) scale(1.08);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 200, 200, 0.55),
+    inset 0 -4px 6px rgba(60, 0, 0, 0.65),
+    0 14px 24px rgba(0, 0, 0, 0.72);
+}
+
+.az-motion-ball-btn[data-dragging='true'] .az-motion-ball-shadow {
+  transform: scale(0.84);
+  opacity: 0.45;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1320,9 +1309,5 @@
 
   .az-motion-goal-ripple {
     opacity: 0 !important;
-  }
-
-  .az-motion-ball-trail {
-    display: none !important;
   }
 }

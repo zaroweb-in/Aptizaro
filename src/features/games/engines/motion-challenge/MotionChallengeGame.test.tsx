@@ -254,8 +254,8 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
   })
 })
 
-describe('MotionBoard smooth pointer/touch dragging, no-bounce transforms & snapping', () => {
-  it('supports direct horizontal/vertical mouse & touch dragging with pointer capture, clamps diagonal/wall/block collisions, uses zero-bounce translate3d, and snaps cleanly into target', () => {
+describe('MotionBoard boundary clamping, empty-path collision & pointer/touch dragging', () => {
+  it('keeps the ball inside all 4 board boundaries using the board bounding rect, enforces empty-path-only movement, and prevents diagonal, obstacle-jump, or invalid moves', () => {
     const onMove = vi.fn()
     const dragBoard: MotionBoardState = {
       ball: { row: 2, col: 1 },
@@ -267,75 +267,277 @@ describe('MotionBoard smooth pointer/touch dragging, no-bounce transforms & snap
       ],
     }
 
-    const { rerender } = render(
+    const { container, rerender } = render(
       <MotionBoard board={dragBoard} lifecycle="ACTIVE" isSolving={false} onMove={onMove} />,
     )
 
+    // Mock actual 6x6 board bounding rect (330px -> 6 * 50px cells + 5 * 6px gaps, stepPx = 56px)
+    const gridEl = screen.getByRole('grid', { name: 'Motion Challenge 6 by 6 puzzle board' })
+    gridEl.getBoundingClientRect = () =>
+      ({
+        left: 100,
+        top: 100,
+        right: 430,
+        bottom: 430,
+        width: 330,
+        height: 330,
+        x: 100,
+        y: 100,
+        toJSON: () => {},
+      }) as DOMRect
+
+    // Zero ball trajectory/path indicators
+    expect(container.querySelector('.az-motion-cell--reachable')).toBeNull()
+    expect(container.querySelector('.az-motion-cell--preview')).toBeNull()
+    expect(container.querySelector('.az-motion-cell--snap-target')).toBeNull()
+    expect(container.querySelector('.az-motion-ball-trail')).toBeNull()
+
     const ballBtn = screen.getByRole('button', { name: /^Red ball at row 3 column 2$/i })
     expect(ballBtn).toHaveAttribute('data-draggable', 'true')
-    expect(ballBtn.className).toContain('ease-out')
+    expect(ballBtn.className).toContain('cursor-grab')
 
-    const ballVisual = screen.getByTestId('motion-red-ball-visual')
-    expect(ballVisual.className).not.toContain('animate-feedback-correct')
-    expect(ballVisual.className).not.toContain('animate-bounce')
-
-    // Mock setPointerCapture to verify pointer stability capture on drag start
     const captureSpy = vi.fn()
     ballBtn.setPointerCapture = captureSpy
 
-    // 1. Horizontal mouse drag attempting diagonal + beyond wall at col 3 (fallback cellPx = 54)
-    // Rightward dx = +250px (> wall!), dy = +40px (smaller -> locked horizontally, never diagonal)
+    // Ball origin center is at left + 1*56 + 25 = 181, top + 2*56 + 25 = 237
+    // 1. Dragging far right past rock at col 3 and outside right board boundary clamps visually at col 2 (offset +56px)
     fireEvent.pointerDown(ballBtn, {
       pointerId: 7,
       pointerType: 'mouse',
-      clientX: 100,
-      clientY: 100,
+      button: 0,
+      clientX: 181,
+      clientY: 237,
     })
     expect(captureSpy).toHaveBeenCalledWith(7)
 
     fireEvent.pointerMove(ballBtn, {
       pointerId: 7,
       pointerType: 'mouse',
-      clientX: 350,
-      clientY: 140,
+      clientX: 900, // far outside right edge of board
+      clientY: 237,
     })
+    expect(ballBtn.style.transform).toContain('+ 56px')
+    expect(ballBtn.style.transform).toContain('+ 0px')
+
     fireEvent.pointerUp(ballBtn, {
       pointerId: 7,
       pointerType: 'mouse',
-      clientX: 350,
-      clientY: 140,
+      clientX: 900,
+      clientY: 237,
     })
-
-    // Clamped before wall at col 3 -> max valid col is col 2 (1 move from col 1!)
     expect(onMove).toHaveBeenCalledTimes(1)
     expect(onMove).toHaveBeenLastCalledWith({ kind: 'ball', toRow: 2, toCol: 2 })
 
-    // 2. Vertical touch drag upward toward block at row 0 (blocked at row 1 by block b1)
+    // 2. Dragging far left outside left board boundary clamps to col 0 (offset -56px, never < 0)
+    onMove.mockClear()
+    fireEvent.pointerDown(ballBtn, {
+      pointerId: 8,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 181,
+      clientY: 237,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 8,
+      pointerType: 'mouse',
+      clientX: -400, // far outside left edge
+      clientY: 237,
+    })
+    expect(ballBtn.style.transform).toContain('+ -56px')
+    fireEvent.pointerUp(ballBtn, {
+      pointerId: 8,
+      pointerType: 'mouse',
+      clientX: -400,
+      clientY: 237,
+    })
+    expect(onMove).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenLastCalledWith({ kind: 'ball', toRow: 2, toCol: 0 })
+
+    // 3. Touch drag upward toward movable block b1 at row 0 stops at row 1 (never passes through block)
     onMove.mockClear()
     fireEvent.pointerDown(ballBtn, {
       pointerId: 9,
       pointerType: 'touch',
-      clientX: 100,
-      clientY: 200,
+      clientX: 181,
+      clientY: 237,
     })
     fireEvent.pointerMove(ballBtn, {
       pointerId: 9,
       pointerType: 'touch',
-      clientX: 105,
-      clientY: 20, // huge upward swipe (-180px) -> must clamp at row 1 above col 1 block b1
+      clientX: 186,
+      clientY: -200, // far above top edge
     })
+    expect(ballBtn.style.transform).toContain('+ -56px')
     fireEvent.pointerUp(ballBtn, {
       pointerId: 9,
       pointerType: 'touch',
-      clientX: 105,
-      clientY: 20,
+      clientX: 186,
+      clientY: -200,
     })
     expect(onMove).toHaveBeenCalledTimes(1)
     expect(onMove).toHaveBeenLastCalledWith({ kind: 'ball', toRow: 1, toCol: 1 })
 
-    // 3. Direct snap into unobstructed Target Hole (no overshoot past board bounds!)
+    // 4. Touch drag downward toward vertical block b2 at row 4 clamps at row 3 (never passes through block or bottom edge)
+    onMove.mockClear()
+    fireEvent.pointerDown(ballBtn, {
+      pointerId: 10,
+      pointerType: 'touch',
+      clientX: 181,
+      clientY: 237,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 10,
+      pointerType: 'touch',
+      clientX: 181,
+      clientY: 900, // far below bottom edge
+    })
+    expect(ballBtn.style.transform).toContain('+ 56px')
+    fireEvent.pointerUp(ballBtn, {
+      pointerId: 10,
+      pointerType: 'touch',
+      clientX: 181,
+      clientY: 900,
+    })
+    expect(onMove).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenLastCalledWith({ kind: 'ball', toRow: 3, toCol: 1 })
+
+    // 5. Diagonal drag on an open corner decomposes into legal orthogonal steps (never diagonal),
+    // and when both adjacent orthogonal cells are blocked the ball cannot jump diagonally
+    const onBallPathMove = vi.fn()
+    rerender(
+      <MotionBoard
+        board={dragBoard}
+        lifecycle="ACTIVE"
+        isSolving={false}
+        onMove={onMove}
+        onBallPathMove={onBallPathMove}
+      />,
+    )
+    onMove.mockClear()
+    onBallPathMove.mockClear()
+    fireEvent.pointerDown(ballBtn, {
+      pointerId: 11,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 181,
+      clientY: 237,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 11,
+      pointerType: 'mouse',
+      clientX: 237, // +1 col
+      clientY: 293, // +1 row
+    })
+    fireEvent.pointerUp(ballBtn, {
+      pointerId: 11,
+      pointerType: 'mouse',
+      clientX: 237,
+      clientY: 293,
+    })
+    expect(onBallPathMove).toHaveBeenCalledTimes(1)
+    expect(onBallPathMove).toHaveBeenLastCalledWith([
+      { kind: 'ball', toRow: 2, toCol: 2 },
+      { kind: 'ball', toRow: 3, toCol: 2 },
+    ])
+
+    // Corner-blocked diagonal check: ball at (1, 0), rocks at (1, 1) and (2, 0) -> cannot jump diagonally to (2, 1)
+    const cornerBlockedBoard: MotionBoardState = {
+      ball: { row: 1, col: 0 },
+      target: { row: 5, col: 5 },
+      walls: [
+        { row: 1, col: 1 },
+        { row: 2, col: 0 },
+      ],
+      blocks: [],
+    }
+    rerender(
+      <MotionBoard
+        board={cornerBlockedBoard}
+        lifecycle="ACTIVE"
+        isSolving={false}
+        onMove={onMove}
+        onBallPathMove={onBallPathMove}
+      />,
+    )
+    gridEl.getBoundingClientRect = () =>
+      ({
+        left: 100,
+        top: 100,
+        right: 430,
+        bottom: 430,
+        width: 330,
+        height: 330,
+        x: 100,
+        y: 100,
+        toJSON: () => {},
+      }) as DOMRect
+    const cornerBallBtn = screen.getByRole('button', { name: /^Red ball at row 2 column 1$/i })
+    onMove.mockClear()
+    onBallPathMove.mockClear()
+    fireEvent.pointerDown(cornerBallBtn, {
+      pointerId: 15,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 125,
+      clientY: 181,
+    })
+    fireEvent.pointerMove(cornerBallBtn, {
+      pointerId: 15,
+      pointerType: 'mouse',
+      clientX: 181,
+      clientY: 237,
+    })
+    fireEvent.pointerUp(cornerBallBtn, {
+      pointerId: 15,
+      pointerType: 'mouse',
+      clientX: 181,
+      clientY: 237,
+    })
+    expect(onMove).not.toHaveBeenCalled()
+    expect(onBallPathMove).not.toHaveBeenCalled()
+
+    // 6. Ball cannot jump over an adjacent rock at (2, 2) even when dragging across to empty (2, 4) or goal (2, 5)
+    const adjacentObstacleBoard: MotionBoardState = {
+      ball: { row: 2, col: 1 },
+      target: { row: 2, col: 5 },
+      walls: [{ row: 2, col: 2 }],
+      blocks: [],
+    }
+    rerender(
+      <MotionBoard
+        board={adjacentObstacleBoard}
+        lifecycle="ACTIVE"
+        isSolving={false}
+        onMove={onMove}
+      />,
+    )
+    const blockedBallBtn = screen.getByRole('button', { name: /^Red ball at row 3 column 2$/i })
+    onMove.mockClear()
+    fireEvent.pointerDown(blockedBallBtn, {
+      pointerId: 14,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 181,
+      clientY: 237,
+    })
+    fireEvent.pointerMove(blockedBallBtn, {
+      pointerId: 14,
+      pointerType: 'mouse',
+      clientX: 405, // over col 5 (beyond rock at col 2)
+      clientY: 237,
+    })
+    expect(blockedBallBtn.style.transform).toContain('+ 0px')
+    fireEvent.pointerUp(blockedBallBtn, {
+      pointerId: 14,
+      pointerType: 'mouse',
+      clientX: 405,
+      clientY: 237,
+    })
+    expect(onMove).not.toHaveBeenCalled()
+
+    // 7. Clear multi-cell path + dragging past right boundary clamps cleanly to col 5 (Goal Hole) without out-of-bounds coords
     const clearPathBoard: MotionBoardState = {
-      ball: { row: 2, col: 3 },
+      ball: { row: 2, col: 1 },
       target: { row: 2, col: 5 },
       walls: [],
       blocks: [],
@@ -343,33 +545,323 @@ describe('MotionBoard smooth pointer/touch dragging, no-bounce transforms & snap
     rerender(
       <MotionBoard board={clearPathBoard} lifecycle="ACTIVE" isSolving={false} onMove={onMove} />,
     )
-    expect(getBallReachableCells(clearPathBoard).some((c) => c.row === 2 && c.col === 5)).toBe(true)
-
-    const clearBallBtn = screen.getByRole('button', { name: /^Red ball at row 3 column 4$/i })
+    const clearBallBtn = screen.getByRole('button', { name: /^Red ball at row 3 column 2$/i })
     onMove.mockClear()
     fireEvent.pointerDown(clearBallBtn, {
       pointerId: 12,
       pointerType: 'touch',
-      clientX: 100,
-      clientY: 100,
+      clientX: 181,
+      clientY: 237,
     })
-    // Drag ~1.7 cells (+92px at 54px/cell) toward col 5 -> snaps cleanly to Target col 5
     fireEvent.pointerMove(clearBallBtn, {
       pointerId: 12,
       pointerType: 'touch',
-      clientX: 192,
-      clientY: 102,
+      clientX: 800, // outside right edge -> clamped to col 5 (4 * 56 = 224px)
+      clientY: 239,
     })
+    expect(clearBallBtn.style.transform).toContain('+ 224px')
     fireEvent.pointerUp(clearBallBtn, {
       pointerId: 12,
       pointerType: 'touch',
-      clientX: 192,
-      clientY: 102,
+      clientX: 800,
+      clientY: 239,
     })
+    expect(onMove).toHaveBeenCalledTimes(1)
     expect(onMove).toHaveBeenCalledWith({ kind: 'ball', toRow: 2, toCol: 5 })
   })
 
-  it('shows drag path preview, recovers from small initial off-axis wobble, cancels cleanly, and triggers thud feedback on invalid rock drags without moving', () => {
+  it('slides across multiple empty cells in all 4 directions, stops immediately before a distant rock, and clamps beyond all 4 unobstructed board edges', () => {
+    const onMove = vi.fn()
+    // Ball at col 0 (row 2), cols 1-3 empty, rock at col 4 -> dragging toward col 5 stops at col 3
+    const distantRockBoard: MotionBoardState = {
+      ball: { row: 2, col: 0 },
+      target: { row: 5, col: 5 },
+      walls: [{ row: 2, col: 4 }],
+      blocks: [],
+    }
+
+    const { rerender } = render(
+      <MotionBoard board={distantRockBoard} lifecycle="ACTIVE" isSolving={false} onMove={onMove} />,
+    )
+
+    const gridEl = screen.getByRole('grid', { name: 'Motion Challenge 6 by 6 puzzle board' })
+    const mockGridRect = () =>
+      ({
+        left: 100,
+        top: 100,
+        right: 430,
+        bottom: 430,
+        width: 330,
+        height: 330,
+        x: 100,
+        y: 100,
+        toJSON: () => {},
+      }) as DOMRect
+    gridEl.getBoundingClientRect = mockGridRect
+
+    // Rightward drag across 3 empty cells toward col 5 -> stops & snaps at col 3 before rock at col 4
+    let ballBtn = screen.getByRole('button', { name: /^Red ball at row 3 column 1$/i })
+    fireEvent.pointerDown(ballBtn, {
+      pointerId: 31,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 125,
+      clientY: 237,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 31,
+      pointerType: 'mouse',
+      clientX: 405, // col 5
+      clientY: 237,
+    })
+    expect(ballBtn.style.transform).toContain('+ 168px') // 3 * 56px
+    fireEvent.pointerUp(ballBtn, {
+      pointerId: 31,
+      pointerType: 'mouse',
+      clientX: 405,
+      clientY: 237,
+    })
+    expect(onMove).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenLastCalledWith({ kind: 'ball', toRow: 2, toCol: 3 })
+
+    // Leftward drag across multiple empty cells beyond left board edge -> clamps to col 0
+    const rightEdgeBoard: MotionBoardState = {
+      ball: { row: 2, col: 5 },
+      target: { row: 0, col: 0 },
+      walls: [],
+      blocks: [],
+    }
+    rerender(
+      <MotionBoard board={rightEdgeBoard} lifecycle="ACTIVE" isSolving={false} onMove={onMove} />,
+    )
+    gridEl.getBoundingClientRect = mockGridRect
+    ballBtn = screen.getByRole('button', { name: /^Red ball at row 3 column 6$/i })
+    onMove.mockClear()
+    fireEvent.pointerDown(ballBtn, {
+      pointerId: 32,
+      pointerType: 'touch',
+      clientX: 405,
+      clientY: 237,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 32,
+      pointerType: 'touch',
+      clientX: -100, // beyond left board edge
+      clientY: 237,
+    })
+    fireEvent.pointerUp(ballBtn, {
+      pointerId: 32,
+      pointerType: 'touch',
+      clientX: -100,
+      clientY: 237,
+    })
+    expect(onMove).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenLastCalledWith({ kind: 'ball', toRow: 2, toCol: 0 })
+
+    // Upward drag across multiple empty cells beyond top board edge -> clamps to row 0
+    const bottomEdgeBoard: MotionBoardState = {
+      ball: { row: 5, col: 2 },
+      target: { row: 0, col: 0 },
+      walls: [],
+      blocks: [],
+    }
+    rerender(
+      <MotionBoard board={bottomEdgeBoard} lifecycle="ACTIVE" isSolving={false} onMove={onMove} />,
+    )
+    gridEl.getBoundingClientRect = mockGridRect
+    ballBtn = screen.getByRole('button', { name: /^Red ball at row 6 column 3$/i })
+    onMove.mockClear()
+    fireEvent.pointerDown(ballBtn, {
+      pointerId: 33,
+      pointerType: 'touch',
+      clientX: 237,
+      clientY: 405,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 33,
+      pointerType: 'touch',
+      clientX: 237,
+      clientY: -100, // beyond top board edge
+    })
+    fireEvent.pointerUp(ballBtn, {
+      pointerId: 33,
+      pointerType: 'touch',
+      clientX: 237,
+      clientY: -100,
+    })
+    expect(onMove).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenLastCalledWith({ kind: 'ball', toRow: 0, toCol: 2 })
+
+    // Downward drag across multiple empty cells beyond bottom board edge -> clamps to row 5
+    const topEdgeBoard: MotionBoardState = {
+      ball: { row: 0, col: 2 },
+      target: { row: 5, col: 5 },
+      walls: [],
+      blocks: [],
+    }
+    rerender(
+      <MotionBoard board={topEdgeBoard} lifecycle="ACTIVE" isSolving={false} onMove={onMove} />,
+    )
+    gridEl.getBoundingClientRect = mockGridRect
+    ballBtn = screen.getByRole('button', { name: /^Red ball at row 1 column 3$/i })
+    onMove.mockClear()
+    fireEvent.pointerDown(ballBtn, {
+      pointerId: 34,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 237,
+      clientY: 125,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 34,
+      pointerType: 'mouse',
+      clientX: 237,
+      clientY: 700, // beyond bottom board edge
+    })
+    fireEvent.pointerUp(ballBtn, {
+      pointerId: 34,
+      pointerType: 'mouse',
+      clientX: 237,
+      clientY: 700,
+    })
+    expect(onMove).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenLastCalledWith({ kind: 'ball', toRow: 5, toCol: 2 })
+  })
+
+  it('supports one continuous multi-direction drag with turns (right -> down -> left -> up) around obstacles via mouse and touch', () => {
+    const onMove = vi.fn()
+    const onBallPathMove = vi.fn()
+    const loopBoard: MotionBoardState = {
+      ball: { row: 0, col: 0 },
+      target: { row: 5, col: 5 },
+      walls: [
+        { row: 1, col: 1 },
+        { row: 2, col: 1 },
+      ],
+      blocks: [{ id: 'b1', row: 1, col: 2, length: 2, orientation: 'vertical', color: 'cyan' }],
+    }
+
+    const { rerender } = render(
+      <MotionBoard
+        board={loopBoard}
+        lifecycle="ACTIVE"
+        isSolving={false}
+        onMove={onMove}
+        onBallPathMove={onBallPathMove}
+      />,
+    )
+
+    const gridEl = screen.getByRole('grid', { name: 'Motion Challenge 6 by 6 puzzle board' })
+    const mockGridRect = () =>
+      ({
+        left: 100,
+        top: 100,
+        right: 430,
+        bottom: 430,
+        width: 330,
+        height: 330,
+        x: 100,
+        y: 100,
+        toJSON: () => {},
+      }) as DOMRect
+    gridEl.getBoundingClientRect = mockGridRect
+
+    const ballBtn = screen.getByRole('button', { name: /^Red ball at row 1 column 1$/i })
+
+    // Mouse continuous multi-turn drag: right -> down -> left -> up without releasing
+    fireEvent.pointerDown(ballBtn, {
+      pointerId: 40,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 125,
+      clientY: 125,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 40,
+      pointerType: 'mouse',
+      clientX: 125 + 3 * 56, // (0, 3)
+      clientY: 125,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 40,
+      pointerType: 'mouse',
+      clientX: 125 + 3 * 56,
+      clientY: 125 + 3 * 56, // (3, 3)
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 40,
+      pointerType: 'mouse',
+      clientX: 125, // (3, 0)
+      clientY: 125 + 3 * 56,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 40,
+      pointerType: 'mouse',
+      clientX: 125,
+      clientY: 125 + 1 * 56, // (1, 0)
+    })
+    fireEvent.pointerUp(ballBtn, {
+      pointerId: 40,
+      pointerType: 'mouse',
+      clientX: 125,
+      clientY: 125 + 1 * 56,
+    })
+
+    expect(onMove).not.toHaveBeenCalled()
+    expect(onBallPathMove).toHaveBeenCalledTimes(1)
+    expect(onBallPathMove).toHaveBeenLastCalledWith([
+      { kind: 'ball', toRow: 0, toCol: 3 },
+      { kind: 'ball', toRow: 3, toCol: 3 },
+      { kind: 'ball', toRow: 3, toCol: 0 },
+      { kind: 'ball', toRow: 1, toCol: 0 },
+    ])
+
+    // Touch drag around a corner on mobile
+    rerender(
+      <MotionBoard
+        board={loopBoard}
+        lifecycle="ACTIVE"
+        isSolving={false}
+        onMove={onMove}
+        onBallPathMove={onBallPathMove}
+      />,
+    )
+    gridEl.getBoundingClientRect = mockGridRect
+    onBallPathMove.mockClear()
+
+    fireEvent.pointerDown(ballBtn, {
+      pointerId: 41,
+      pointerType: 'touch',
+      clientX: 125,
+      clientY: 125,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 41,
+      pointerType: 'touch',
+      clientX: 125 + 3 * 56,
+      clientY: 125,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 41,
+      pointerType: 'touch',
+      clientX: 125 + 3 * 56,
+      clientY: 125 + 2 * 56,
+    })
+    fireEvent.pointerUp(ballBtn, {
+      pointerId: 41,
+      pointerType: 'touch',
+      clientX: 125 + 3 * 56,
+      clientY: 125 + 2 * 56,
+    })
+
+    expect(onBallPathMove).toHaveBeenCalledTimes(1)
+    expect(onBallPathMove).toHaveBeenLastCalledWith([
+      { kind: 'ball', toRow: 0, toCol: 3 },
+      { kind: 'ball', toRow: 2, toCol: 3 },
+    ])
+  })
+
+  it('handles pointer cancellation, invalid rock drag thud feedback, failed drag move count safety, and single-move counting with Undo restoring board state', async () => {
     const onMove = vi.fn()
     const onSlide = vi.fn()
     const onThud = vi.fn()
@@ -381,12 +873,12 @@ describe('MotionBoard smooth pointer/touch dragging, no-bounce transforms & snap
       walls: [
         { row: 2, col: 0 },
         { row: 0, col: 2 },
-        { row: 0, col: 3 }, // contiguous 2-cell rock
+        { row: 0, col: 3 },
       ],
       blocks: [{ id: 'b1', row: 3, col: 1, length: 2, orientation: 'horizontal', color: 'blue' }],
     }
 
-    const { rerender } = render(
+    const { rerender, unmount } = render(
       <MotionBoard
         board={rockBoard}
         lifecycle="ACTIVE"
@@ -396,7 +888,6 @@ describe('MotionBoard smooth pointer/touch dragging, no-bounce transforms & snap
       />,
     )
 
-    // Goal hole accessible label and multi-cell rock rendering
     expect(screen.getByRole('img', { name: 'Goal hole' })).toBeInTheDocument()
     const multiRock = screen.getByTestId('motion-rock-rock-h-0-2')
     fireEvent.pointerDown(multiRock, { pointerId: 1, clientX: 50, clientY: 50 })
@@ -406,26 +897,28 @@ describe('MotionBoard smooth pointer/touch dragging, no-bounce transforms & snap
 
     const ballBtn = screen.getByRole('button', { name: /^Red ball at row 3 column 2$/i })
 
-    // Dragging left into adjacent rock at (2, 0) fails cleanly with thud feedback and no move
+    // Invalid drag into adjacent rock at (2, 0) fails cleanly, triggers thud, and returns ball to origin
     onThud.mockClear()
     fireEvent.pointerDown(ballBtn, {
       pointerId: 2,
       pointerType: 'mouse',
+      button: 0,
       clientX: 100,
       clientY: 100,
     })
     fireEvent.pointerMove(ballBtn, {
       pointerId: 2,
       pointerType: 'mouse',
-      clientX: 70,
+      clientX: 46,
       clientY: 100,
     })
-    fireEvent.pointerUp(ballBtn, { pointerId: 2, pointerType: 'mouse', clientX: 70, clientY: 100 })
+    fireEvent.pointerUp(ballBtn, { pointerId: 2, pointerType: 'mouse', clientX: 46, clientY: 100 })
     expect(onMove).not.toHaveBeenCalled()
     expect(onThud).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId('motion-rock-rock-s-2-0')).toHaveAttribute('data-thud', 'true')
+    expect(ballBtn.style.transform).toContain('calc(1 * var(--motion-step))')
 
-    // Small initial vertical wobble (+4px) then strong horizontal drag right (+110px) recovers horizontal axis & shows path preview
+    // Multi-cell drag (2 cells right to col 3) succeeds in 1 move
     fireEvent.pointerDown(ballBtn, {
       pointerId: 3,
       pointerType: 'touch',
@@ -435,25 +928,15 @@ describe('MotionBoard smooth pointer/touch dragging, no-bounce transforms & snap
     fireEvent.pointerMove(ballBtn, {
       pointerId: 3,
       pointerType: 'touch',
-      clientX: 101,
-      clientY: 104,
+      clientX: 208,
+      clientY: 102,
     })
-    fireEvent.pointerMove(ballBtn, {
-      pointerId: 3,
-      pointerType: 'touch',
-      clientX: 210,
-      clientY: 104,
-    })
-
-    const previewTargetCell = screen.getByRole('gridcell', { name: 'Empty cell row 3 column 4' })
-    expect(previewTargetCell.className).toContain('az-motion-cell--preview')
-    expect(previewTargetCell.className).toContain('az-motion-cell--snap-target')
-
-    fireEvent.pointerUp(ballBtn, { pointerId: 3, pointerType: 'touch', clientX: 210, clientY: 104 })
+    fireEvent.pointerUp(ballBtn, { pointerId: 3, pointerType: 'touch', clientX: 208, clientY: 102 })
     expect(onSlide).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenCalledTimes(1)
     expect(onMove).toHaveBeenCalledWith({ kind: 'ball', toRow: 2, toCol: 3 })
 
-    // Pointer cancel returns ball without triggering a move
+    // Pointer cancel restores cursor/state and returns ball without triggering a move
     onMove.mockClear()
     fireEvent.pointerDown(ballBtn, {
       pointerId: 4,
@@ -461,6 +944,7 @@ describe('MotionBoard smooth pointer/touch dragging, no-bounce transforms & snap
       clientX: 100,
       clientY: 100,
     })
+    expect(ballBtn).toHaveAttribute('data-dragging', 'true')
     fireEvent.pointerMove(ballBtn, {
       pointerId: 4,
       pointerType: 'touch',
@@ -468,6 +952,7 @@ describe('MotionBoard smooth pointer/touch dragging, no-bounce transforms & snap
       clientY: 100,
     })
     fireEvent.pointerCancel(ballBtn, { pointerId: 4, pointerType: 'touch' })
+    expect(ballBtn).not.toHaveAttribute('data-dragging', 'true')
     expect(onMove).not.toHaveBeenCalled()
 
     // Movable block drag fires onSlide and respects block constraints
@@ -478,6 +963,7 @@ describe('MotionBoard smooth pointer/touch dragging, no-bounce transforms & snap
     fireEvent.pointerDown(blockBtn, {
       pointerId: 5,
       pointerType: 'mouse',
+      button: 0,
       clientX: 100,
       clientY: 100,
     })
@@ -508,5 +994,125 @@ describe('MotionBoard smooth pointer/touch dragging, no-bounce transforms & snap
     )
     expect(onWin).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId('motion-goal-hole')).toHaveAttribute('data-solved', 'true')
+    unmount()
+
+    // Full game integration: failed drag keeps moves at 0, valid drag increments once, Undo restores ball state
+    renderMotionChallenge()
+    await screen.findByRole('button', { name: /^start game$/i }, { timeout: 8000 })
+    fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
+
+    const domBoard = readBoardStateFromDom()
+    const gameBallBtn = screen.getByRole('button', { name: /^Red ball at row \d+ column \d+$/i })
+
+    // Failed drag (tiny drag returning to start cell) keeps moves at 0
+    fireEvent.pointerDown(gameBallBtn, {
+      pointerId: 20,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 100,
+      clientY: 100,
+    })
+    fireEvent.pointerMove(gameBallBtn, {
+      pointerId: 20,
+      pointerType: 'mouse',
+      clientX: 104,
+      clientY: 100,
+    })
+    fireEvent.pointerUp(gameBallBtn, {
+      pointerId: 20,
+      pointerType: 'mouse',
+      clientX: 104,
+      clientY: 100,
+    })
+    expect(screen.getByTestId('motion-current-moves')).toHaveTextContent('0')
+
+    // Valid drag increments moves once and Undo restores previous ball coordinate
+    const reachable = getBallReachableCells(domBoard)
+    const targetCell = reachable[0]
+    if (targetCell) {
+      const dx = (targetCell.col - domBoard.ball.col) * 54
+      const dy = (targetCell.row - domBoard.ball.row) * 54
+      fireEvent.pointerDown(gameBallBtn, {
+        pointerId: 21,
+        pointerType: 'mouse',
+        button: 0,
+        clientX: 100,
+        clientY: 100,
+      })
+      fireEvent.pointerMove(gameBallBtn, {
+        pointerId: 21,
+        pointerType: 'mouse',
+        clientX: 100 + dx,
+        clientY: 100 + dy,
+      })
+      fireEvent.pointerUp(gameBallBtn, {
+        pointerId: 21,
+        pointerType: 'mouse',
+        clientX: 100 + dx,
+        clientY: 100 + dy,
+      })
+      expect(screen.getByTestId('motion-current-moves')).toHaveTextContent('1')
+      expect(readBoardStateFromDom().ball).toEqual(targetCell)
+
+      fireEvent.click(screen.getByRole('button', { name: /^undo$/i }))
+      expect(screen.getByTestId('motion-current-moves')).toHaveTextContent('0')
+      expect(readBoardStateFromDom().ball).toEqual(domBoard.ball)
+    }
+
+    // Multi-turn continuous drag in full MotionChallengeGame counts as 1 move and Undo reverts completely
+    const turnCorner = reachable.find((firstCell) => {
+      const nextBoard: MotionBoardState = { ...domBoard, ball: firstCell }
+      const secondReachable = getBallReachableCells(nextBoard)
+      return secondReachable.some(
+        (secondCell) =>
+          secondCell.row !== domBoard.ball.row && secondCell.col !== domBoard.ball.col,
+      )
+    })
+    if (turnCorner) {
+      const nextBoard: MotionBoardState = { ...domBoard, ball: turnCorner }
+      const secondCell = getBallReachableCells(nextBoard).find(
+        (c) => c.row !== domBoard.ball.row && c.col !== domBoard.ball.col,
+      )!
+      const dx1 = (turnCorner.col - domBoard.ball.col) * 54
+      const dy1 = (turnCorner.row - domBoard.ball.row) * 54
+      const dx2 = (secondCell.col - domBoard.ball.col) * 54
+      const dy2 = (secondCell.row - domBoard.ball.row) * 54
+
+      const activeBallBtn = screen.getByRole('button', {
+        name: /^Red ball at row \d+ column \d+$/i,
+      })
+      fireEvent.pointerDown(activeBallBtn, {
+        pointerId: 22,
+        pointerType: 'mouse',
+        button: 0,
+        clientX: 100,
+        clientY: 100,
+      })
+      fireEvent.pointerMove(activeBallBtn, {
+        pointerId: 22,
+        pointerType: 'mouse',
+        clientX: 100 + dx1,
+        clientY: 100 + dy1,
+      })
+      fireEvent.pointerMove(activeBallBtn, {
+        pointerId: 22,
+        pointerType: 'mouse',
+        clientX: 100 + dx2,
+        clientY: 100 + dy2,
+      })
+      fireEvent.pointerUp(activeBallBtn, {
+        pointerId: 22,
+        pointerType: 'mouse',
+        clientX: 100 + dx2,
+        clientY: 100 + dy2,
+      })
+
+      expect(screen.getByTestId('motion-current-moves')).toHaveTextContent('1')
+      expect(readBoardStateFromDom().ball).toEqual(secondCell)
+
+      fireEvent.click(screen.getByRole('button', { name: /^undo$/i }))
+      expect(screen.getByTestId('motion-current-moves')).toHaveTextContent('0')
+      expect(readBoardStateFromDom().ball).toEqual(domBoard.ball)
+    }
   })
 })

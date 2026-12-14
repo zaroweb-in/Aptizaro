@@ -18,6 +18,7 @@ import { GameShell } from '@/features/games/components/GameShell'
 import { MotionBoard } from '@/features/games/engines/motion-challenge/MotionBoard'
 import {
   applyMotionMove,
+  boardsEqual,
   calculateMotionScore,
   cloneMotionBoard,
   isBoardSolved,
@@ -228,6 +229,48 @@ export function MotionChallengeGame() {
       setHintMove(null)
 
       if (isBoardSolved(applied.board)) {
+        const awarded = calculateMotionScore(nextMoves, currentPuzzle.optimalMoves, false)
+        session.submitAnswer(
+          currentPuzzle.puzzleId,
+          `solved:${nextMoves}`,
+          'correct',
+          timer.elapsedSeconds,
+          { pointsOverride: awarded, correctAnswer: currentPuzzle.solutionPath, questionSnapshot },
+        )
+      }
+    },
+    [
+      board,
+      currentPuzzle.optimalMoves,
+      currentPuzzle.puzzleId,
+      currentPuzzle.solutionPath,
+      questionSnapshot,
+      isSolving,
+      moveCount,
+      session,
+      timer.elapsedSeconds,
+    ],
+  )
+
+  const handleBallPathMove = useCallback(
+    (moves: readonly MotionMove[]) => {
+      if (session.lifecycle !== 'ACTIVE' || isSolving || moves.length === 0) return
+
+      let workingBoard = board
+      for (const move of moves) {
+        const applied = applyMotionMove(workingBoard, move)
+        if (!applied.moved) return
+        workingBoard = applied.board
+      }
+      if (boardsEqual(board, workingBoard)) return
+
+      const nextMoves = moveCount + 1
+      setMoveHistory((prev) => [...prev, board])
+      setBoard(workingBoard)
+      setMoveCount(nextMoves)
+      setHintMove(null)
+
+      if (isBoardSolved(workingBoard)) {
         const awarded = calculateMotionScore(nextMoves, currentPuzzle.optimalMoves, false)
         session.submitAnswer(
           currentPuzzle.puzzleId,
@@ -634,6 +677,7 @@ export function MotionChallengeGame() {
               hintMove={hintMove}
               levelKey={currentPuzzle.puzzleId}
               onMove={handleMove}
+              onBallPathMove={handleBallPathMove}
             />
 
             {/* Secondary session utilities below board */}

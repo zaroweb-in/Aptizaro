@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeftRight, ArrowUpDown } from 'lucide-react'
 import {
-  getBallReachableCells,
+  applyMotionMove,
+  cloneMotionBoard,
   getBallSlideRange,
   getBlockSlideRange,
+  isInBounds,
 } from '@/features/games/engines/motion-challenge/engine'
 import {
   MOTION_GRID_SIZE,
@@ -24,9 +26,9 @@ export interface MotionSoundHooks {
 }
 
 const NOOP_MOTION_SOUND_HOOKS: MotionSoundHooks = {
-  onSlide: () => {},
-  onThud: () => {},
-  onWin: () => {},
+  onSlide: () => { },
+  onThud: () => { },
+  onWin: () => { },
 }
 
 export interface MotionBoardProps {
@@ -37,6 +39,7 @@ export interface MotionBoardProps {
   levelKey?: string
   soundHooks?: MotionSoundHooks
   onMove: (move: MotionMove) => void
+  onBallPathMove?: (moves: readonly MotionMove[]) => void
 }
 
 const GRID_GAP_PX = 6
@@ -60,6 +63,16 @@ interface RockFormation {
   cellKeys: string[]
 }
 
+interface BoardMetrics {
+  left: number
+  top: number
+  right: number
+  bottom: number
+  width: number
+  cellPx: number
+  stepPx: number
+}
+
 interface RefDragSession {
   targetType: 'ball' | 'block'
   blockId?: string
@@ -68,22 +81,18 @@ interface RefDragSession {
   pointerId: number
   startX: number
   startY: number
+  originCenterX: number
+  originCenterY: number
   startRow: number
   startCol: number
-  stepPx: number
+  metrics: BoardMetrics
   range: MotionSlideRange
+  virtualBoard: MotionBoardState
+  pathCells: MotionCoordinate[]
   offsetX: number
   offsetY: number
   attemptedBlockedCell: MotionCoordinate | null
   element: HTMLButtonElement
-}
-
-interface BallDragPreview {
-  axis: 'horizontal' | 'vertical'
-  previewKeys: Set<string>
-  snapKey: string | null
-  dx: number
-  dy: number
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -104,6 +113,31 @@ function buildDragTransform(
 }
 
 /**
+ * Compresses a contiguous orthogonal cell trail into minimal straight-line MotionMove segments.
+ */
+function compressBallPathToMoves(pathCells: readonly MotionCoordinate[]): MotionMove[] {
+  if (pathCells.length < 2) return []
+
+  const moves: MotionMove[] = []
+  let segmentAxis: 'horizontal' | 'vertical' | null = null
+
+  for (let i = 1; i < pathCells.length; i += 1) {
+    const prev = pathCells[i - 1]!
+    const curr = pathCells[i]!
+    const axis: 'horizontal' | 'vertical' = curr.row === prev.row ? 'horizontal' : 'vertical'
+
+    if (axis !== segmentAxis) {
+      moves.push({ kind: 'ball', toRow: curr.row, toCol: curr.col })
+      segmentAxis = axis
+    } else {
+      moves[moves.length - 1] = { kind: 'ball', toRow: curr.row, toCol: curr.col }
+    }
+  }
+
+  return moves
+}
+
+/**
  * Groups contiguous orthogonal wall cells into single-cell or multi-cell rock slabs
  * so adjacent walls render as unified chiseled rock formations.
  */
@@ -120,13 +154,11 @@ function buildRockFormations(walls: readonly MotionCoordinate[]): RockFormation[
     const startKey = `${wall.row},${wall.col}`
     if (!remaining.has(startKey)) continue
 
-    // Check horizontal run first
     let hLen = 1
     while (remaining.has(`${wall.row},${wall.col + hLen}`)) {
       hLen += 1
     }
 
-    // Check vertical run
     let vLen = 1
     while (remaining.has(`${wall.row + vLen},${wall.col}`)) {
       vLen += 1
@@ -197,36 +229,24 @@ export function MotionBoard({
   levelKey = 'default',
   soundHooks = NOOP_MOTION_SOUND_HOOKS,
   onMove,
+  onBallPathMove,
 }: MotionBoardProps) {
   const boardContainerRef = useRef<HTMLDivElement>(null)
-  const targetCellRef = useRef<HTMLDivElement>(null)
-  const ballVisualRef = useRef<HTMLSpanElement>(null)
   const dragSessionRef = useRef<RefDragSession | null>(null)
   const thudTimerRef = useRef<number | null>(null)
   const snapTimerRef = useRef<number | null>(null)
-  const trailTimerRef = useRef<number | null>(null)
   const prevBallRef = useRef<MotionCoordinate>(board.ball)
   const prevSolvedRef = useRef(false)
 
-  const [dragPreview, setDragPreview] = useState<BallDragPreview | null>(null)
+  const [isDraggingBall, setIsDraggingBall] = useState(false)
   const [thudRockId, setThudRockId] = useState<string | null>(null)
   const [invalidFeedback, setInvalidFeedback] = useState(false)
   const [snappingTarget, setSnappingTarget] = useState<string | null>(null)
-  const [ballTrail, setBallTrail] = useState<{
-    axis: 'horizontal' | 'vertical'
-    dir: 1 | -1
-  } | null>(null)
   const [ballRollDeg, setBallRollDeg] = useState(0)
 
   const isInteractive = lifecycle === 'ACTIVE' && !isSolving
   const isSolvedState = board.ball.row === board.target.row && board.ball.col === board.target.col
 
-  const ballReachableSet = useMemo(
-    () =>
-      new Set(isInteractive ? getBallReachableCells(board).map((c) => `${c.row},${c.col}`) : []),
-    [board, isInteractive],
-  )
-  const isTargetReachable = ballReachableSet.has(`${board.target.row},${board.target.col}`)
   const wallSet = useMemo(() => new Set(board.walls.map((w) => `${w.row},${w.col}`)), [board.walls])
   const rockFormations = useMemo(() => buildRockFormations(board.walls), [board.walls])
 
@@ -234,9 +254,19 @@ export function MotionBoard({
     return () => {
       if (thudTimerRef.current !== null) window.clearTimeout(thudTimerRef.current)
       if (snapTimerRef.current !== null) window.clearTimeout(snapTimerRef.current)
-      if (trailTimerRef.current !== null) window.clearTimeout(trailTimerRef.current)
     }
   }, [])
+
+  // Cancel any active drag safely if board becomes non-interactive (e.g., timer expires or solve starts)
+  useEffect(() => {
+    if (isInteractive || !dragSessionRef.current) return
+    const session = dragSessionRef.current
+    dragSessionRef.current = null
+    session.element.removeAttribute('data-dragging')
+    session.element.style.transition = ''
+    session.element.style.transform = buildRestTransform(session.startCol, session.startRow)
+    setIsDraggingBall(false)
+  }, [isInteractive])
 
   // Play win sound hook once when ball reaches goal
   useEffect(() => {
@@ -246,7 +276,7 @@ export function MotionBoard({
     prevSolvedRef.current = isSolvedState
   }, [isSolvedState, soundHooks])
 
-  // Subtle rolling & motion trail when ball changes grid cell
+  // Subtle rolling rotation when ball changes grid cell
   useEffect(() => {
     const prev = prevBallRef.current
     const dCol = board.ball.col - prev.col
@@ -256,27 +286,31 @@ export function MotionBoard({
     if (dCol === 0 && dRow === 0) return
 
     const dir: 1 | -1 = dCol !== 0 ? (dCol > 0 ? 1 : -1) : dRow > 0 ? 1 : -1
-    const axis: 'horizontal' | 'vertical' = dCol !== 0 ? 'horizontal' : 'vertical'
     setBallRollDeg((deg) => deg + dir * 24)
-    setBallTrail({ axis, dir })
-    if (trailTimerRef.current !== null) window.clearTimeout(trailTimerRef.current)
-    trailTimerRef.current = window.setTimeout(() => {
-      setBallTrail(null)
-    }, 180)
   }, [board.ball])
 
-  const measureStepPx = (): number => {
+  const measureBoardMetrics = (): BoardMetrics => {
     const rect = boardContainerRef.current?.getBoundingClientRect()
-    if (!rect || rect.width <= 0) return FALLBACK_STEP_PX
-    return (rect.width + GRID_GAP_PX) / MOTION_GRID_SIZE
-  }
-
-  const updateTargetApproachAttr = (active: boolean) => {
-    if (!targetCellRef.current) return
-    if (active) {
-      targetCellRef.current.setAttribute('data-target-approached', 'true')
-    } else {
-      targetCellRef.current.removeAttribute('data-target-approached')
+    if (!rect || rect.width <= 0) {
+      return {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        width: 0,
+        cellPx: FALLBACK_STEP_PX - GRID_GAP_PX,
+        stepPx: FALLBACK_STEP_PX,
+      }
+    }
+    const cellPx = (rect.width - (MOTION_GRID_SIZE - 1) * GRID_GAP_PX) / MOTION_GRID_SIZE
+    return {
+      left: rect.left,
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom,
+      width: rect.width,
+      cellPx,
+      stepPx: cellPx + GRID_GAP_PX,
     }
   }
 
@@ -291,7 +325,7 @@ export function MotionBoard({
 
   const triggerBlockedCellFeedback = (cell: MotionCoordinate | null) => {
     soundHooks.onThud?.()
-    if (cell) {
+    if (cell && isInBounds(cell.row, cell.col)) {
       const cellKey = `${cell.row},${cell.col}`
       const hitRock = rockFormations.find((f) => f.cellKeys.includes(cellKey))
       if (hitRock) {
@@ -326,63 +360,42 @@ export function MotionBoard({
       session.offsetX,
       session.offsetY,
     )
-    if (session.targetType === 'ball' && ballVisualRef.current) {
-      const dist = session.orientation === 'horizontal' ? session.offsetX : session.offsetY
-      const rot = (dist / Math.max(1, session.stepPx)) * 28
-      ballVisualRef.current.style.transform = `rotate(${rot}deg)`
-    }
-  }
-
-  const updateBallPreviewState = (
-    axis: 'horizontal' | 'vertical',
-    range: MotionSlideRange,
-    startRow: number,
-    startCol: number,
-    snapRow: number,
-    snapCol: number,
-    dx: number,
-    dy: number,
-  ) => {
-    const previewKeys = new Set<string>()
-    if (axis === 'horizontal') {
-      for (let c = range.minCol; c <= range.maxCol; c += 1) {
-        if (c !== startCol) previewKeys.add(`${startRow},${c}`)
-      }
-    } else {
-      for (let r = range.minRow; r <= range.maxRow; r += 1) {
-        if (r !== startRow) previewKeys.add(`${r},${startCol}`)
-      }
-    }
-
-    const snapKey = snapRow !== startRow || snapCol !== startCol ? `${snapRow},${snapCol}` : null
-
-    setDragPreview((prev) => {
-      if (
-        prev &&
-        prev.axis === axis &&
-        prev.snapKey === snapKey &&
-        prev.previewKeys.size === previewKeys.size
-      ) {
-        return prev
-      }
-      return { axis, previewKeys, snapKey, dx, dy }
-    })
   }
 
   const startBallDrag = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!isInteractive) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (dragSessionRef.current) return
+
+    e.preventDefault()
     e.currentTarget.setPointerCapture?.(e.pointerId)
     e.currentTarget.setAttribute('data-dragging', 'true')
+    setIsDraggingBall(true)
+    setInvalidFeedback(false)
+
+    const metrics = measureBoardMetrics()
+    const hasBoardRect = metrics.width > 0
+    const originCenterX = hasBoardRect
+      ? metrics.left + board.ball.col * metrics.stepPx + metrics.cellPx / 2
+      : e.clientX
+    const originCenterY = hasBoardRect
+      ? metrics.top + board.ball.row * metrics.stepPx + metrics.cellPx / 2
+      : e.clientY
+
     dragSessionRef.current = {
       targetType: 'ball',
       blockLength: 1,
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
+      originCenterX,
+      originCenterY,
       startRow: board.ball.row,
       startCol: board.ball.col,
-      stepPx: measureStepPx(),
+      metrics,
       range: getBallSlideRange(board),
+      virtualBoard: cloneMotionBoard(board),
+      pathCells: [{ row: board.ball.row, col: board.ball.col }],
       offsetX: 0,
       offsetY: 0,
       attemptedBlockedCell: null,
@@ -392,10 +405,17 @@ export function MotionBoard({
 
   const startBlockDrag = (e: React.PointerEvent<HTMLButtonElement>, block: MotionBlock) => {
     if (!isInteractive) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (dragSessionRef.current) return
+
     const range = getBlockSlideRange(board, block.id)
     if (!range) return
+
+    e.preventDefault()
     e.currentTarget.setPointerCapture?.(e.pointerId)
     e.currentTarget.setAttribute('data-dragging', 'true')
+    const metrics = measureBoardMetrics()
+
     dragSessionRef.current = {
       targetType: 'block',
       blockId: block.id,
@@ -404,10 +424,14 @@ export function MotionBoard({
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
+      originCenterX: e.clientX,
+      originCenterY: e.clientY,
       startRow: block.row,
       startCol: block.col,
-      stepPx: measureStepPx(),
+      metrics,
       range,
+      virtualBoard: board,
+      pathCells: [],
       offsetX: 0,
       offsetY: 0,
       attemptedBlockedCell: null,
@@ -419,11 +443,13 @@ export function MotionBoard({
     const session = dragSessionRef.current
     if (!session || e.pointerId !== session.pointerId) return
 
-    const dx = e.clientX - session.startX
-    const dy = e.clientY - session.startY
-    const { range, stepPx, startRow, startCol } = session
+    const { range, metrics, startRow, startCol } = session
+    const { stepPx } = metrics
 
     if (session.targetType === 'block') {
+      const dx = e.clientX - session.startX
+      const dy = e.clientY - session.startY
+
       if (session.orientation === 'horizontal') {
         const minPx = (range.minCol - startCol) * stepPx
         const maxPx = (range.maxCol - startCol) * stepPx
@@ -449,61 +475,115 @@ export function MotionBoard({
       return
     }
 
-    // Ball drag: wait for intentional movement past 3px
-    if (Math.abs(dx) < 3 && Math.abs(dy) < 3) {
-      return
+    // Continuous free ball dragging across any legal path (including direction changes & turns)
+    const pointerColF =
+      metrics.width > 0
+        ? clamp((e.clientX - metrics.left - metrics.cellPx / 2) / stepPx, 0, MOTION_GRID_SIZE - 1)
+        : clamp(startCol + (e.clientX - session.originCenterX) / stepPx, 0, MOTION_GRID_SIZE - 1)
+    const pointerRowF =
+      metrics.width > 0
+        ? clamp((e.clientY - metrics.top - metrics.cellPx / 2) / stepPx, 0, MOTION_GRID_SIZE - 1)
+        : clamp(startRow + (e.clientY - session.originCenterY) / stepPx, 0, MOTION_GRID_SIZE - 1)
+
+    const STEP_THRESHOLD = 0.5
+    const maxIterations = MOTION_GRID_SIZE * 4
+
+    for (let iter = 0; iter < maxIterations; iter += 1) {
+      const curr = session.pathCells[session.pathCells.length - 1]!
+      const dColF = pointerColF - curr.col
+      const dRowF = pointerRowF - curr.row
+
+      const candidates: MotionCoordinate[] = []
+      const tryHoriz = Math.abs(dColF) >= STEP_THRESHOLD
+      const tryVert = Math.abs(dRowF) >= STEP_THRESHOLD
+
+      if (!tryHoriz && !tryVert) break
+
+      if (Math.abs(dColF) >= Math.abs(dRowF)) {
+        if (tryHoriz) candidates.push({ row: curr.row, col: curr.col + (dColF > 0 ? 1 : -1) })
+        if (tryVert) candidates.push({ row: curr.row + (dRowF > 0 ? 1 : -1), col: curr.col })
+      } else {
+        if (tryVert) candidates.push({ row: curr.row + (dRowF > 0 ? 1 : -1), col: curr.col })
+        if (tryHoriz) candidates.push({ row: curr.row, col: curr.col + (dColF > 0 ? 1 : -1) })
+      }
+
+      let advanced = false
+      for (const nextCell of candidates) {
+        const res = applyMotionMove(session.virtualBoard, {
+          kind: 'ball',
+          toRow: nextCell.row,
+          toCol: nextCell.col,
+        })
+        if (res.moved) {
+          const existingIdx = session.pathCells.findIndex(
+            (c) => c.row === nextCell.row && c.col === nextCell.col,
+          )
+          if (existingIdx !== -1) {
+            // Backtrack cleanly if the player reverses over an earlier cell in the same drag
+            session.pathCells = session.pathCells.slice(0, existingIdx + 1)
+            session.virtualBoard = {
+              ...session.virtualBoard,
+              ball: { row: nextCell.row, col: nextCell.col },
+            }
+          } else {
+            session.pathCells.push(nextCell)
+            session.virtualBoard = res.board
+          }
+          session.attemptedBlockedCell = null
+          advanced = true
+          break
+        } else if (!session.attemptedBlockedCell) {
+          session.attemptedBlockedCell = nextCell
+        }
+      }
+
+      if (!advanced) break
     }
 
-    // Re-evaluate axis near origin so slight initial diagonal wobble never locks wrong lane
-    const nearOrigin = Math.hypot(session.offsetX, session.offsetY) < stepPx * 0.32
-    const useHorizontal =
-      session.orientation === undefined || nearOrigin
-        ? Math.abs(dx) >= Math.abs(dy)
-        : session.orientation === 'horizontal'
-
-    if (useHorizontal) {
-      session.orientation = 'horizontal'
-      const minPx = (range.minCol - startCol) * stepPx
-      const maxPx = (range.maxCol - startCol) * stepPx
-      session.offsetX = clamp(dx, minPx, maxPx)
-      session.offsetY = 0
-      if (dx > maxPx + 14 && range.maxCol === startCol) {
-        session.attemptedBlockedCell = { row: startRow, col: startCol + 1 }
-      } else if (dx < minPx - 14 && range.minCol === startCol) {
-        session.attemptedBlockedCell = { row: startRow, col: startCol - 1 }
-      } else if (Math.abs(session.offsetX) > 4) {
-        session.attemptedBlockedCell = null
-      }
-    } else {
-      session.orientation = 'vertical'
-      const minPx = (range.minRow - startRow) * stepPx
-      const maxPx = (range.maxRow - startRow) * stepPx
-      session.offsetX = 0
-      session.offsetY = clamp(dy, minPx, maxPx)
-      if (dy > maxPx + 14 && range.maxRow === startRow) {
-        session.attemptedBlockedCell = { row: startRow + 1, col: startCol }
-      } else if (dy < minPx - 14 && range.minRow === startRow) {
-        session.attemptedBlockedCell = { row: startRow - 1, col: startCol }
-      } else if (Math.abs(session.offsetY) > 4) {
-        session.attemptedBlockedCell = null
-      }
-    }
-
-    const previewCol = startCol + Math.round(session.offsetX / stepPx)
-    const previewRow = startRow + Math.round(session.offsetY / stepPx)
-    updateTargetApproachAttr(previewRow === board.target.row && previewCol === board.target.col)
-    updateBallPreviewState(
-      session.orientation,
-      range,
-      startRow,
-      startCol,
-      previewRow,
-      previewCol,
-      dx,
-      dy,
+    const curr = session.pathCells[session.pathCells.length - 1]!
+    const currRange = getBallSlideRange(session.virtualBoard)
+    const remColF = clamp(
+      pointerColF - curr.col,
+      currRange.minCol - curr.col,
+      currRange.maxCol - curr.col,
+    )
+    const remRowF = clamp(
+      pointerRowF - curr.row,
+      currRange.minRow - curr.row,
+      currRange.maxRow - curr.row,
     )
 
-    // Mutate only DOM transform on drag frames for zero jitter
+    // Also record blocked attempt if player presses toward an adjacent obstacle without stepping
+    const rawRemColF =
+      metrics.width > 0
+        ? (e.clientX - metrics.left - metrics.cellPx / 2) / stepPx - curr.col
+        : (e.clientX - session.originCenterX) / stepPx - (curr.col - startCol)
+    const rawRemRowF =
+      metrics.width > 0
+        ? (e.clientY - metrics.top - metrics.cellPx / 2) / stepPx - curr.row
+        : (e.clientY - session.originCenterY) / stepPx - (curr.row - startRow)
+    if (Math.abs(rawRemColF) >= Math.abs(rawRemRowF)) {
+      if (rawRemColF > 0.25 && currRange.maxCol === curr.col) {
+        session.attemptedBlockedCell = { row: curr.row, col: curr.col + 1 }
+      } else if (rawRemColF < -0.25 && currRange.minCol === curr.col) {
+        session.attemptedBlockedCell = { row: curr.row, col: curr.col - 1 }
+      }
+    } else if (rawRemRowF > 0.25 && currRange.maxRow === curr.row) {
+      session.attemptedBlockedCell = { row: curr.row + 1, col: curr.col }
+    } else if (rawRemRowF < -0.25 && currRange.minRow === curr.row) {
+      session.attemptedBlockedCell = { row: curr.row - 1, col: curr.col }
+    }
+
+    let subX = 0
+    let subY = 0
+    if (Math.abs(remColF) >= Math.abs(remRowF)) {
+      subX = remColF * stepPx
+    } else {
+      subY = remRowF * stepPx
+    }
+
+    session.offsetX = (curr.col - startCol) * stepPx + subX
+    session.offsetY = (curr.row - startRow) * stepPx + subY
     flushDragTransform(session)
   }
 
@@ -511,29 +591,28 @@ export function MotionBoard({
     const session = dragSessionRef.current
     if (!session || e.pointerId !== session.pointerId) return
     dragSessionRef.current = null
-    updateTargetApproachAttr(false)
-    setDragPreview(null)
 
     const {
       targetType,
       blockId,
-      orientation,
-      stepPx,
+      metrics,
       startRow,
       startCol,
-      range,
       offsetX,
       offsetY,
       attemptedBlockedCell,
       element,
     } = session
+    const { stepPx } = metrics
+
     element.removeAttribute('data-dragging')
     element.style.transition = ''
     if (element.hasPointerCapture?.(e.pointerId)) {
       element.releasePointerCapture?.(e.pointerId)
     }
-    if (targetType === 'ball' && ballVisualRef.current) {
-      ballVisualRef.current.style.transform = ''
+
+    if (targetType === 'ball') {
+      setIsDraggingBall(false)
     }
 
     if (cancelled) {
@@ -542,28 +621,56 @@ export function MotionBoard({
       return
     }
 
-    let deltaCol = Math.round(offsetX / stepPx)
-    let deltaRow = Math.round(offsetY / stepPx)
+    if (targetType === 'ball') {
+      const segments = compressBallPathToMoves(session.pathCells)
+      const dest = session.pathCells[session.pathCells.length - 1] ?? {
+        row: startRow,
+        col: startCol,
+      }
 
-    // Snap directly into reachable target hole when dragged close to it, preventing overshoot
-    if (targetType === 'ball' && isTargetReachable) {
-      if (orientation === 'horizontal' && startRow === board.target.row) {
-        const targetColDelta = board.target.col - startCol
-        if (Math.abs(offsetX - targetColDelta * stepPx) <= stepPx * 0.6) {
-          deltaCol = clamp(targetColDelta, range.minCol - startCol, range.maxCol - startCol)
-          deltaRow = 0
+      if (segments.length === 0 || (dest.row === startRow && dest.col === startCol)) {
+        triggerSnapTransition('ball')
+        element.style.transform = buildRestTransform(startCol, startRow)
+        if (attemptedBlockedCell) {
+          triggerBlockedCellFeedback(attemptedBlockedCell)
         }
-      } else if (orientation === 'vertical' && startCol === board.target.col) {
-        const targetRowDelta = board.target.row - startRow
-        if (Math.abs(offsetY - targetRowDelta * stepPx) <= stepPx * 0.6) {
-          deltaRow = clamp(targetRowDelta, range.minRow - startRow, range.maxRow - startRow)
-          deltaCol = 0
+        return
+      }
+
+      // Re-verify complete path sequentially against the existing engine
+      let checkBoard = board
+      for (const seg of segments) {
+        const res = applyMotionMove(checkBoard, seg)
+        if (!res.moved) {
+          triggerSnapTransition('ball')
+          element.style.transform = buildRestTransform(startCol, startRow)
+          triggerBlockedCellFeedback(attemptedBlockedCell ?? { row: dest.row, col: dest.col })
+          return
+        }
+        checkBoard = res.board
+      }
+
+      triggerSnapTransition('ball')
+      element.style.transform = buildRestTransform(dest.col, dest.row)
+      soundHooks.onSlide?.()
+
+      if (segments.length === 1) {
+        onMove(segments[0]!)
+      } else if (onBallPathMove) {
+        onBallPathMove(segments)
+      } else {
+        for (const seg of segments) {
+          onMove(seg)
         }
       }
+      return
     }
 
+    const deltaCol = Math.round(offsetX / stepPx)
+    const deltaRow = Math.round(offsetY / stepPx)
+
     if (deltaCol === 0 && deltaRow === 0) {
-      triggerSnapTransition(targetType === 'ball' ? 'ball' : (blockId ?? ''))
+      triggerSnapTransition(blockId ?? '')
       element.style.transform = buildRestTransform(startCol, startRow)
       if (attemptedBlockedCell) {
         triggerBlockedCellFeedback(attemptedBlockedCell)
@@ -571,26 +678,28 @@ export function MotionBoard({
       return
     }
 
-    const nextRow = startRow + deltaRow
-    const nextCol = startCol + deltaCol
-    triggerSnapTransition(targetType === 'ball' ? 'ball' : (blockId ?? ''))
+    const nextRow = clamp(startRow + deltaRow, 0, MOTION_GRID_SIZE - 1)
+    const nextCol = clamp(startCol + deltaCol, 0, MOTION_GRID_SIZE - 1)
+
+    const candidateMove: MotionMove = {
+      kind: 'block',
+      blockId: blockId ?? '',
+      toRow: nextRow,
+      toCol: nextCol,
+    }
+
+    const validation = applyMotionMove(board, candidateMove)
+    if (!validation.moved) {
+      triggerSnapTransition(blockId ?? '')
+      element.style.transform = buildRestTransform(startCol, startRow)
+      triggerBlockedCellFeedback(attemptedBlockedCell ?? { row: nextRow, col: nextCol })
+      return
+    }
+
+    triggerSnapTransition(blockId ?? '')
     element.style.transform = buildRestTransform(nextCol, nextRow)
     soundHooks.onSlide?.()
-
-    if (targetType === 'ball') {
-      onMove({
-        kind: 'ball',
-        toRow: nextRow,
-        toCol: nextCol,
-      })
-    } else if (blockId) {
-      onMove({
-        kind: 'block',
-        blockId,
-        toRow: nextRow,
-        toCol: nextCol,
-      })
-    }
+    onMove(candidateMove)
   }
 
   const handleBallKeyDown = (e: React.KeyboardEvent) => {
@@ -606,13 +715,12 @@ export function MotionBoard({
 
     const nextRow = board.ball.row + dRow
     const nextCol = board.ball.col + dCol
-    const range = getBallSlideRange(board)
-    const canMove =
-      nextRow >= range.minRow &&
-      nextRow <= range.maxRow &&
-      nextCol >= range.minCol &&
-      nextCol <= range.maxCol
-    if (canMove) {
+    const validation = applyMotionMove(board, {
+      kind: 'ball',
+      toRow: nextRow,
+      toCol: nextCol,
+    })
+    if (validation.moved) {
       soundHooks.onSlide?.()
     } else {
       triggerBlockedCellFeedback({ row: nextRow, col: nextCol })
@@ -662,14 +770,10 @@ export function MotionBoard({
               const cellKey = `${r},${c}`
               const isWall = wallSet.has(cellKey)
               const isTarget = r === board.target.row && c === board.target.col
-              const isReachableByBall = ballReachableSet.has(cellKey)
-              const isDragPreview = dragPreview?.previewKeys.has(cellKey) ?? false
-              const isSnapTarget = dragPreview?.snapKey === cellKey
 
               return (
                 <div
                   key={cellKey}
-                  ref={isTarget ? targetCellRef : undefined}
                   role="gridcell"
                   aria-label={
                     isTarget
@@ -678,35 +782,12 @@ export function MotionBoard({
                         ? `Fixed wall row ${r + 1} column ${c + 1}`
                         : `Empty cell row ${r + 1} column ${c + 1}`
                   }
-                  onClick={() => {
-                    if (isInteractive && isReachableByBall) {
-                      soundHooks.onSlide?.()
-                      onMove({ kind: 'ball', toRow: r, toCol: c })
-                    }
-                  }}
                   className={cn(
                     'az-motion-cell',
                     isWall && 'az-motion-cell--wall',
                     isTarget && 'az-motion-cell--target',
-                    !isWall && isReachableByBall && 'az-motion-cell--reachable',
-                    isDragPreview && 'az-motion-cell--preview',
-                    isSnapTarget && 'az-motion-cell--snap-target',
                   )}
-                >
-                  {!isTarget && isReachableByBall && (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'rounded-full transition-all duration-150',
-                        isSnapTarget
-                          ? 'size-3 bg-[#38BDF8] shadow-[0_0_10px_rgba(56,189,248,0.8)]'
-                          : isDragPreview
-                            ? 'size-2.5 bg-[#38BDF8]/80'
-                            : 'size-1.5 bg-[#38BDF8]/45',
-                      )}
-                    />
-                  )}
-                </div>
+                />
               )
             }),
           )}
@@ -739,7 +820,6 @@ export function MotionBoard({
                   className="az-motion-rock overflow-hidden"
                   data-thud={isThudding ? 'true' : 'false'}
                 >
-                  {/* Subtle stone crack lines */}
                   <svg
                     viewBox="0 0 100 100"
                     preserveAspectRatio="none"
@@ -789,7 +869,6 @@ export function MotionBoard({
           }}
           className="pointer-events-none absolute z-[5] grid place-items-center"
         >
-          {/* Expanding ripple ring */}
           <span
             aria-hidden="true"
             className={cn(
@@ -797,7 +876,6 @@ export function MotionBoard({
               isSolvedState ? 'border-[#4ADE80]' : 'border-[#38BDF8]',
             )}
           />
-          {/* Pulsing glow ring */}
           <span
             aria-hidden="true"
             className={cn(
@@ -807,7 +885,6 @@ export function MotionBoard({
                 : 'shadow-[0_0_14px_2px_rgba(56,189,248,0.65)] ring-2 ring-[#38BDF8]',
             )}
           />
-          {/* Metallic rim + black core */}
           <span
             aria-hidden="true"
             className="relative grid size-[80%] place-items-center rounded-full border-2 border-[#2B2F35] bg-[radial-gradient(circle_at_50%_55%,#000000_0%,#050507_62%,#0A0A0A_100%)] shadow-[inset_0_3px_8px_rgba(0,0,0,0.95),inset_0_1px_1px_rgba(255,255,255,0.2),0_1px_0_rgba(255,255,255,0.12)]"
@@ -817,7 +894,6 @@ export function MotionBoard({
             </span>
           </span>
 
-          {/* Particle burst on win */}
           {isSolvedState && (
             <span
               aria-hidden="true"
@@ -850,13 +926,16 @@ export function MotionBoard({
             <button
               key={block.id}
               type="button"
+              draggable={false}
               disabled={!isInteractive}
               data-snapping={snappingTarget === block.id ? 'true' : 'false'}
               aria-label={`${block.orientation} block ${block.id}, length ${block.length} at row ${block.row + 1} column ${block.col + 1}`}
+              onDragStart={(e) => e.preventDefault()}
               onPointerDown={(e) => startBlockDrag(e, block)}
               onPointerMove={handlePointerMove}
               onPointerUp={(e) => finishDrag(e, false)}
               onPointerCancel={(e) => finishDrag(e, true)}
+              onLostPointerCapture={(e) => finishDrag(e, true)}
               onKeyDown={(e) => handleBlockKeyDown(e, block)}
               style={{
                 left: 0,
@@ -904,19 +983,22 @@ export function MotionBoard({
           )
         })}
 
-        {/* Glossy 3D Red Ball Layer (z-20) */}
+        {/* Glossy 3D Red Ball Layer (z-20, z-30 while dragging) */}
         <button
           type="button"
+          draggable={false}
           disabled={!isInteractive}
           data-draggable={isInteractive ? 'true' : 'false'}
           data-solved={isSolvedState ? 'true' : 'false'}
           data-snapping={snappingTarget === 'ball' ? 'true' : 'false'}
           data-invalid={invalidFeedback ? 'true' : 'false'}
           aria-label={`Red ball at row ${board.ball.row + 1} column ${board.ball.col + 1}`}
+          onDragStart={(e) => e.preventDefault()}
           onPointerDown={startBallDrag}
           onPointerMove={handlePointerMove}
           onPointerUp={(e) => finishDrag(e, false)}
           onPointerCancel={(e) => finishDrag(e, true)}
+          onLostPointerCapture={(e) => finishDrag(e, true)}
           onKeyDown={handleBallKeyDown}
           style={{
             left: 0,
@@ -927,34 +1009,19 @@ export function MotionBoard({
           }}
           className={cn(
             'az-motion-ball-btn absolute z-20 grid touch-none select-none place-items-center transition-transform duration-[160ms] ease-out focus-visible:z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101214] motion-reduce:transition-none',
-            isInteractive ? 'cursor-grab active:cursor-grabbing' : 'cursor-default',
+            isDraggingBall && 'z-30',
+            isInteractive
+              ? isDraggingBall
+                ? 'cursor-grabbing'
+                : 'cursor-grab active:cursor-grabbing'
+              : 'cursor-default',
           )}
         >
-          {/* Short motion trail during slide */}
-          {ballTrail && !isSolvedState && (
-            <span
-              aria-hidden="true"
-              className={cn(
-                'az-motion-ball-trail pointer-events-none absolute rounded-full bg-gradient-to-r from-[#FF6B6B]/0 via-[#C81E1E]/35 to-[#FF6B6B]/0 opacity-75 blur-[1px]',
-                ballTrail.axis === 'horizontal'
-                  ? 'h-[48%] w-[85%]'
-                  : 'h-[85%] w-[48%] bg-gradient-to-b',
-                ballTrail.axis === 'horizontal'
-                  ? ballTrail.dir > 0
-                    ? '-translate-x-3'
-                    : 'translate-x-3'
-                  : ballTrail.dir > 0
-                    ? '-translate-y-3'
-                    : 'translate-y-3',
-              )}
-            />
-          )}
-
           {/* Soft elliptical ground shadow */}
           {!isSolvedState && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-[10%] h-[16%] w-[58%] rounded-full bg-black/65 blur-[2px] transition-transform duration-150"
+              className="az-motion-ball-shadow pointer-events-none absolute bottom-[10%] h-[16%] w-[58%] rounded-full bg-black/65 blur-[2px] transition-all duration-150"
             />
           )}
 
@@ -966,15 +1033,14 @@ export function MotionBoard({
             )}
           >
             <span
-              ref={ballVisualRef}
               data-testid="motion-red-ball-visual"
               style={{
-                transform: `rotate(${ballRollDeg}deg)`,
+                transform: isDraggingBall ? undefined : `rotate(${ballRollDeg}deg)`,
               }}
               className={cn(
-                'az-motion-ball-sphere relative block size-[70%] rounded-full transition-transform duration-150 ease-out',
+                'az-motion-ball-sphere relative block size-[70%] rounded-full',
                 hintMove?.kind === 'ball' &&
-                  'ring-2 ring-[#38BDF8] ring-offset-2 ring-offset-[#101214]',
+                'ring-2 ring-[#38BDF8] ring-offset-2 ring-offset-[#101214]',
                 invalidFeedback && 'ring-2 ring-[#F87171]',
               )}
             />
