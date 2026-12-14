@@ -42,6 +42,57 @@ function upsertCanonicalLink(href: string) {
   link.setAttribute('href', href)
 }
 
+interface TrustedScriptValue {
+  readonly __brand?: 'TrustedScript'
+}
+
+interface TrustedTypesJsonLdPolicy {
+  createScript(input: string): TrustedScriptValue
+}
+
+interface TrustedTypesFactoryLike {
+  createPolicy(
+    name: string,
+    rules: { createScript: (input: string) => string },
+  ): TrustedTypesJsonLdPolicy
+}
+
+let cachedJsonLdPolicy: TrustedTypesJsonLdPolicy | null | undefined
+
+function getJsonLdPolicy(): TrustedTypesJsonLdPolicy | null {
+  if (cachedJsonLdPolicy !== undefined) return cachedJsonLdPolicy
+  if (typeof window === 'undefined') {
+    cachedJsonLdPolicy = null
+    return null
+  }
+
+  const factory = (window as Window & { trustedTypes?: TrustedTypesFactoryLike }).trustedTypes
+  if (!factory || typeof factory.createPolicy !== 'function') {
+    cachedJsonLdPolicy = null
+    return null
+  }
+
+  try {
+    cachedJsonLdPolicy = factory.createPolicy('aptizaro-jsonld', {
+      createScript(rawJson: string) {
+        // Validate JSON syntax before wrapping as TrustedScript and escape '<' to prevent </script> breakout.
+        JSON.parse(rawJson)
+        return rawJson.replace(/</g, '\\u003c')
+      },
+    })
+  } catch {
+    cachedJsonLdPolicy = null
+  }
+
+  return cachedJsonLdPolicy
+}
+
+function serializeJsonLd(schema: JsonLdObject): string | TrustedScriptValue {
+  const safeJson = JSON.stringify(schema).replace(/</g, '\\u003c')
+  const policy = getJsonLdPolicy()
+  return policy ? policy.createScript(safeJson) : safeJson
+}
+
 function syncRouteJsonLd(schemas: readonly JsonLdObject[]) {
   if (typeof document === 'undefined') return
   document.head.querySelectorAll('script[data-az-route-schema="true"]').forEach((node) => {
@@ -52,7 +103,7 @@ function syncRouteJsonLd(schemas: readonly JsonLdObject[]) {
     const script = document.createElement('script')
     script.type = 'application/ld+json'
     script.setAttribute('data-az-route-schema', 'true')
-    script.textContent = JSON.stringify(schema)
+    script.textContent = serializeJsonLd(schema) as string
     document.head.appendChild(script)
   }
 }

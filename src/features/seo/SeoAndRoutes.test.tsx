@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { render, screen, waitFor } from '@testing-library/react'
@@ -186,6 +187,20 @@ describe('SEO configuration, trust pages, landing pages & publishing files', () 
     }
 
     const headers = readFileSync(resolve(rootDir, 'public/_headers'), 'utf8')
+    expect(headers).toContain('Strict-Transport-Security: max-age=31536000')
+    expect(headers).not.toContain('includeSubDomains')
+    expect(headers).not.toContain('preload')
+    expect(headers).toContain('Cross-Origin-Opener-Policy: same-origin-allow-popups')
+    expect(headers).toContain('Content-Security-Policy:')
+    expect(headers).toContain("default-src 'self'")
+    expect(headers).toContain("script-src 'self' 'sha256-")
+    expect(headers).toContain("object-src 'none'")
+    expect(headers).toContain("frame-ancestors 'none'")
+    expect(headers).toContain('trusted-types aptizaro-jsonld')
+    expect(headers).toContain("require-trusted-types-for 'script'")
+    expect(headers).toContain('upgrade-insecure-requests')
+    expect(headers).not.toContain("'unsafe-eval'")
+    expect(headers).toContain('X-Frame-Options: DENY')
     expect(headers).toContain('X-Content-Type-Options: nosniff')
     expect(headers).toContain('Referrer-Policy: strict-origin-when-cross-origin')
     expect(headers).toContain('Cache-Control: public, max-age=0, must-revalidate')
@@ -211,5 +226,13 @@ describe('SEO configuration, trust pages, landing pages & publishing files', () 
       expect(redirects).not.toContain(`${privRoute} /index.html 200`)
     }
     expect(INDEXABLE_PUBLIC_PATHS).toHaveLength(17)
+
+    // Ensure CSP inline script hash matches LF-normalized index.html inline script
+    const indexHtml = readFileSync(resolve(rootDir, 'index.html'), 'utf8')
+    const inlineMatch = indexHtml.match(/<script>([\s\S]*?)<\/script>/)
+    expect(inlineMatch).not.toBeNull()
+    const normalizedScript = (inlineMatch?.[1] ?? '').replace(/\r\n/g, '\n')
+    const expectedHash = `sha256-${createHash('sha256').update(normalizedScript).digest('base64')}`
+    expect(headers).toContain(expectedHash)
   })
 })
