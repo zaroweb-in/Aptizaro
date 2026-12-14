@@ -32,6 +32,11 @@ const MotionChallengeGame = lazy(() =>
     default: m.MotionChallengeGame,
   })),
 )
+const QueensChallengeGame = lazy(() =>
+  import('@/features/games/engines/queens-challenge/QueensChallengeGame').then((m) => ({
+    default: m.QueensChallengeGame,
+  })),
+)
 const SwitchChallengeGame = lazy(() =>
   import('@/features/games/engines/switch-challenge/SwitchChallengeGame').then((m) => ({
     default: m.SwitchChallengeGame,
@@ -81,6 +86,7 @@ export function GameDetailPage() {
   const isPlayableEngine =
     game.slug === 'geo-sudoku' ||
     game.slug === 'grid-challenge' ||
+    game.slug === 'queens-challenge' ||
     game.slug === 'switch-challenge' ||
     game.slug === 'motion-challenge'
 
@@ -120,6 +126,8 @@ export function GameDetailPage() {
                 <GeoSudokuGame />
               ) : game.slug === 'grid-challenge' ? (
                 <GridChallengeGame />
+              ) : game.slug === 'queens-challenge' ? (
+                <QueensChallengeGame />
               ) : game.slug === 'switch-challenge' ? (
                 <SwitchChallengeGame />
               ) : (

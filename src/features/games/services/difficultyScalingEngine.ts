@@ -616,3 +616,78 @@ export function getGridChallengeLevelScaling(rawLevelNumber: number): GridChalle
     pointsPerCorrect: 10,
   }
 }
+
+export type QueensDifficulty = 'easy' | 'medium' | 'hard' | 'expert'
+
+export const QUEENS_DIFFICULTY_ORDER: readonly QueensDifficulty[] = [
+  'easy',
+  'medium',
+  'hard',
+  'expert',
+]
+
+export const QUEENS_DIFFICULTY_LABELS: Record<QueensDifficulty, string> = {
+  easy: 'Easy',
+  medium: 'Medium',
+  hard: 'Hard',
+  expert: 'Expert',
+}
+
+export interface QueensChallengeLevelScaling {
+  readonly difficulty: QueensDifficulty
+  readonly difficultyLabel: string
+  readonly levelNumber: number
+  readonly boardSize: 4 | 5 | 6 | 7 | 8 | 9 | 10
+  readonly hintAllowed: boolean
+  readonly pointsPerCorrect: number
+}
+
+export function getQueensChallengeLevelScaling(
+  difficulty: QueensDifficulty,
+  levelNumber: number,
+): QueensChallengeLevelScaling {
+  const safeLevel = Math.max(1, Math.floor(levelNumber))
+  const difficultyLabel = QUEENS_DIFFICULTY_LABELS[difficulty]
+
+  if (difficulty === 'easy') {
+    return {
+      difficulty,
+      difficultyLabel,
+      levelNumber: safeLevel,
+      boardSize: safeLevel <= 3 ? 4 : 5,
+      hintAllowed: true,
+      pointsPerCorrect: 10,
+    }
+  }
+
+  if (difficulty === 'medium') {
+    return {
+      difficulty,
+      difficultyLabel,
+      levelNumber: safeLevel,
+      boardSize: safeLevel <= 2 ? 5 : 6,
+      hintAllowed: true,
+      pointsPerCorrect: 10,
+    }
+  }
+
+  if (difficulty === 'hard') {
+    return {
+      difficulty,
+      difficultyLabel,
+      levelNumber: safeLevel,
+      boardSize: safeLevel <= 3 ? 7 : 8,
+      hintAllowed: true,
+      pointsPerCorrect: 10,
+    }
+  }
+
+  return {
+    difficulty,
+    difficultyLabel,
+    levelNumber: safeLevel,
+    boardSize: safeLevel <= 2 ? 8 : safeLevel <= 5 ? 9 : 10,
+    hintAllowed: true,
+    pointsPerCorrect: 10,
+  }
+}

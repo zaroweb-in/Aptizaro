@@ -172,6 +172,8 @@ function AnswerReview({
             `Scored: ${perf.correctAnswers ?? 0}/${perf.scoredQuestions ?? 1} correct`}
           {perf.gameSlug === 'grid-challenge' &&
             `Symmetry: ${formatPercentDisplay(perf.symmetryAccuracyPercent ?? 0)} · Recall: ${formatPercentDisplay(perf.recallAccuracyPercent ?? 0)} (${perf.recallMatchedPositions ?? 0}/${perf.recallRequiredPositions ?? 0})`}
+          {perf.gameSlug === 'queens-challenge' &&
+            `${perf.queensDifficulty ? `${perf.queensDifficulty.charAt(0).toUpperCase()}${perf.queensDifficulty.slice(1)}` : 'Classic'}${perf.boardSize ? ` (${perf.boardSize}×${perf.boardSize})` : ''} · Placements: ${perf.correctPlacements ?? 0} valid · ${perf.wrongPlacements ?? 0} ${(perf.wrongPlacements ?? 0) === 1 ? 'mismatch' : 'mismatches'}`}
           {perf.timeEfficiencyPercent !== null
             ? ` · Time efficiency: ${formatPercentDisplay(perf.timeEfficiencyPercent)}`
             : ''}

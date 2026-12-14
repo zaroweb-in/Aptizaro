@@ -164,4 +164,42 @@ export const GAME_GUIDES: Partial<Record<GameSlug, GameGuideContent>> = {
       label: 'Read our guide on placement game drills',
     },
   },
+  'queens-challenge': {
+    slug: 'queens-challenge',
+    whatItTrains:
+      'Queens Challenge (Region Queens) builds multi-constraint deduction by combining row, column, irregular colored-region, and full diagonal rules on 4×4 to 10×10 boards starting completely open.',
+    skillsPracticed: [
+      'Enforcing one queen per row, column, and irregular colored region simultaneously',
+      'Eliminating full diagonal attack lines alongside regional boundary pruning',
+      'Using Mark X elimination notes to narrow valid candidates before placing queens',
+      'Maintaining clean accuracy—conflicting placements record permanent mismatches',
+    ],
+    howToPlaySteps: [
+      'Select Easy, Medium, Hard, or Expert before starting your run.',
+      'Place exactly one queen in every row, column, and colored region so no two queens share any diagonal.',
+      'Use Mark X mode (or right-click) to rule out squares, and click any placed queen to remove it if needed.',
+      'Solve all constraints to earn points and a 3-star completion rating, then choose Next Level, Next Difficulty, or Replay Level.',
+    ],
+    improvementTips: [
+      'Inspect small or narrow colored regions first—every region must contain exactly one queen, which often eliminates rows or columns immediately.',
+      'Rule out attacked cells with Mark X notes before placing a queen so you avoid accidental diagonal or region mismatches.',
+      'Remember that removing or undoing a misplaced queen frees the tile without erasing recorded mismatches.',
+    ],
+    timedSessionExplanation:
+      'Queens Challenge runs a per-puzzle upward stopwatch starting at 00:00 with no countdown limit. Solving a board opens the completion summary with your 3-star rating, solving time, accuracy, mismatches, and score before advancing.',
+    relatedGames: [
+      {
+        slug: 'geo-sudoku',
+        reason: 'Cross-train row and column uniqueness elimination on constraint grids.',
+      },
+      {
+        slug: 'motion-challenge',
+        reason: 'Practise multi-step spatial planning and pathfinding lookahead.',
+      },
+    ],
+    relatedGuidePath: {
+      to: '/aptitude-games-for-placements',
+      label: 'Explore placement logic game strategies',
+    },
+  },
 }

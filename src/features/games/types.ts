@@ -15,7 +15,7 @@ export type EndlessDifficultyBandId =
 export type RoundOutcome = 'correct' | 'incorrect' | 'skipped'
 
 export type PlayableGameSlug =
-  'motion-challenge' | 'geo-sudoku' | 'switch-challenge' | 'grid-challenge'
+  'motion-challenge' | 'geo-sudoku' | 'switch-challenge' | 'grid-challenge' | 'queens-challenge'
 
 export interface RoundPerformanceTelemetry {
   readonly telemetryVersion: 2
@@ -32,6 +32,8 @@ export interface RoundPerformanceTelemetry {
   readonly extraMoves?: number
   readonly correctPlacements?: number
   readonly wrongPlacements?: number
+  readonly queensDifficulty?: 'easy' | 'medium' | 'hard' | 'expert'
+  readonly boardSize?: number
   readonly correctAnswers?: number
   readonly scoredQuestions?: number
   readonly symmetryCorrectCount?: number

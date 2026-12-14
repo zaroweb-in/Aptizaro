@@ -129,11 +129,12 @@ export const GAMES_CATALOGUE: readonly GameDefinition[] = [
     area: 'Strategic reasoning',
     skillGroup: 'memory-strategy',
     difficulty: 'advanced',
-    description: 'Apply constraints to solve the queens puzzle.',
+    description: 'Place one queen per row, column, and colored region with no diagonal attacks.',
     overview:
-      'Place one queen per row, column, and colored region while preventing any two queens from touching diagonally or orthogonally.',
-    focusSkills: ['Constraint satisfaction', 'Backtracking strategy', 'Logical pruning'],
-    sessionFormat: 'Region-constrained placement puzzles',
+      'Solve irregular Region Queens puzzles on 4×4 to 10×10 boards across Easy, Medium, Hard, and Expert modes with Mark X notes, upward per-round timing, and 3-star accuracy ratings.',
+    focusSkills: ['Region constraint deduction', 'Diagonal elimination', 'Backtracking pruning'],
+    sessionFormat: 'Region Queens · Upward stopwatch',
+    playable: true,
   },
 ] as const
 

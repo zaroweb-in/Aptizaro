@@ -5,10 +5,12 @@ import {
   computeGridRoundPerformance,
   computeMotionRoundPerformance,
   computeProgressAnalytics,
+  computeQueensChallengeRoundPerformance,
   computeSessionSummaryFromResults,
   computeSwitchRoundPerformance,
   computeTimeEfficiencyPercent,
   evaluateStoredAttemptMetrics,
+  extractRoundMistakesCount,
 } from '@/features/games/services/performanceAnalytics'
 import type { RoundPerformanceTelemetry, ScoredRoundResult } from '@/features/games/types'
 import type { AttemptAnswer, GameAttempt, Json } from '@/lib/database.types'
@@ -555,5 +557,46 @@ describe('performanceAnalytics: per-game formulas, time efficiency, legacy safet
 
     // Overall average = arithmetic mean of available game averages: (50 + 100) / 2 = 75%
     expect(analytics.overallAverageAccuracy).toBe(75)
+  })
+
+  it('computes Queens Challenge placement accuracy and preserves mismatch count across analytics', () => {
+    const cleanRound = computeQueensChallengeRoundPerformance({
+      difficulty: 'medium',
+      boardSize: 6,
+      levelNumber: 3,
+      correctPlacements: 5,
+      wrongPlacements: 0,
+      elapsedSeconds: 20,
+      hintUsed: false,
+      skipped: false,
+    })
+    expect(cleanRound.roundAccuracyPercent).toBe(100)
+    expect(extractRoundMistakesCount(cleanRound)).toBe(0)
+
+    const partialRound = computeQueensChallengeRoundPerformance({
+      difficulty: 'hard',
+      boardSize: 7,
+      levelNumber: 2,
+      correctPlacements: 6,
+      wrongPlacements: 2,
+      elapsedSeconds: 32,
+      hintUsed: false,
+      skipped: false,
+    })
+    expect(partialRound.roundAccuracyPercent).toBe(75)
+    expect(extractRoundMistakesCount(partialRound)).toBe(2)
+
+    const skippedRound = computeQueensChallengeRoundPerformance({
+      difficulty: 'expert',
+      boardSize: 9,
+      levelNumber: 4,
+      correctPlacements: 2,
+      wrongPlacements: 1,
+      elapsedSeconds: 18,
+      hintUsed: false,
+      skipped: true,
+    })
+    expect(skippedRound.roundAccuracyPercent).toBe(0)
+    expect(extractRoundMistakesCount(skippedRound)).toBe(1)
   })
 })

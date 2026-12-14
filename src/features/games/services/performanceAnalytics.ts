@@ -3,7 +3,9 @@ import {
   getGeoSudokuLevelScaling,
   getGridChallengeLevelScaling,
   getMotionChallengeLevelScaling,
+  getQueensChallengeLevelScaling,
   getSwitchChallengeLevelScaling,
+  type QueensDifficulty,
 } from '@/features/games/services/difficultyScalingEngine'
 import type {
   PlayableGameSlug,
@@ -54,6 +56,10 @@ export function computeExpectedTimeSeconds(
     case 'grid-challenge': {
       const scaling = getGridChallengeLevelScaling(level)
       return Math.round(4 + 2.3 + scaling.sequenceLength * 1.1)
+    }
+    case 'queens-challenge': {
+      const scaling = getQueensChallengeLevelScaling('medium', level)
+      return Math.round(scaling.boardSize * 4.5)
     }
   }
 }
@@ -236,6 +242,48 @@ export function computeGridRoundPerformance(params: {
   }
 }
 
+export function computeQueensChallengeRoundPerformance(params: {
+  difficulty: QueensDifficulty
+  boardSize: number
+  levelNumber: number
+  correctPlacements: number
+  wrongPlacements: number
+  elapsedSeconds?: number
+  hintUsed?: boolean
+  skipped?: boolean
+}): RoundPerformanceTelemetry {
+  const scaling = getQueensChallengeLevelScaling(params.difficulty, params.levelNumber)
+  const expectedTimeSeconds = Math.round(scaling.boardSize * 4.5)
+  const correctPlacements = Math.max(0, Math.floor(params.correctPlacements))
+  const wrongPlacements = Math.max(0, Math.floor(params.wrongPlacements))
+  const totalAttempts = correctPlacements + wrongPlacements
+
+  const roundAccuracyPercent = params.skipped
+    ? 0
+    : totalAttempts > 0
+      ? roundPercent((correctPlacements / totalAttempts) * 100)
+      : 100
+
+  const strictSuccess = !params.skipped && wrongPlacements === 0 && correctPlacements > 0
+  const timeEfficiencyPercent =
+    params.elapsedSeconds !== undefined
+      ? computeTimeEfficiencyPercent(expectedTimeSeconds, params.elapsedSeconds, strictSuccess)
+      : null
+
+  return {
+    telemetryVersion: 2,
+    gameSlug: 'queens-challenge',
+    roundAccuracyPercent,
+    expectedTimeSeconds,
+    timeEfficiencyPercent,
+    hintUsed: params.hintUsed,
+    correctPlacements,
+    wrongPlacements,
+    queensDifficulty: params.difficulty,
+    boardSize: params.boardSize,
+  }
+}
+
 export function finalizeRoundPerformanceWithTiming(
   performance: RoundPerformanceTelemetry,
   outcome: ScoredRoundResult['outcome'],
@@ -275,6 +323,8 @@ export function extractRoundMistakesCount(
         (performance.recallRequiredPositions ?? 0) - (performance.recallMatchedPositions ?? 0)
       return symErrors + recallErrors
     }
+    case 'queens-challenge':
+      return performance.wrongPlacements ?? 0
   }
 }
 

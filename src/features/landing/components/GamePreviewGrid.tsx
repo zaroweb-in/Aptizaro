@@ -21,6 +21,8 @@ const ARENA_PLAYABLE_COPY: Record<string, string> = {
     'Test your logical thinking through engaging switching and sequencing puzzles.',
   'grid-challenge':
     'Memorize target dots in 4s, solve a 3s vertical symmetry check, and recall exact order on 6×6–10×10 grids.',
+  'queens-challenge':
+    'Place one queen per row, column, and colored region across 4×4–10×10 boards with no diagonal attacks.',
 }
 
 export function GamePreviewGrid() {

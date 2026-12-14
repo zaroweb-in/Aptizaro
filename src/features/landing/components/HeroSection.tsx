@@ -9,9 +9,9 @@ import { getGameAccentStyle } from '@/features/games/gameVisualConfig'
 import type { GameSlug } from '@/features/games/registry'
 
 const platformSpecs = [
-  { metric: '04', label: 'Live cognitive games' },
+  { metric: '05', label: 'Live cognitive games' },
   { metric: '06:00', label: 'Timed assessment runs' },
-  { metric: '04', label: 'Formats coming soon' },
+  { metric: '03', label: 'Formats coming soon' },
 ] as const
 
 const heroPreviewGames: readonly {

@@ -14,13 +14,13 @@ const corePillars = [
     icon: Brain,
     title: 'Interactive cognitive games',
     description:
-      'Build sharper mental agility across four playable challenges: Motion Challenge (spatial block pathfinding), Geo Sudoku (row and column elimination), Switch Challenge (sequential operator logic), and Grid Challenge (4s memorize, 3s vertical mirror symmetry, 10s ordered recall, and 3s result feedback).',
+      'Build sharper mental agility across five playable challenges: Motion Challenge (spatial block pathfinding), Geo Sudoku (row and column elimination), Switch Challenge (sequential operator logic), Grid Challenge (4s memorize, 3s vertical mirror symmetry, 10s ordered recall, and 3s result feedback), and Queens Challenge (Region Queens constraint deduction).',
   },
   {
     icon: Timer,
     title: 'Timed practice & steady pacing',
     description:
-      'Every playable game runs on a focused six-minute clock with automatic level progression. Students develop decision speed and composure under realistic time pressure instead of practicing untimed guesses.',
+      'Assessments combine focused six-minute runs with upward per-round stopwatch tracking in Queens Challenge. Students build decision speed, accuracy discipline, and composure under structured pacing.',
   },
   {
     icon: Compass,

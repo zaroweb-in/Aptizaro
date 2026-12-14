@@ -852,19 +852,27 @@ function QueensPreview() {
         stroke="var(--border)"
       />
       {Array.from({ length: 4 }).map((_, r) =>
-        Array.from({ length: 4 }).map((__, c) => (
-          <rect
-            key={`${r}-${c}`}
-            x={32 + c * 24}
-            y={26 + r * 24}
-            width="20"
-            height="20"
-            rx="3"
-            fill={(r + c) % 2 === 0 ? 'var(--bg)' : 'var(--surface-hover)'}
-            stroke="var(--border)"
-            strokeWidth="0.7"
-          />
-        )),
+        Array.from({ length: 4 }).map((__, c) => {
+          const regionFills = [
+            ['#FEF08A', '#FEF08A', '#BFDBFE', '#BFDBFE'],
+            ['#FEF08A', '#BBF7D0', '#BFDBFE', '#FBCFE8'],
+            ['#BBF7D0', '#BBF7D0', '#FBCFE8', '#FBCFE8'],
+            ['#BBF7D0', '#E9D5FF', '#E9D5FF', '#FBCFE8'],
+          ]
+          return (
+            <rect
+              key={`${r}-${c}`}
+              x={32 + c * 24}
+              y={26 + r * 24}
+              width="20"
+              height="20"
+              rx="3"
+              fill={regionFills[r]?.[c] ?? '#FEF08A'}
+              stroke="var(--border)"
+              strokeWidth="0.9"
+            />
+          )
+        }),
       )}
 
       {/* Brief conflict flash on diagonal cell (col 2, row 1 -> x=80, y=50) */}
@@ -892,10 +900,10 @@ function QueensPreview() {
             animation: `${q.anim} var(--game-preview-duration, 5.2s) ease-out infinite`,
           }}
         >
-          <circle cx={q.cx} cy={q.cy} r="7.5" fill="var(--game-color-soft)" />
+          <circle cx={q.cx} cy={q.cy} r="7.5" fill="rgba(17, 24, 39, 0.14)" />
           <path
             d={`M${q.cx - 5} ${q.cy + 3.5} L${q.cx - 6} ${q.cy - 2.5} L${q.cx - 2.5} ${q.cy} L${q.cx} ${q.cy - 4.5} L${q.cx + 2.5} ${q.cy} L${q.cx + 6} ${q.cy - 2.5} L${q.cx + 5} ${q.cy + 3.5} Z`}
-            fill="var(--game-color)"
+            fill="#111827"
           />
         </g>
       ))}

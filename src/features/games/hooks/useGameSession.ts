@@ -246,6 +246,35 @@ export function useGameSession({
     [autoAdvanceDelayMs, clearAutoAdvanceTimer],
   )
 
+  const advanceToNextRound = useCallback(
+    (overrideLevelNumber?: number, outcomeOverride?: RoundOutcome) => {
+      clearAutoAdvanceTimer()
+      if (liveLifecycleRef.current !== 'SCORED' && liveLifecycleRef.current !== 'SUBMITTED') {
+        return false
+      }
+      const nextLevelNumber =
+        overrideLevelNumber !== undefined
+          ? Math.max(1, Math.floor(overrideLevelNumber))
+          : liveHighestLevelRef.current
+      const lastOutcome =
+        outcomeOverride ??
+        liveResultsRef.current[liveResultsRef.current.length - 1]?.outcome ??
+        'correct'
+
+      submissionLockRef.current = false
+      liveUsedHintRef.current = false
+      liveCurrentLevelRef.current = nextLevelNumber
+      liveLifecycleRef.current = 'ACTIVE'
+      setPendingSubmission(null)
+      setUsedHintInRound(false)
+      setCurrentLevelNumber(nextLevelNumber)
+      onAdvanceLevelRef.current(nextLevelNumber, lastOutcome)
+      setLifecycle('ACTIVE')
+      return true
+    },
+    [clearAutoAdvanceTimer],
+  )
+
   const submitAnswer = useCallback(
     (
       puzzleId: string,
@@ -413,6 +442,7 @@ export function useGameSession({
     markHintUsed,
     submitAnswer,
     finalizeSubmittedScore,
+    advanceToNextRound,
     expireRun,
     abandonRun,
     interruptRun,

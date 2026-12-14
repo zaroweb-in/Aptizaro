@@ -100,9 +100,7 @@ describe('App & routing', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /who aptizaro is built for/i })).toBeInTheDocument()
     expect(screen.queryByText(/development roadmap|phase 1/i)).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: /who aptizaro is built for/i }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /who aptizaro is built for/i })).toBeInTheDocument()
     expect(screen.queryByText(/development roadmap|phase 1/i)).not.toBeInTheDocument()
     expect(document.title).toBe('About — AptiZaro')
   })
@@ -131,7 +129,7 @@ describe('App & routing', () => {
       'href',
       '/login',
     )
-    expect(screen.getAllByRole('link', { name: /play now/i })).toHaveLength(4)
+    expect(screen.getAllByRole('link', { name: /play now/i })).toHaveLength(5)
     expect(
       screen.getByRole('heading', { name: /your progress\. your growth\./i }),
     ).toBeInTheDocument()
