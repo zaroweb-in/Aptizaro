@@ -154,7 +154,11 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
       screen.queryByRole('button', { name: /choose difficulty|medium|hard|expert/i }),
     ).not.toBeInTheDocument()
     expect(screen.getByTestId('motion-current-moves')).toHaveTextContent('0')
-    expect(screen.getByTestId('motion-board-frame').className).toContain('md:max-w-[510px]')
+    expect(screen.getByTestId('motion-board-frame').className).toContain('az-motion-tray')
+    expect(screen.getByTestId('motion-current-moves').className).toContain('text-[#4ADE80]')
+    expect(screen.getByRole('button', { name: /^undo$/i }).className).toContain('h-10')
+    expect(screen.getByRole('button', { name: /solve \(0 pts\)/i }).className).toContain('h-10')
+    expect(screen.getByRole('button', { name: /^skip$/i }).className).toContain('h-10')
 
     const initialBoard = readBoardStateFromDom()
     const solved = solveMotionBoard(initialBoard)
@@ -363,5 +367,146 @@ describe('MotionBoard smooth pointer/touch dragging, no-bounce transforms & snap
       clientY: 102,
     })
     expect(onMove).toHaveBeenCalledWith({ kind: 'ball', toRow: 2, toCol: 5 })
+  })
+
+  it('shows drag path preview, recovers from small initial off-axis wobble, cancels cleanly, and triggers thud feedback on invalid rock drags without moving', () => {
+    const onMove = vi.fn()
+    const onSlide = vi.fn()
+    const onThud = vi.fn()
+    const onWin = vi.fn()
+
+    const rockBoard: MotionBoardState = {
+      ball: { row: 2, col: 1 },
+      target: { row: 2, col: 4 },
+      walls: [
+        { row: 2, col: 0 },
+        { row: 0, col: 2 },
+        { row: 0, col: 3 }, // contiguous 2-cell rock
+      ],
+      blocks: [{ id: 'b1', row: 3, col: 1, length: 2, orientation: 'horizontal', color: 'blue' }],
+    }
+
+    const { rerender } = render(
+      <MotionBoard
+        board={rockBoard}
+        lifecycle="ACTIVE"
+        isSolving={false}
+        soundHooks={{ onSlide, onThud, onWin }}
+        onMove={onMove}
+      />,
+    )
+
+    // Goal hole accessible label and multi-cell rock rendering
+    expect(screen.getByRole('img', { name: 'Goal hole' })).toBeInTheDocument()
+    const multiRock = screen.getByTestId('motion-rock-rock-h-0-2')
+    fireEvent.pointerDown(multiRock, { pointerId: 1, clientX: 50, clientY: 50 })
+    expect(multiRock).toHaveAttribute('data-thud', 'true')
+    expect(onThud).toHaveBeenCalledTimes(1)
+    expect(onMove).not.toHaveBeenCalled()
+
+    const ballBtn = screen.getByRole('button', { name: /^Red ball at row 3 column 2$/i })
+
+    // Dragging left into adjacent rock at (2, 0) fails cleanly with thud feedback and no move
+    onThud.mockClear()
+    fireEvent.pointerDown(ballBtn, {
+      pointerId: 2,
+      pointerType: 'mouse',
+      clientX: 100,
+      clientY: 100,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 2,
+      pointerType: 'mouse',
+      clientX: 70,
+      clientY: 100,
+    })
+    fireEvent.pointerUp(ballBtn, { pointerId: 2, pointerType: 'mouse', clientX: 70, clientY: 100 })
+    expect(onMove).not.toHaveBeenCalled()
+    expect(onThud).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('motion-rock-rock-s-2-0')).toHaveAttribute('data-thud', 'true')
+
+    // Small initial vertical wobble (+4px) then strong horizontal drag right (+110px) recovers horizontal axis & shows path preview
+    fireEvent.pointerDown(ballBtn, {
+      pointerId: 3,
+      pointerType: 'touch',
+      clientX: 100,
+      clientY: 100,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 3,
+      pointerType: 'touch',
+      clientX: 101,
+      clientY: 104,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 3,
+      pointerType: 'touch',
+      clientX: 210,
+      clientY: 104,
+    })
+
+    const previewTargetCell = screen.getByRole('gridcell', { name: 'Empty cell row 3 column 4' })
+    expect(previewTargetCell.className).toContain('az-motion-cell--preview')
+    expect(previewTargetCell.className).toContain('az-motion-cell--snap-target')
+
+    fireEvent.pointerUp(ballBtn, { pointerId: 3, pointerType: 'touch', clientX: 210, clientY: 104 })
+    expect(onSlide).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenCalledWith({ kind: 'ball', toRow: 2, toCol: 3 })
+
+    // Pointer cancel returns ball without triggering a move
+    onMove.mockClear()
+    fireEvent.pointerDown(ballBtn, {
+      pointerId: 4,
+      pointerType: 'touch',
+      clientX: 100,
+      clientY: 100,
+    })
+    fireEvent.pointerMove(ballBtn, {
+      pointerId: 4,
+      pointerType: 'touch',
+      clientX: 160,
+      clientY: 100,
+    })
+    fireEvent.pointerCancel(ballBtn, { pointerId: 4, pointerType: 'touch' })
+    expect(onMove).not.toHaveBeenCalled()
+
+    // Movable block drag fires onSlide and respects block constraints
+    onSlide.mockClear()
+    const blockBtn = screen.getByRole('button', {
+      name: /^horizontal block b1, length 2 at row 4 column 2$/i,
+    })
+    fireEvent.pointerDown(blockBtn, {
+      pointerId: 5,
+      pointerType: 'mouse',
+      clientX: 100,
+      clientY: 100,
+    })
+    fireEvent.pointerMove(blockBtn, {
+      pointerId: 5,
+      pointerType: 'mouse',
+      clientX: 210,
+      clientY: 100,
+    })
+    fireEvent.pointerUp(blockBtn, {
+      pointerId: 5,
+      pointerType: 'mouse',
+      clientX: 210,
+      clientY: 100,
+    })
+    expect(onSlide).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenCalledWith({ kind: 'block', blockId: 'b1', toRow: 3, toCol: 3 })
+
+    // Solved state invokes onWin and marks goal hole solved
+    rerender(
+      <MotionBoard
+        board={{ ...rockBoard, ball: { row: 2, col: 4 } }}
+        lifecycle="SUBMITTED"
+        isSolving={false}
+        soundHooks={{ onSlide, onThud, onWin }}
+        onMove={onMove}
+      />,
+    )
+    expect(onWin).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('motion-goal-hole')).toHaveAttribute('data-solved', 'true')
   })
 })

@@ -894,3 +894,435 @@
     opacity: 0 !important;
   }
 }
+
+/* ============================================================================
+   Motion Challenge: Dark Sky-Blue Theme, Tactile Blocks, Rocks, Goal & Ball
+   ============================================================================ */
+
+.az-motion-theme {
+  --bg: #0b0b0b;
+  --surface: #141414;
+  --surface-hover: #1a1a1a;
+  --border: #262626;
+  --border-strong: #363636;
+  --text: #f4f1ea;
+  --text-muted: #8a8a85;
+  --accent: #38bdf8;
+  --accent-ink: #0b0b0b;
+  --accent-text: #38bdf8;
+  --accent-tint: rgba(56, 189, 248, 0.12);
+  --accent-border: rgba(56, 189, 248, 0.45);
+  --az-chartreuse: #38bdf8;
+  --az-chartreuse-tint: rgba(56, 189, 248, 0.12);
+  --az-chartreuse-border: rgba(56, 189, 248, 0.45);
+  --az-chartreuse-ink: #38bdf8;
+  --az-cta-ink: #0b0b0b;
+  color: #f4f1ea;
+  font-family: var(--font-sans);
+}
+
+.az-motion-tray {
+  width: min(92vw, 520px);
+  max-width: 100%;
+  border-radius: 16px;
+  background-color: #101214;
+  border: 1px solid #262626;
+  padding: 12px;
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 18px 42px rgba(0, 0, 0, 0.65);
+}
+
+.az-motion-stage {
+  --motion-gap: 6px;
+  --motion-cell: calc((100cqw - 5 * var(--motion-gap)) / 6);
+  --motion-step: calc(var(--motion-cell) + var(--motion-gap));
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.az-motion-grid {
+  display: grid;
+  height: 100%;
+  width: 100%;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  gap: var(--motion-gap);
+}
+
+.az-motion-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid #22262b;
+  background-color: #171a1d;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.02);
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+
+.az-motion-cell--target {
+  background-color: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.az-motion-cell--target[data-target-approached='true'] {
+  background-color: rgba(56, 189, 248, 0.24);
+  border-color: #38bdf8;
+}
+
+.az-motion-cell--reachable {
+  cursor: pointer;
+  border-color: rgba(56, 189, 248, 0.26);
+  background-color: #192028;
+}
+
+.az-motion-cell--reachable:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+  background-color: #1d2732;
+}
+
+.az-motion-cell--preview {
+  border-color: rgba(56, 189, 248, 0.52);
+  background-color: rgba(56, 189, 248, 0.14);
+}
+
+.az-motion-cell--snap-target {
+  border-color: #38bdf8;
+  background-color: rgba(56, 189, 248, 0.22);
+  box-shadow:
+    inset 0 0 0 1px rgba(56, 189, 248, 0.45),
+    0 0 12px rgba(56, 189, 248, 0.22);
+}
+
+.az-motion-cell--wall {
+  border-color: #2c3036;
+  background-color: #202327;
+  cursor: not-allowed;
+}
+
+/* Movable block color palettes (--c, --c-dark, --c-light) */
+.az-motion-color-blue {
+  --c: #3b9cff;
+  --c-dark: #1f5fbf;
+  --c-light: #7cc0ff;
+}
+
+.az-motion-color-orange {
+  --c: #ff8a1f;
+  --c-dark: #b85a00;
+  --c-light: #ffb366;
+}
+
+.az-motion-color-emerald {
+  --c: #22c98a;
+  --c-dark: #0e8458;
+  --c-light: #6ce2b4;
+}
+
+.az-motion-color-violet {
+  --c: #a66bff;
+  --c-dark: #6a33c7;
+  --c-light: #c9a3ff;
+}
+
+.az-motion-color-amber {
+  --c: #ffc93c;
+  --c-dark: #c28a00;
+  --c-light: #ffe082;
+}
+
+.az-motion-color-cyan {
+  --c: #1fc7b6;
+  --c-dark: #0e857a;
+  --c-light: #6ce5d9;
+}
+
+.az-motion-color-indigo {
+  --c: #6366f1;
+  --c-dark: #3b3db0;
+  --c-light: #9698f7;
+}
+
+@keyframes az-motion-block-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.az-motion-block-enter {
+  animation: az-motion-block-enter 220ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+.az-motion-block-tile {
+  position: relative;
+  display: flex;
+  height: 100%;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.04) 44%,
+      rgba(0, 0, 0, 0.1) 100%
+    ),
+    var(--c);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1.5px 0 var(--c-light),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 5px 0 var(--c-dark),
+    0 8px 14px rgba(0, 0, 0, 0.45);
+  transform: translateY(0) scale(1);
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out;
+}
+
+.az-motion-block-btn:not(:disabled):hover .az-motion-block-tile {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1.5px 0 var(--c-light),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 7px 0 var(--c-dark),
+    0 12px 18px rgba(0, 0, 0, 0.55);
+}
+
+.az-motion-block-btn:not(:disabled):active .az-motion-block-tile {
+  transform: translateY(1px);
+  transition-duration: 120ms;
+  transition-timing-function: ease-out;
+}
+
+.az-motion-block-btn[data-dragging='true'] .az-motion-block-tile,
+.az-motion-block-btn[data-dragging='true']:hover .az-motion-block-tile,
+.az-motion-block-btn[data-dragging='true']:active .az-motion-block-tile {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow:
+    inset 0 1.5px 0 var(--c-light),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 9px 0 var(--c-dark),
+    0 18px 28px rgba(0, 0, 0, 0.65);
+}
+
+.az-motion-block-btn[data-snapping='true'] {
+  transition-duration: 180ms !important;
+  transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.2) !important;
+}
+
+.az-motion-block-hint {
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 120ms ease-out,
+    transform 120ms ease-out;
+}
+
+.az-motion-block-btn:not(:disabled):hover .az-motion-block-hint,
+.az-motion-block-btn:not(:disabled):focus-visible .az-motion-block-hint,
+.az-motion-block-btn[data-dragging='true'] .az-motion-block-hint {
+  opacity: 0.9;
+  transform: scale(1);
+}
+
+/* Immovable Rock Obstacles */
+@keyframes az-motion-rock-thud {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  50% {
+    transform: translateX(2px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+.az-motion-rock {
+  --rock-base: #5b6068;
+  --rock-dark: #3a3e44;
+  --rock-highlight: #7a808a;
+  position: relative;
+  height: 100%;
+  width: 100%;
+  cursor: not-allowed;
+  border-radius: 9px;
+  background-color: var(--rock-base);
+  background-image:
+    radial-gradient(circle at 18% 24%, rgba(122, 128, 138, 0.55) 1px, transparent 1.5px),
+    radial-gradient(circle at 74% 68%, rgba(58, 62, 68, 0.7) 1.2px, transparent 1.7px),
+    radial-gradient(circle at 46% 80%, rgba(122, 128, 138, 0.45) 1px, transparent 1.5px),
+    radial-gradient(circle at 82% 22%, rgba(58, 62, 68, 0.65) 1px, transparent 1.5px),
+    linear-gradient(
+      155deg,
+      rgba(122, 128, 138, 0.32) 0%,
+      transparent 48%,
+      rgba(30, 33, 38, 0.45) 100%
+    );
+  border-top: 2px solid var(--rock-highlight);
+  border-left: 2px solid rgba(122, 128, 138, 0.65);
+  border-right: 2px solid var(--rock-dark);
+  border-bottom: 3px solid var(--rock-dark);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.3),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.42),
+    0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.az-motion-rock[data-thud='true'] {
+  animation: az-motion-rock-thud 150ms ease-out both;
+  box-shadow:
+    inset 0 0 0 999px rgba(239, 68, 68, 0.24),
+    inset 0 2px 3px rgba(0, 0, 0, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* Goal Hole */
+@keyframes az-motion-goal-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes az-motion-goal-ripple {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.36);
+  }
+}
+
+.az-motion-goal-pulse {
+  animation: az-motion-goal-pulse 1.2s ease-in-out infinite;
+}
+
+.az-motion-goal-ripple {
+  animation: az-motion-goal-ripple 1.2s ease-out infinite;
+}
+
+@keyframes az-motion-win-particle {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--px, 0px), var(--py, 0px)) scale(0.2);
+  }
+}
+
+.az-motion-win-particle {
+  animation: az-motion-win-particle 420ms ease-out forwards;
+}
+
+/* Red Ball */
+@keyframes az-motion-ball-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.az-motion-ball-bob {
+  animation: az-motion-ball-bob 2s ease-in-out infinite;
+}
+
+.az-motion-ball-btn[data-dragging='true'] .az-motion-ball-bob,
+.az-motion-ball-btn[data-solved='true'] .az-motion-ball-bob {
+  animation: none;
+}
+
+.az-motion-ball-btn[data-snapping='true'] {
+  transition-duration: 180ms !important;
+  transition-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.2) !important;
+}
+
+@keyframes az-motion-ball-win {
+  0% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(180deg);
+  }
+}
+
+.az-motion-ball-win {
+  animation: az-motion-ball-win 300ms ease-in forwards;
+}
+
+.az-motion-ball-sphere {
+  background:
+    radial-gradient(circle at 28% 24%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 18%),
+    radial-gradient(circle at 34% 30%, #ff6b6b 0%, #c81e1e 48%, #7a0e0e 100%);
+  border: 1.5px solid #6b0b0b;
+  box-shadow:
+    inset 0 2px 4px rgba(255, 180, 180, 0.45),
+    inset 0 -4px 6px rgba(60, 0, 0, 0.65),
+    0 5px 10px rgba(0, 0, 0, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .az-motion-block-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .az-motion-goal-pulse,
+  .az-motion-goal-ripple,
+  .az-motion-ball-bob,
+  .az-motion-rock[data-thud='true'],
+  .az-motion-win-particle {
+    animation: none !important;
+  }
+
+  .az-motion-goal-pulse {
+    opacity: 0.85 !important;
+    transform: scale(1) !important;
+  }
+
+  .az-motion-goal-ripple {
+    opacity: 0 !important;
+  }
+
+  .az-motion-ball-trail {
+    display: none !important;
+  }
+}
