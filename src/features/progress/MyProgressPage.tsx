@@ -12,6 +12,13 @@ import { UserAvatar } from '@/components/ui/UserAvatar'
 import { useAuth } from '@/features/auth/useAuth'
 import { GAMES_CATALOGUE, getGameBySlug } from '@/features/games/registry'
 import { getMyGameAttemptHistory } from '@/features/games/services/myGameAttemptHistoryService'
+import {
+  computeProgressAnalytics,
+  evaluateStoredAnswerMetrics,
+  evaluateStoredAttemptMetrics,
+  extractAnswerPerformance,
+  formatPercentDisplay,
+} from '@/features/games/services/performanceAnalytics'
 import { useProfileIdentity } from '@/features/profile/useProfileIdentity'
 import { SeoHead } from '@/features/seo/SeoHead'
 import type { AttemptAnswer, GameAttempt } from '@/lib/database.types'
@@ -91,9 +98,20 @@ function formatAnswerValue(
   return JSON.stringify(value)
 }
 
-function AnswerReview({ answer }: { answer: AttemptAnswer }) {
+function AnswerReview({
+  answer,
+  gameSlug,
+}: {
+  answer: AttemptAnswer
+  gameSlug: AttemptAnswer extends never ? never : string
+}) {
   const selected = answer.selected_answer
   const correct = answer.correct_answer
+  const perf = extractAnswerPerformance(answer)
+  const roundEval = evaluateStoredAnswerMetrics(
+    gameSlug as Parameters<typeof evaluateStoredAnswerMetrics>[0],
+    answer,
+  )
   const explanation =
     answer.explanation ||
     (typeof answer.question_snapshot === 'object' &&
@@ -109,19 +127,26 @@ function AnswerReview({ answer }: { answer: AttemptAnswer }) {
         <p className="font-mono text-xs font-medium text-[var(--text)]">
           Level {answer.level_number} · Round {answer.round_index}
         </p>
-        <span
-          className={
-            answer.outcome === 'correct'
-              ? 'font-mono text-xs font-medium text-[var(--success)]'
-              : 'font-mono text-xs font-medium text-[var(--danger)]'
-          }
-        >
-          {answer.outcome === 'correct'
-            ? 'Correct'
-            : answer.outcome === 'incorrect'
-              ? 'Incorrect'
-              : 'Skipped'}
-        </span>
+        <div className="flex items-center gap-3 font-mono text-xs">
+          <span className="text-[var(--accent-text)]">
+            {roundEval.accuracyPercent !== null
+              ? `${formatPercentDisplay(roundEval.accuracyPercent)} acc`
+              : 'Accuracy unavailable'}
+          </span>
+          <span
+            className={
+              answer.outcome === 'correct'
+                ? 'font-medium text-[var(--success)]'
+                : 'font-medium text-[var(--danger)]'
+            }
+          >
+            {answer.outcome === 'correct'
+              ? 'Correct'
+              : answer.outcome === 'incorrect'
+                ? 'Incorrect'
+                : 'Skipped'}
+          </span>
+        </div>
       </div>
       <p className="mt-2 text-xs text-[var(--text-muted)]">
         Your answer:{' '}
@@ -135,6 +160,21 @@ function AnswerReview({ answer }: { answer: AttemptAnswer }) {
           <span className="font-mono text-[var(--success)]">
             {correct === null ? 'Not recorded' : formatAnswerValue(correct)}
           </span>
+        </p>
+      )}
+      {perf && (
+        <p className="mt-1.5 font-mono text-[11px] text-[var(--text-muted)]">
+          {perf.gameSlug === 'motion-challenge' &&
+            `Optimal ${perf.optimalMoves ?? '—'} · Moves ${perf.actualMoves ?? '—'} · Invalid ${perf.invalidAttempts ?? 0}${perf.extraMoves ? ` · Extra ${perf.extraMoves}` : ''}`}
+          {perf.gameSlug === 'geo-sudoku' &&
+            `Placements: ${perf.correctPlacements ?? 0} correct · ${perf.wrongPlacements ?? 0} wrong`}
+          {perf.gameSlug === 'switch-challenge' &&
+            `Scored: ${perf.correctAnswers ?? 0}/${perf.scoredQuestions ?? 1} correct`}
+          {perf.gameSlug === 'grid-challenge' &&
+            `Symmetry: ${formatPercentDisplay(perf.symmetryAccuracyPercent ?? 0)} · Recall: ${formatPercentDisplay(perf.recallAccuracyPercent ?? 0)} (${perf.recallMatchedPositions ?? 0}/${perf.recallRequiredPositions ?? 0})`}
+          {perf.timeEfficiencyPercent !== null
+            ? ` · Time efficiency: ${formatPercentDisplay(perf.timeEfficiencyPercent)}`
+            : ''}
         </p>
       )}
       {explanation && (
@@ -182,20 +222,6 @@ export function MyProgressPage() {
     }
   }, [userId])
 
-  const summary = useMemo(() => {
-    const totalScore = attempts.reduce((sum, attempt) => sum + attempt.total_score, 0)
-    const attemptsWithRounds = attempts.filter((attempt) => getAttemptTotalRounds(attempt) > 0)
-    const averageAccuracy = attemptsWithRounds.length
-      ? attemptsWithRounds.reduce((sum, attempt) => sum + attempt.accuracy_percent, 0) /
-        attemptsWithRounds.length
-      : null
-    const totalTime = attempts.reduce((sum, attempt) => sum + attempt.elapsed_seconds, 0)
-    const interruptedCount = attempts.filter(
-      (attempt) => getAttemptStatusMeta(attempt.status).isPartialRun,
-    ).length
-    return { totalScore, averageAccuracy, totalTime, interruptedCount }
-  }, [attempts])
-
   const answersByAttempt = useMemo(() => {
     const grouped = new Map<string, AttemptAnswer[]>()
     for (const answer of answers) {
@@ -206,32 +232,43 @@ export function MyProgressPage() {
     return grouped
   }, [answers])
 
+  const analytics = useMemo(
+    () => computeProgressAnalytics(attempts, answersByAttempt),
+    [attempts, answersByAttempt],
+  )
+
+  const summary = useMemo(() => {
+    const totalScore = attempts.reduce((sum, attempt) => sum + attempt.total_score, 0)
+    const totalTime = attempts.reduce((sum, attempt) => sum + attempt.elapsed_seconds, 0)
+    const interruptedCount = attempts.filter(
+      (attempt) => getAttemptStatusMeta(attempt.status).isPartialRun,
+    ).length
+    return {
+      totalScore,
+      averageAccuracy: analytics.overallAverageAccuracy,
+      timeEfficiency: analytics.overallTimeEfficiency,
+      totalSolvedRounds: analytics.totalSolvedRounds,
+      totalMistakesOrExtraMoves: analytics.totalMistakesOrExtraMoves,
+      totalTime,
+      interruptedCount,
+    }
+  }, [analytics, attempts])
+
   const gameStats = useMemo(() => {
-    return GAMES_CATALOGUE.filter((game) =>
-      attempts.some((attempt) => attempt.game_slug === game.slug),
-    ).map((game) => {
-      const gameAttempts = attempts.filter((attempt) => attempt.game_slug === game.slug)
-      const score = gameAttempts.reduce((sum, attempt) => sum + attempt.total_score, 0)
-      const solvedRounds = gameAttempts.reduce((sum, attempt) => sum + attempt.correct_count, 0)
-      const attemptsWithRounds = gameAttempts.filter(
-        (attempt) => getAttemptTotalRounds(attempt) > 0,
-      )
-      const accuracy = attemptsWithRounds.length
-        ? attemptsWithRounds.reduce((sum, attempt) => sum + attempt.accuracy_percent, 0) /
-          attemptsWithRounds.length
-        : null
+    return GAMES_CATALOGUE.filter((game) => analytics.byGame.has(game.slug)).map((game) => {
+      const agg = analytics.byGame.get(game.slug)!
       return {
         game,
-        sessions: gameAttempts.length,
-        endedEarlyCount: gameAttempts.filter(
-          (attempt) => getAttemptStatusMeta(attempt.status).isPartialRun,
-        ).length,
-        solvedRounds,
-        score,
-        accuracy,
+        sessions: agg.sessions,
+        endedEarlyCount: agg.endedEarlyCount,
+        solvedRounds: agg.solvedRounds,
+        score: agg.totalScore,
+        accuracy: agg.averageAccuracy,
+        timeEfficiency: agg.averageTimeEfficiency,
+        mistakesOrExtraMoves: agg.totalMistakesOrExtraMoves,
       }
     })
-  }, [attempts])
+  }, [analytics])
 
   if (!user) return null
 
@@ -286,36 +323,44 @@ export function MyProgressPage() {
             <>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <MetricCard
-                  label="Total score"
+                  label="Total points"
                   value={summary.totalScore.toLocaleString()}
-                  detail="Points across saved sessions"
+                  detail={`${summary.totalSolvedRounds} rounds completed across ${attempts.length} ${attempts.length === 1 ? 'session' : 'sessions'}`}
                   icon={Trophy}
                 />
                 <MetricCard
                   label="Average accuracy"
                   value={
                     summary.averageAccuracy !== null
-                      ? `${summary.averageAccuracy.toFixed(1)}%`
+                      ? formatPercentDisplay(summary.averageAccuracy)
                       : '—'
                   }
-                  detail="Average across sessions with answered rounds"
+                  detail="Mean of available game-level round accuracies"
                   icon={Target}
                 />
                 <MetricCard
-                  label="Sessions played"
-                  value={String(attempts.length)}
-                  detail={
-                    summary.interruptedCount > 0
-                      ? `Includes ${summary.interruptedCount} ended early`
-                      : 'Saved practice sessions'
+                  label="Time efficiency"
+                  value={
+                    summary.timeEfficiency !== null
+                      ? formatPercentDisplay(summary.timeEfficiency)
+                      : '—'
                   }
-                  icon={Gamepad2}
+                  detail={`Separate from accuracy · ${formatDuration(summary.totalTime)} total time`}
+                  icon={Clock3}
                 />
                 <MetricCard
-                  label="Practice time"
-                  value={formatDuration(summary.totalTime)}
-                  detail="Time spent in recorded runs"
-                  icon={Clock3}
+                  label="Mistakes / extra moves"
+                  value={
+                    summary.totalMistakesOrExtraMoves !== null
+                      ? String(summary.totalMistakesOrExtraMoves)
+                      : '—'
+                  }
+                  detail={
+                    summary.interruptedCount > 0
+                      ? `${attempts.length} sessions (${summary.interruptedCount} ended early)`
+                      : 'Recorded wrong actions & extra moves'
+                  }
+                  icon={Gamepad2}
                 />
               </div>
 
@@ -341,7 +386,16 @@ export function MyProgressPage() {
                     />
                     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                       {gameStats.map(
-                        ({ game, sessions, endedEarlyCount, solvedRounds, score, accuracy }) => (
+                        ({
+                          game,
+                          sessions,
+                          endedEarlyCount,
+                          solvedRounds,
+                          score,
+                          accuracy,
+                          timeEfficiency,
+                          mistakesOrExtraMoves,
+                        }) => (
                           <Card key={game.slug} padding="lg" className="space-y-3">
                             <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                               {game.area}
@@ -358,7 +412,7 @@ export function MyProgressPage() {
                               </div>
                               <div className="text-right">
                                 <p className="font-mono text-xl font-medium tabular-nums text-[var(--accent-text)]">
-                                  {accuracy !== null ? `${accuracy.toFixed(1)}%` : '—'}
+                                  {accuracy !== null ? formatPercentDisplay(accuracy) : '—'}
                                 </p>
                                 <p className="text-xs text-[var(--text-muted)]">Avg. accuracy</p>
                               </div>
@@ -372,8 +426,14 @@ export function MyProgressPage() {
                               />
                             </div>
                             <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                              {sessions} saved {sessions === 1 ? 'session' : 'sessions'} ·{' '}
-                              {solvedRounds} solved
+                              {sessions} {sessions === 1 ? 'session' : 'sessions'} · {solvedRounds}{' '}
+                              completed
+                              {timeEfficiency !== null
+                                ? ` · ${formatPercentDisplay(timeEfficiency)} time eff.`
+                                : ''}
+                              {mistakesOrExtraMoves !== null
+                                ? ` · ${mistakesOrExtraMoves} mistakes/extra`
+                                : ''}
                               {endedEarlyCount > 0 ? ` · ${endedEarlyCount} ended early` : ''}
                             </p>
                           </Card>
@@ -396,6 +456,7 @@ export function MyProgressPage() {
                         const statusMeta = getAttemptStatusMeta(attempt.status)
                         const totalRounds = getAttemptTotalRounds(attempt)
                         const remainingSeconds = getAttemptRemainingSeconds(attempt)
+                        const evaluated = evaluateStoredAttemptMetrics(attempt, attemptAnswers)
 
                         return (
                           <Card key={attempt.id} padding="lg">
@@ -408,6 +469,12 @@ export function MyProgressPage() {
                                   <Badge variant={statusMeta.variant} size="sm">
                                     {statusMeta.label}
                                   </Badge>
+                                  {evaluated.accuracySource === 'unavailable' &&
+                                    totalRounds > 0 && (
+                                      <Badge variant="neutral" size="sm">
+                                        Legacy run · accuracy unavailable
+                                      </Badge>
+                                    )}
                                 </div>
                                 <h3 className="mt-1 font-display text-2xl font-normal text-[var(--text)]">
                                   {game?.name ?? attempt.game_slug}
@@ -424,12 +491,16 @@ export function MyProgressPage() {
                                   {attempt.skipped_count > 0
                                     ? ` · ${attempt.skipped_count} skipped`
                                     : ''}
+                                  {evaluated.mistakesOrExtraMoves !== null &&
+                                  evaluated.mistakesOrExtraMoves > 0
+                                    ? ` · ${evaluated.mistakesOrExtraMoves} mistakes/extra`
+                                    : ''}
                                   {statusMeta.isPartialRun
                                     ? ` · ${formatDuration(remainingSeconds)} remaining`
                                     : ''}
                                 </p>
                               </div>
-                              <div className="grid grid-cols-3 gap-4 font-mono text-left sm:text-right">
+                              <div className="grid grid-cols-2 gap-4 font-mono text-left sm:grid-cols-4 sm:text-right">
                                 <div>
                                   <p className="text-lg font-medium tabular-nums text-[var(--text)]">
                                     {attempt.total_score}
@@ -438,11 +509,19 @@ export function MyProgressPage() {
                                 </div>
                                 <div>
                                   <p className="text-lg font-medium tabular-nums text-[var(--accent-text)]">
-                                    {totalRounds > 0
-                                      ? `${attempt.accuracy_percent.toFixed(1)}%`
+                                    {evaluated.accuracyPercent !== null
+                                      ? formatPercentDisplay(evaluated.accuracyPercent)
                                       : '—'}
                                   </p>
                                   <p className="text-[11px] text-[var(--text-muted)]">Accuracy</p>
+                                </div>
+                                <div>
+                                  <p className="text-lg font-medium tabular-nums text-[var(--text)]">
+                                    {evaluated.timeEfficiencyPercent !== null
+                                      ? formatPercentDisplay(evaluated.timeEfficiencyPercent)
+                                      : '—'}
+                                  </p>
+                                  <p className="text-[11px] text-[var(--text-muted)]">Time eff.</p>
                                 </div>
                                 <div>
                                   <p className="text-lg font-medium tabular-nums text-[var(--text)]">
@@ -462,7 +541,11 @@ export function MyProgressPage() {
                               <div className="mt-3">
                                 {attemptAnswers.length ? (
                                   attemptAnswers.map((answer) => (
-                                    <AnswerReview key={answer.id} answer={answer} />
+                                    <AnswerReview
+                                      key={answer.id}
+                                      answer={answer}
+                                      gameSlug={attempt.game_slug}
+                                    />
                                   ))
                                 ) : (
                                   <p className="py-3 text-xs text-[var(--text-muted)]">

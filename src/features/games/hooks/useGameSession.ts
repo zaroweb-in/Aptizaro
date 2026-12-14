@@ -6,6 +6,10 @@ import {
 } from '@/features/games/services/difficultyScalingEngine'
 import { createRunAttemptId } from '@/features/games/services/endlessProgressionController'
 import {
+  computeSessionSummaryFromResults,
+  finalizeRoundPerformanceWithTiming,
+} from '@/features/games/services/performanceAnalytics'
+import {
   AUTO_ADVANCE_DELAY_MS,
   POINTS_PER_CORRECT_ANSWER,
   POINTS_PER_INCORRECT_ANSWER,
@@ -14,6 +18,7 @@ import {
   type GameLifecycleState,
   type GameRunMetrics,
   type RoundOutcome,
+  type RoundPerformanceTelemetry,
   type RoundSubmission,
   type ScoredRoundResult,
 } from '@/features/games/types'
@@ -58,8 +63,7 @@ export function computeRunMetrics(
     }
   }
 
-  const totalAnswered = results.length
-  const accuracyPercent = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0
+  const summary = computeSessionSummaryFromResults(results)
   const safeDuration = Math.max(1, Math.floor(durationSeconds))
   const safeElapsed = Math.max(0, Math.min(safeDuration, Math.floor(totalElapsedSeconds)))
   const remainingSeconds = Math.max(0, safeDuration - safeElapsed)
@@ -73,7 +77,10 @@ export function computeRunMetrics(
     skippedCount,
     levelsCompleted: correctCount,
     highestLevelReached,
-    accuracyPercent,
+    accuracyPercent: summary.accuracyPercent,
+    hasFairAccuracy: summary.hasFairAccuracy,
+    timeEfficiencyPercent: summary.timeEfficiencyPercent,
+    extraMovesOrMistakesCount: summary.extraMovesOrMistakesCount,
     totalElapsedSeconds: safeElapsed,
     durationSeconds: safeDuration,
     remainingSeconds,
@@ -251,6 +258,7 @@ export function useGameSession({
         pointsOverride?: number
         correctAnswer?: RoundSubmission['correctAnswer']
         questionSnapshot?: RoundSubmission['questionSnapshot']
+        performance?: RoundPerformanceTelemetry
       } = {},
     ) => {
       const {
@@ -259,6 +267,7 @@ export function useGameSession({
         pointsOverride,
         correctAnswer,
         questionSnapshot,
+        performance,
       } = options
       if (liveLifecycleRef.current !== 'ACTIVE' || submissionLockRef.current) {
         return null
@@ -267,6 +276,10 @@ export function useGameSession({
       submissionLockRef.current = true
       const levelElapsed = Math.max(0, totalRunElapsedSeconds - lastLevelElapsedAnchorRef.current)
       lastLevelElapsedAnchorRef.current = totalRunElapsedSeconds
+
+      const finalizedPerformance = performance
+        ? finalizeRoundPerformanceWithTiming(performance, outcome, levelElapsed)
+        : undefined
 
       const activeLevelNumber = liveCurrentLevelRef.current
       const band = getDifficultyBandForLevel(activeLevelNumber, difficultyBands)
@@ -281,6 +294,7 @@ export function useGameSession({
         pointsOverride,
         correctAnswer,
         questionSnapshot,
+        performance: finalizedPerformance,
       }
 
       liveLifecycleRef.current = 'SUBMITTED'

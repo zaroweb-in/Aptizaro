@@ -1114,5 +1114,33 @@ describe('MotionBoard boundary clamping, empty-path collision & pointer/touch dr
       expect(screen.getByTestId('motion-current-moves')).toHaveTextContent('0')
       expect(readBoardStateFromDom().ball).toEqual(domBoard.ball)
     }
+
+    // Invalid rock/blocked attempt invokes onInvalidAttempt callback & reduces session accuracy when solved
+    unmount()
+    const onInvalidAttempt = vi.fn()
+    const invBoard: MotionBoardState = {
+      ball: { row: 2, col: 1 },
+      target: { row: 2, col: 2 },
+      walls: [{ row: 2, col: 0 }],
+      blocks: [],
+    }
+    render(
+      <MotionBoard
+        board={invBoard}
+        lifecycle="ACTIVE"
+        isSolving={false}
+        onMove={vi.fn()}
+        onInvalidAttempt={onInvalidAttempt}
+      />,
+    )
+    fireEvent.pointerDown(screen.getByTestId('motion-rock-rock-s-2-0'), {
+      pointerId: 50,
+      clientX: 40,
+      clientY: 100,
+    })
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Red ball at row 3 column 2$/i }), {
+      key: 'ArrowLeft',
+    })
+    expect(onInvalidAttempt).toHaveBeenCalledTimes(2)
   })
 })

@@ -16,6 +16,7 @@ import {
   getDifficultyBandForLevel,
   type EndlessDifficultyBand,
 } from '@/features/games/services/difficultyScalingEngine'
+import { formatPercentDisplay } from '@/features/games/services/performanceAnalytics'
 import type { GameLifecycleState, GameRunMetrics } from '@/features/games/types'
 import { formatDurationSeconds } from '@/lib/utils/formatTime'
 
@@ -131,7 +132,7 @@ export function GameResultScreen({
               Accuracy
             </p>
             <p className="mt-1 font-mono text-2xl font-medium tabular-nums text-[var(--text)]">
-              {metrics.accuracyPercent}%
+              {metrics.results.length > 0 ? formatPercentDisplay(metrics.accuracyPercent) : '—'}
             </p>
           </div>
           <div className="rounded-md border border-[var(--success-border)] bg-[var(--success-bg)] p-3.5 text-center">
@@ -145,11 +146,11 @@ export function GameResultScreen({
           </div>
           <div className="rounded-md border border-[var(--danger-border)] bg-[var(--danger-bg)] p-3.5 text-center">
             <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--danger)]">
-              Incorrect
+              Incorrect / Extra
             </p>
             <p className="mt-1 inline-flex items-center gap-1 font-mono text-xl font-medium tabular-nums text-[var(--danger)]">
               <XCircle className="size-4" aria-hidden="true" />
-              {metrics.incorrectCount}
+              {metrics.extraMovesOrMistakesCount ?? metrics.incorrectCount}
             </p>
           </div>
         </div>
@@ -158,6 +159,9 @@ export function GameResultScreen({
           <span className="inline-flex items-center gap-1.5 tabular-nums text-[var(--text)]">
             <Clock className="size-3.5 text-[var(--text-muted)]" aria-hidden="true" />
             Total time: {formatDurationSeconds(metrics.totalElapsedSeconds)}
+            {metrics.timeEfficiencyPercent !== null && metrics.timeEfficiencyPercent !== undefined
+              ? ` · Time efficiency: ${formatPercentDisplay(metrics.timeEfficiencyPercent)}`
+              : ''}
           </span>
           <span className="inline-flex items-center gap-1.5 text-[var(--text)]">
             <Trophy className="size-3.5 text-[var(--accent-text)]" aria-hidden="true" />

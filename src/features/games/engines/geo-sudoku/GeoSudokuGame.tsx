@@ -16,6 +16,7 @@ import {
   getDifficultyBandForLevel,
   type GeoSudokuLevelScaling,
 } from '@/features/games/services/difficultyScalingEngine'
+import { computeGeoSudokuRoundPerformance } from '@/features/games/services/performanceAnalytics'
 import {
   finalizeEndlessRun,
   getSavedEndlessStats,
@@ -161,10 +162,19 @@ export function GeoSudokuGame() {
       if (session.lifecycle !== 'ACTIVE') return
       setSelectedChoice(symbolId)
       setChoicePuzzleId(currentPuzzle.puzzleId)
-      const outcome = symbolId === currentPuzzle.correctAnswer ? 'correct' : 'incorrect'
+      const isCorrect = symbolId === currentPuzzle.correctAnswer
+      const outcome = isCorrect ? 'correct' : 'incorrect'
       session.submitAnswer(currentPuzzle.puzzleId, symbolId, outcome, timer.elapsedSeconds, {
         correctAnswer: currentPuzzle.correctAnswer,
         questionSnapshot,
+        performance: computeGeoSudokuRoundPerformance({
+          correctPlacements: isCorrect ? 1 : 0,
+          wrongPlacements: isCorrect ? 0 : 1,
+          skipped: false,
+          timedOut: false,
+          levelNumber: session.currentLevelNumber,
+          hintUsed: session.usedHintInRound,
+        }),
       })
     },
     [
@@ -190,6 +200,14 @@ export function GeoSudokuGame() {
     session.submitAnswer(currentPuzzle.puzzleId, null, 'skipped', timer.elapsedSeconds, {
       correctAnswer: currentPuzzle.correctAnswer,
       questionSnapshot,
+      performance: computeGeoSudokuRoundPerformance({
+        correctPlacements: 0,
+        wrongPlacements: 0,
+        skipped: true,
+        timedOut: false,
+        levelNumber: session.currentLevelNumber,
+        hintUsed: session.usedHintInRound,
+      }),
     })
   }, [
     currentPuzzle.correctAnswer,

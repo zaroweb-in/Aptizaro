@@ -26,9 +26,9 @@ export interface MotionSoundHooks {
 }
 
 const NOOP_MOTION_SOUND_HOOKS: MotionSoundHooks = {
-  onSlide: () => { },
-  onThud: () => { },
-  onWin: () => { },
+  onSlide: () => {},
+  onThud: () => {},
+  onWin: () => {},
 }
 
 export interface MotionBoardProps {
@@ -40,6 +40,7 @@ export interface MotionBoardProps {
   soundHooks?: MotionSoundHooks
   onMove: (move: MotionMove) => void
   onBallPathMove?: (moves: readonly MotionMove[]) => void
+  onInvalidAttempt?: (kind: 'rock' | 'blocked-drag' | 'blocked-key') => void
 }
 
 const GRID_GAP_PX = 6
@@ -230,6 +231,7 @@ export function MotionBoard({
   soundHooks = NOOP_MOTION_SOUND_HOOKS,
   onMove,
   onBallPathMove,
+  onInvalidAttempt,
 }: MotionBoardProps) {
   const boardContainerRef = useRef<HTMLDivElement>(null)
   const dragSessionRef = useRef<RefDragSession | null>(null)
@@ -316,6 +318,9 @@ export function MotionBoard({
 
   const triggerRockThud = (rockId: string) => {
     soundHooks.onThud?.()
+    if (isInteractive) {
+      onInvalidAttempt?.('rock')
+    }
     setThudRockId(rockId)
     if (thudTimerRef.current !== null) window.clearTimeout(thudTimerRef.current)
     thudTimerRef.current = window.setTimeout(() => {
@@ -323,8 +328,14 @@ export function MotionBoard({
     }, 170)
   }
 
-  const triggerBlockedCellFeedback = (cell: MotionCoordinate | null) => {
+  const triggerBlockedCellFeedback = (
+    cell: MotionCoordinate | null,
+    kind: 'blocked-drag' | 'blocked-key' = 'blocked-drag',
+  ) => {
     soundHooks.onThud?.()
+    if (isInteractive) {
+      onInvalidAttempt?.(kind)
+    }
     if (cell && isInBounds(cell.row, cell.col)) {
       const cellKey = `${cell.row},${cell.col}`
       const hitRock = rockFormations.find((f) => f.cellKeys.includes(cellKey))
@@ -723,7 +734,7 @@ export function MotionBoard({
     if (validation.moved) {
       soundHooks.onSlide?.()
     } else {
-      triggerBlockedCellFeedback({ row: nextRow, col: nextCol })
+      triggerBlockedCellFeedback({ row: nextRow, col: nextCol }, 'blocked-key')
     }
 
     onMove({
@@ -746,13 +757,22 @@ export function MotionBoard({
     }
     if (dRow === 0 && dCol === 0) return
     e.preventDefault()
-    soundHooks.onSlide?.()
-    onMove({
+
+    const candidateMove: MotionMove = {
       kind: 'block',
       blockId: block.id,
       toRow: block.row + dRow,
       toCol: block.col + dCol,
-    })
+    }
+    const validation = applyMotionMove(board, candidateMove)
+    if (validation.moved) {
+      soundHooks.onSlide?.()
+    } else {
+      const blockedRow = dRow > 0 ? block.row + block.length : dRow < 0 ? block.row - 1 : block.row
+      const blockedCol = dCol > 0 ? block.col + block.length : dCol < 0 ? block.col - 1 : block.col
+      triggerBlockedCellFeedback({ row: blockedRow, col: blockedCol }, 'blocked-key')
+    }
+    onMove(candidateMove)
   }
 
   return (
@@ -1040,7 +1060,7 @@ export function MotionBoard({
               className={cn(
                 'az-motion-ball-sphere relative block size-[70%] rounded-full',
                 hintMove?.kind === 'ball' &&
-                'ring-2 ring-[#38BDF8] ring-offset-2 ring-offset-[#101214]',
+                  'ring-2 ring-[#38BDF8] ring-offset-2 ring-offset-[#101214]',
                 invalidFeedback && 'ring-2 ring-[#F87171]',
               )}
             />

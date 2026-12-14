@@ -23,6 +23,7 @@ import {
   getDifficultyBandForLevel,
   type SwitchChallengeLevelScaling,
 } from '@/features/games/services/difficultyScalingEngine'
+import { computeSwitchRoundPerformance } from '@/features/games/services/performanceAnalytics'
 import {
   finalizeEndlessRun,
   getSavedEndlessStats,
@@ -216,12 +217,22 @@ export function SwitchChallengeGame() {
         const isAllCorrect = chosenCodes.every(
           (code, idx) => code === currentPuzzle.correctCombinationCodes[idx],
         )
+        const outcome = isAllCorrect ? 'correct' : 'incorrect'
         session.submitAnswer(
           currentPuzzle.puzzleId,
           chosenCodes.join('+'),
-          isAllCorrect ? 'correct' : 'incorrect',
+          outcome,
           timer.elapsedSeconds,
-          { correctAnswer: currentPuzzle.correctCombinationCodes.join('+'), questionSnapshot },
+          {
+            correctAnswer: currentPuzzle.correctCombinationCodes.join('+'),
+            questionSnapshot,
+            performance: computeSwitchRoundPerformance({
+              outcome,
+              timedOut: false,
+              levelNumber: session.currentLevelNumber,
+              hintUsed: session.usedHintInRound,
+            }),
+          },
         )
       }
     },
@@ -250,6 +261,12 @@ export function SwitchChallengeGame() {
     session.submitAnswer(currentPuzzle.puzzleId, null, 'skipped', timer.elapsedSeconds, {
       correctAnswer: currentPuzzle.correctCombinationCodes.join('+'),
       questionSnapshot,
+      performance: computeSwitchRoundPerformance({
+        outcome: 'skipped',
+        timedOut: false,
+        levelNumber: session.currentLevelNumber,
+        hintUsed: session.usedHintInRound,
+      }),
     })
   }, [
     currentPuzzle.correctCombinationCodes,

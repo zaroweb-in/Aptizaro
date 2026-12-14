@@ -99,28 +99,33 @@ function buildAnswerRows(
   attemptId: string,
   results: readonly ScoredRoundResult[],
 ): Database['public']['Tables']['attempt_answers']['Insert'][] {
-  return results.map((result, index) => ({
-    attempt_id: attemptId,
-    round_index: index + 1,
-    level_number: result.levelNumber,
-    puzzle_id: result.puzzleId,
-    difficulty_band: result.difficultyBand,
-    outcome: result.outcome,
-    selected_answer: result.selectedOptionId,
-    correct_answer: (result.correctAnswer ?? null) as Json | null,
-    question_snapshot: (result.questionSnapshot ?? {}) as Json,
-    explanation:
+  return results.map((result, index) => {
+    const snapshotBase =
       typeof result.questionSnapshot === 'object' &&
       result.questionSnapshot !== null &&
-      !Array.isArray(result.questionSnapshot) &&
-      'explanation' in result.questionSnapshot &&
-      typeof result.questionSnapshot.explanation === 'string'
-        ? result.questionSnapshot.explanation
-        : '',
-    points_awarded: result.pointsAwarded,
-    elapsed_seconds: result.elapsedSeconds,
-    used_hint: result.usedHint,
-  }))
+      !Array.isArray(result.questionSnapshot)
+        ? (result.questionSnapshot as Record<string, unknown>)
+        : {}
+    const questionSnapshotPayload = result.performance
+      ? { ...snapshotBase, performance: result.performance }
+      : snapshotBase
+
+    return {
+      attempt_id: attemptId,
+      round_index: index + 1,
+      level_number: result.levelNumber,
+      puzzle_id: result.puzzleId,
+      difficulty_band: result.difficultyBand,
+      outcome: result.outcome,
+      selected_answer: result.selectedOptionId,
+      correct_answer: (result.correctAnswer ?? null) as Json | null,
+      question_snapshot: questionSnapshotPayload as Json,
+      explanation: typeof snapshotBase.explanation === 'string' ? snapshotBase.explanation : '',
+      points_awarded: result.pointsAwarded,
+      elapsed_seconds: result.elapsedSeconds,
+      used_hint: result.usedHint,
+    }
+  })
 }
 
 function trackInFlightSave<T>(promise: Promise<T>): Promise<T> {

@@ -38,6 +38,7 @@ import {
   getDifficultyBandForLevel,
   type MotionChallengeLevelScaling,
 } from '@/features/games/services/difficultyScalingEngine'
+import { computeMotionRoundPerformance } from '@/features/games/services/performanceAnalytics'
 import {
   finalizeEndlessRun,
   getSavedEndlessStats,
@@ -60,6 +61,8 @@ export function MotionChallengeGame() {
 
   const runFingerprintsRef = useRef<string[]>([])
   const solveTimerRef = useRef<number | null>(null)
+  const invalidAttemptsRef = useRef(0)
+  const moveCountRef = useRef(0)
 
   const [levelBundle, setLevelBundle] = useState<{
     puzzle: MotionChallengePuzzle
@@ -103,6 +106,8 @@ export function MotionChallengeGame() {
         setBoard(cloneMotionBoard(next.puzzle.initialBoard))
         setMoveHistory([])
         setMoveCount(0)
+        moveCountRef.current = 0
+        invalidAttemptsRef.current = 0
         setIsSolving(false)
         setAutoSolvedRound(false)
         setHintMove(null)
@@ -190,6 +195,34 @@ export function MotionChallengeGame() {
     isRunning: isTimerRunning,
     onExpire: () => {
       clearSolveTimer()
+      if (
+        session.lifecycle === 'ACTIVE' &&
+        !isSolving &&
+        (moveCountRef.current > 0 || invalidAttemptsRef.current > 0)
+      ) {
+        session.submitAnswer(
+          currentPuzzle.puzzleId,
+          'timed-out',
+          'incorrect',
+          STANDARD_RUN_DURATION_SECONDS,
+          {
+            autoAdvance: false,
+            pointsOverride: 0,
+            correctAnswer: currentPuzzle.solutionPath,
+            questionSnapshot,
+            performance: computeMotionRoundPerformance({
+              solved: false,
+              timedOut: true,
+              autoSolved: false,
+              optimalMoves: currentPuzzle.optimalMoves,
+              actualMoves: moveCountRef.current,
+              invalidAttempts: invalidAttemptsRef.current,
+              levelNumber: session.currentLevelNumber,
+              hintUsed: session.usedHintInRound,
+            }),
+          },
+        )
+      }
       session.expireRun(STANDARD_RUN_DURATION_SECONDS)
     },
   })
@@ -223,6 +256,7 @@ export function MotionChallengeGame() {
       if (!applied.moved) return
 
       const nextMoves = moveCount + 1
+      moveCountRef.current = nextMoves
       setMoveHistory((prev) => [...prev, board])
       setBoard(applied.board)
       setMoveCount(nextMoves)
@@ -235,7 +269,21 @@ export function MotionChallengeGame() {
           `solved:${nextMoves}`,
           'correct',
           timer.elapsedSeconds,
-          { pointsOverride: awarded, correctAnswer: currentPuzzle.solutionPath, questionSnapshot },
+          {
+            pointsOverride: awarded,
+            correctAnswer: currentPuzzle.solutionPath,
+            questionSnapshot,
+            performance: computeMotionRoundPerformance({
+              solved: true,
+              timedOut: false,
+              autoSolved: false,
+              optimalMoves: currentPuzzle.optimalMoves,
+              actualMoves: nextMoves,
+              invalidAttempts: invalidAttemptsRef.current,
+              levelNumber: session.currentLevelNumber,
+              hintUsed: session.usedHintInRound,
+            }),
+          },
         )
       }
     },
@@ -265,6 +313,7 @@ export function MotionChallengeGame() {
       if (boardsEqual(board, workingBoard)) return
 
       const nextMoves = moveCount + 1
+      moveCountRef.current = nextMoves
       setMoveHistory((prev) => [...prev, board])
       setBoard(workingBoard)
       setMoveCount(nextMoves)
@@ -277,7 +326,21 @@ export function MotionChallengeGame() {
           `solved:${nextMoves}`,
           'correct',
           timer.elapsedSeconds,
-          { pointsOverride: awarded, correctAnswer: currentPuzzle.solutionPath, questionSnapshot },
+          {
+            pointsOverride: awarded,
+            correctAnswer: currentPuzzle.solutionPath,
+            questionSnapshot,
+            performance: computeMotionRoundPerformance({
+              solved: true,
+              timedOut: false,
+              autoSolved: false,
+              optimalMoves: currentPuzzle.optimalMoves,
+              actualMoves: nextMoves,
+              invalidAttempts: invalidAttemptsRef.current,
+              levelNumber: session.currentLevelNumber,
+              hintUsed: session.usedHintInRound,
+            }),
+          },
         )
       }
     },
@@ -294,13 +357,22 @@ export function MotionChallengeGame() {
     ],
   )
 
+  const handleInvalidAttempt = useCallback(() => {
+    if (session.lifecycle !== 'ACTIVE' || isSolving) return
+    invalidAttemptsRef.current += 1
+  }, [isSolving, session.lifecycle])
+
   const handleUndo = useCallback(() => {
     if (session.lifecycle !== 'ACTIVE' || isSolving || moveHistory.length === 0) return
     const previous = moveHistory[moveHistory.length - 1]
     if (!previous) return
     setBoard(previous)
     setMoveHistory((prev) => prev.slice(0, -1))
-    setMoveCount((prev) => Math.max(0, prev - 1))
+    setMoveCount((prev) => {
+      const next = Math.max(0, prev - 1)
+      moveCountRef.current = next
+      return next
+    })
     setHintMove(null)
   }, [isSolving, moveHistory, session.lifecycle])
 
@@ -310,6 +382,7 @@ export function MotionChallengeGame() {
     setBoard(cloneMotionBoard(currentPuzzle.initialBoard))
     setMoveHistory([])
     setMoveCount(0)
+    moveCountRef.current = 0
     setHintMove(null)
   }, [clearSolveTimer, currentPuzzle.initialBoard, isSolving, session.lifecycle])
 
@@ -357,7 +430,21 @@ export function MotionChallengeGame() {
           'auto-solved',
           'skipped',
           timer.elapsedSeconds,
-          { pointsOverride: 0, correctAnswer: currentPuzzle.solutionPath, questionSnapshot },
+          {
+            pointsOverride: 0,
+            correctAnswer: currentPuzzle.solutionPath,
+            questionSnapshot,
+            performance: computeMotionRoundPerformance({
+              solved: false,
+              timedOut: false,
+              autoSolved: true,
+              optimalMoves: currentPuzzle.optimalMoves,
+              actualMoves: moveCountRef.current,
+              invalidAttempts: invalidAttemptsRef.current,
+              levelNumber: session.currentLevelNumber,
+              hintUsed: session.usedHintInRound,
+            }),
+          },
         )
         return
       }
@@ -366,7 +453,11 @@ export function MotionChallengeGame() {
       if (next.moved) {
         workingBoard = next.board
         setBoard(workingBoard)
-        setMoveCount((prev) => prev + 1)
+        setMoveCount((prev) => {
+          const updated = prev + 1
+          moveCountRef.current = updated
+          return updated
+        })
       }
 
       stepIndex += 1
@@ -378,7 +469,21 @@ export function MotionChallengeGame() {
             'auto-solved',
             'skipped',
             timer.elapsedSeconds,
-            { pointsOverride: 0, correctAnswer: currentPuzzle.solutionPath, questionSnapshot },
+            {
+              pointsOverride: 0,
+              correctAnswer: currentPuzzle.solutionPath,
+              questionSnapshot,
+              performance: computeMotionRoundPerformance({
+                solved: false,
+                timedOut: false,
+                autoSolved: true,
+                optimalMoves: currentPuzzle.optimalMoves,
+                actualMoves: moveCountRef.current,
+                invalidAttempts: invalidAttemptsRef.current,
+                levelNumber: session.currentLevelNumber,
+                hintUsed: session.usedHintInRound,
+              }),
+            },
           )
         }, SOLVE_STEP_DELAY_MS)
       } else {
@@ -391,6 +496,7 @@ export function MotionChallengeGame() {
     board,
     clearSolveTimer,
     currentPuzzle.initialBoard,
+    currentPuzzle.optimalMoves,
     currentPuzzle.puzzleId,
     currentPuzzle.solutionPath,
     questionSnapshot,
@@ -405,8 +511,19 @@ export function MotionChallengeGame() {
       pointsOverride: 0,
       correctAnswer: currentPuzzle.solutionPath,
       questionSnapshot,
+      performance: computeMotionRoundPerformance({
+        solved: false,
+        timedOut: false,
+        autoSolved: false,
+        optimalMoves: currentPuzzle.optimalMoves,
+        actualMoves: moveCountRef.current,
+        invalidAttempts: invalidAttemptsRef.current,
+        levelNumber: session.currentLevelNumber,
+        hintUsed: session.usedHintInRound,
+      }),
     })
   }, [
+    currentPuzzle.optimalMoves,
     currentPuzzle.puzzleId,
     currentPuzzle.solutionPath,
     isSolving,
@@ -678,6 +795,7 @@ export function MotionChallengeGame() {
               levelKey={currentPuzzle.puzzleId}
               onMove={handleMove}
               onBallPathMove={handleBallPathMove}
+              onInvalidAttempt={handleInvalidAttempt}
             />
 
             {/* Secondary session utilities below board */}

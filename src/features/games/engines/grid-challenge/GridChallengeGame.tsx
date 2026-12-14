@@ -53,6 +53,7 @@ import {
   getDifficultyBandForLevel,
   type GridChallengeLevelScaling,
 } from '@/features/games/services/difficultyScalingEngine'
+import { computeGridRoundPerformance } from '@/features/games/services/performanceAnalytics'
 import {
   finalizeEndlessRun,
   getSavedEndlessStats,
@@ -360,6 +361,17 @@ export function GridChallengeGame() {
         {
           correctAnswer: [expectedSymLabel, ...puzzle.sequence.map((cell) => cell.cellId)],
           questionSnapshot: buildQuestionSnapshot(puzzle, symEval, evalResult),
+          performance: computeGridRoundPerformance({
+            symmetryCorrectCount: symEval.isCorrect ? 1 : 0,
+            symmetryTotalCount: 1,
+            recallMatchedPositions: evalResult.matchedSteps,
+            recallRequiredPositions: evalResult.expectedLength,
+            skipped: false,
+            recallTimedOut: didRecallTimeout,
+            symmetryTimedOut: symEval.outcome === 'timeout',
+            levelNumber: session.currentLevelNumber,
+            hintUsed: session.usedHintInRound,
+          }),
         },
       )
     },
@@ -574,6 +586,17 @@ export function GridChallengeGame() {
     session.submitAnswer(puzzle.puzzleId, null, 'skipped', timer.elapsedSeconds, {
       correctAnswer: [expectedSymLabel, ...puzzle.sequence.map((cell) => cell.cellId)],
       questionSnapshot: buildQuestionSnapshot(puzzle, symmetryEvalRef.current, null),
+      performance: computeGridRoundPerformance({
+        symmetryCorrectCount: 0,
+        symmetryTotalCount: 1,
+        recallMatchedPositions: 0,
+        recallRequiredPositions: puzzle.sequence.length,
+        skipped: true,
+        recallTimedOut: false,
+        symmetryTimedOut: false,
+        levelNumber: session.currentLevelNumber,
+        hintUsed: session.usedHintInRound,
+      }),
     })
   }, [buildQuestionSnapshot, clearPhaseTimers, session, startPhaseCountdown, timer.elapsedSeconds])
 

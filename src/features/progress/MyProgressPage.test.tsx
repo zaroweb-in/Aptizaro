@@ -199,4 +199,117 @@ describe('MyProgressPage showcase compatibility & Geo Sudoku round breakdown', (
     expect(screen.getByText('R1C1 → R2C2 → R3C3')).toBeInTheDocument()
     expect(screen.getByText('R1C1 → R2C3 → R3C2')).toBeInTheDocument()
   })
+
+  it('refuses to show 100% for legacy Motion/Grid sessions without detailed telemetry and renders fair round accuracy + separate time efficiency for v2 sessions', async () => {
+    const attempts: GameAttempt[] = [
+      {
+        id: 'legacy-motion-100',
+        user_id: 'user-progress-1',
+        game_slug: 'motion-challenge',
+        status: 'expired',
+        started_at: '2026-12-10T10:00:00.000Z',
+        ended_at: '2026-12-10T10:06:00.000Z',
+        duration_seconds: 360,
+        elapsed_seconds: 360,
+        total_score: 30,
+        correct_count: 2,
+        incorrect_count: 0,
+        skipped_count: 0,
+        accuracy_percent: 100,
+        levels_completed: 2,
+        highest_level_reached: 3,
+        ranked_eligible_reported: true,
+        verification_status: 'unverified',
+        leaderboard_eligible: false,
+        created_at: '2026-12-10T10:06:00.000Z',
+      },
+      {
+        id: 'v2-motion-1',
+        user_id: 'user-progress-1',
+        game_slug: 'motion-challenge',
+        status: 'expired',
+        started_at: '2026-12-14T10:00:00.000Z',
+        ended_at: '2026-12-14T10:06:00.000Z',
+        duration_seconds: 360,
+        elapsed_seconds: 360,
+        total_score: 12,
+        correct_count: 1,
+        incorrect_count: 0,
+        skipped_count: 0,
+        accuracy_percent: 50,
+        levels_completed: 1,
+        highest_level_reached: 2,
+        ranked_eligible_reported: true,
+        verification_status: 'unverified',
+        leaderboard_eligible: false,
+        created_at: '2026-12-14T10:06:00.000Z',
+      },
+    ]
+
+    const answers: AttemptAnswer[] = [
+      {
+        id: 1,
+        attempt_id: 'legacy-motion-100',
+        round_index: 1,
+        level_number: 1,
+        puzzle_id: 'm-leg-1',
+        difficulty_band: 'easy',
+        outcome: 'correct',
+        selected_answer: 'solved:8',
+        correct_answer: [],
+        question_snapshot: { optimalMoves: 4, explanation: 'Legacy solve.' },
+        explanation: 'Legacy solve.',
+        points_awarded: 15,
+        elapsed_seconds: 25,
+        used_hint: false,
+        created_at: '2026-12-10T10:01:00.000Z',
+      },
+      {
+        id: 2,
+        attempt_id: 'v2-motion-1',
+        round_index: 1,
+        level_number: 1,
+        puzzle_id: 'm-v2-1',
+        difficulty_band: 'easy',
+        outcome: 'correct',
+        selected_answer: 'solved:6',
+        correct_answer: [],
+        question_snapshot: {
+          explanation: 'Solved with 2 extra moves and 2 invalid attempts.',
+          performance: {
+            telemetryVersion: 2,
+            gameSlug: 'motion-challenge',
+            roundAccuracyPercent: 50,
+            expectedTimeSeconds: 15,
+            timeEfficiencyPercent: 75,
+            optimalMoves: 4,
+            actualMoves: 6,
+            invalidAttempts: 2,
+            extraMoves: 2,
+          },
+        },
+        explanation: 'Solved with 2 extra moves and 2 invalid attempts.',
+        points_awarded: 12,
+        elapsed_seconds: 20,
+        used_hint: false,
+        created_at: '2026-12-14T10:01:00.000Z',
+      },
+    ]
+
+    hoisted.getMyGameAttemptHistory.mockResolvedValue({ attempts, answers })
+
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider value={signedInAuthValue}>
+          <MyProgressPage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Legacy run · accuracy unavailable')).toBeInTheDocument()
+    // Overall and Motion Challenge average accuracy must reflect 50% (NOT averaged with legacy 100%)
+    expect(screen.getAllByText('50%').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText('75%').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByText(/4 mistakes\/extra/i).length).toBeGreaterThanOrEqual(1)
+  })
 })
