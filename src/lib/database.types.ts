@@ -155,9 +155,77 @@ export interface Database {
           },
         ]
       }
+      user_game_stats: {
+        Row: {
+          id: string
+          user_id: string
+          game_id: string
+          games_played: number
+          last_completion_time_seconds: number | null
+          last_played_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          game_id: string
+          games_played?: number
+          last_completion_time_seconds?: number | null
+          last_played_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          game_id?: string
+          games_played?: number
+          last_completion_time_seconds?: number | null
+          last_played_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_game_stat_tokens: {
+        Row: {
+          user_id: string
+          game_id: string
+          round_token: string
+          created_at: string
+        }
+        Insert: {
+          user_id: string
+          game_id: string
+          round_token: string
+          created_at?: string
+        }
+        Update: {
+          user_id?: string
+          game_id?: string
+          round_token?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      record_completed_game_stat: {
+        Args: {
+          p_game_id: string
+          p_round_token: string
+          p_completion_time_seconds?: number | null
+        }
+        Returns: {
+          id: string
+          user_id: string
+          game_id: string
+          games_played: number
+          last_completion_time_seconds: number | null
+          last_played_at: string
+          updated_at: string
+        }[]
+      }
+    }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
   }
@@ -167,3 +235,4 @@ export type Profile = Database['public']['Tables']['profiles']['Row']
 export type ProfileUpdate = Database['public']['Tables']['profiles']['Update']
 export type GameAttempt = Database['public']['Tables']['game_attempts']['Row']
 export type AttemptAnswer = Database['public']['Tables']['attempt_answers']['Row']
+export type UserGameStat = Database['public']['Tables']['user_game_stats']['Row']

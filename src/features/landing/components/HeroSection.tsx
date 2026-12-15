@@ -80,7 +80,7 @@ export function HeroSection() {
               variant="primary"
               size="lg"
             >
-              <span>Launch first game →</span>
+              <span>Start your game →</span>
             </ButtonLink>
             <ButtonLink to="/games" variant="outline" size="lg">
               <span>Explore games</span>

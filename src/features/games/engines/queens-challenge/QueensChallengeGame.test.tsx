@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as userGameStatsService from '@/features/games/services/userGameStatsService'
 import { AUTO_ADVANCE_DELAY_MS } from '@/features/games/types'
 import { QueensChallengeGame } from './QueensChallengeGame'
 import { solveRegionQueens } from './solver'
@@ -153,7 +154,11 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
     expect(screen.getByText(/Level 2/i)).toBeInTheDocument()
   })
 
-  it('awards 3 stars on zero-mismatch solve and supports Next Difficulty, Skip, and End run', () => {
+  it('awards 3 stars on zero-mismatch solve, saves compact completed round stats, and does not count skipped or abandoned rounds', () => {
+    const recordSpy = vi
+      .spyOn(userGameStatsService, 'recordCompletedGameStat')
+      .mockResolvedValue({ saved: false, reason: 'not-authenticated' })
+
     render(
       <MemoryRouter>
         <QueensChallengeGame />
@@ -164,6 +169,10 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
     const cells = screen.getAllByRole('gridcell') as HTMLButtonElement[]
     const { size, regions } = readBoardRegions(cells)
 
+    act(() => {
+      vi.advanceTimersByTime(154_000)
+    })
+
     const solved = solveRegionQueens(size, regions, { maxSolutions: 1 })
     for (const coord of solved.solutions[0]!) {
       const target = screen
@@ -173,6 +182,15 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
     }
 
     expect(screen.getByLabelText('3 out of 3 stars')).toBeInTheDocument()
+    expect(recordSpy).toHaveBeenCalledTimes(1)
+    expect(recordSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        gameId: 'queens-challenge',
+        isCompletedPlay: true,
+        completionTimeSeconds: 154,
+      }),
+    )
+    recordSpy.mockClear()
 
     fireEvent.click(screen.getByRole('button', { name: /next difficulty \(medium\)/i }))
     expect(screen.getByLabelText('Round stopwatch')).toHaveTextContent('00:00')
@@ -186,9 +204,13 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
       vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
     })
     expect(screen.getByLabelText('Round stopwatch')).toHaveTextContent('00:00')
+    expect(recordSpy).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: /end run/i }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /play again/i })).toBeInTheDocument()
+    expect(recordSpy).not.toHaveBeenCalled()
+
+    recordSpy.mockRestore()
   })
 })

@@ -22,7 +22,7 @@ import {
   getSavedEndlessStats,
 } from '@/features/games/services/endlessProgressionController'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
-import { saveGameAttemptHistory } from '@/features/games/services/gameAttemptHistoryService'
+import { recordCompletedGameStat } from '@/features/games/services/userGameStatsService'
 import {
   STANDARD_RUN_DURATION_SECONDS,
   type GameLifecycleState,
@@ -86,11 +86,18 @@ export function GeoSudokuGame() {
 
       setSavedStats(outcome.stats)
       setIsNewBestScore(outcome.isNewBestScore)
-      void saveGameAttemptHistory('geo-sudoku', summary.metrics, summary.lifecycle, {
-        userId: authUserId,
-      }).catch((error: unknown) => {
-        console.error('Unable to save Geo Sudoku attempt history:', error)
-      })
+
+      if (summary.lifecycle === 'EXPIRED') {
+        void recordCompletedGameStat({
+          gameId: 'geo-sudoku',
+          isCompletedPlay: true,
+          completionTimeSeconds: summary.metrics.totalElapsedSeconds,
+          playToken: summary.metrics.attemptId,
+          userId: authUserId,
+        }).catch((error: unknown) => {
+          console.error('Unable to save Geo Sudoku stats:', error)
+        })
+      }
     },
     [authUserId],
   )

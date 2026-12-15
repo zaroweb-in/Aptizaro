@@ -44,7 +44,7 @@ import {
   getSavedEndlessStats,
 } from '@/features/games/services/endlessProgressionController'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
-import { saveGameAttemptHistory } from '@/features/games/services/gameAttemptHistoryService'
+import { recordCompletedGameStat } from '@/features/games/services/userGameStatsService'
 import {
   STANDARD_RUN_DURATION_SECONDS,
   type GameLifecycleState,
@@ -152,11 +152,18 @@ export function MotionChallengeGame() {
 
       setSavedStats(outcome.stats)
       setIsNewBestScore(outcome.isNewBestScore)
-      void saveGameAttemptHistory('motion-challenge', summary.metrics, summary.lifecycle, {
-        userId: authUserId,
-      }).catch((error: unknown) => {
-        console.error('Unable to save Motion Challenge attempt history:', error)
-      })
+
+      if (summary.lifecycle === 'EXPIRED') {
+        void recordCompletedGameStat({
+          gameId: 'motion-challenge',
+          isCompletedPlay: true,
+          completionTimeSeconds: summary.metrics.totalElapsedSeconds,
+          playToken: summary.metrics.attemptId,
+          userId: authUserId,
+        }).catch((error: unknown) => {
+          console.error('Unable to save Motion Challenge stats:', error)
+        })
+      }
     },
     [authUserId, clearSolveTimer],
   )

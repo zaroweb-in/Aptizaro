@@ -12,6 +12,7 @@ import {
   loadEndlessRunStats,
 } from '@/features/games/services/gameProgressService'
 import { clearPuzzleHistory } from '@/features/games/services/puzzleHistoryService'
+import * as userGameStatsService from '@/features/games/services/userGameStatsService'
 import { AUTO_ADVANCE_DELAY_MS, STANDARD_RUN_DURATION_SECONDS } from '@/features/games/types'
 
 const testUser = {
@@ -202,4 +203,65 @@ describe('GeoSudokuGame automatic endless progression & 6-minute timed run', () 
     expect(level1Replay.boardSignature).not.toBe(level1FirstRun.boardSignature)
     expect(loadEndlessRunStats('geo-sudoku').bestScore).toBe(10)
   })
+
+  it('records 20 correct answers inside one six-minute run as exactly one completed play at 360s, and ignores abandoned runs', async () => {
+    const recordSpy = vi
+      .spyOn(userGameStatsService, 'recordCompletedGameStat')
+      .mockResolvedValue({ saved: false, reason: 'not-authenticated' })
+
+    renderGeoSudoku()
+    await screen.findByRole('button', { name: /^start game$/i }, { timeout: 8000 })
+    vi.useFakeTimers()
+
+    fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
+
+    for (let round = 1; round <= 20; round += 1) {
+      const { label } = deduceCorrectSymbolFromDomBoard()
+      const choiceBtn = screen.getByRole('button', {
+        name: new RegExp(`choice \\d+: ${label}`, 'i'),
+      })
+      fireEvent.click(choiceBtn)
+
+      act(() => {
+        vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
+      })
+    }
+
+    expect(screen.getByText('200 pts')).toBeInTheDocument()
+    // Solving 20 rounds mid-run must NEVER write per-round completed plays.
+    expect(recordSpy).not.toHaveBeenCalled()
+
+    // Completing the remaining 6-minute run triggers exactly one completed play with full 360s duration.
+    const remainingSeconds = STANDARD_RUN_DURATION_SECONDS - 14
+    act(() => {
+      vi.advanceTimersByTime(remainingSeconds * 1000)
+    })
+
+    expect(recordSpy).toHaveBeenCalledTimes(1)
+    expect(recordSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        gameId: 'geo-sudoku',
+        isCompletedPlay: true,
+        completionTimeSeconds: STANDARD_RUN_DURATION_SECONDS,
+        userId: 'test-player-1',
+      }),
+    )
+
+    // Starting a new run, answering a round, and ending early (ABANDONED) must NOT record a play.
+    recordSpy.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }))
+    const replayAnswer = deduceCorrectSymbolFromDomBoard()
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: new RegExp(`choice \\d+: ${replayAnswer.label}`, 'i'),
+      }),
+    )
+    act(() => {
+      vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
+    })
+    fireEvent.click(screen.getByRole('button', { name: /end run/i }))
+    expect(recordSpy).not.toHaveBeenCalled()
+
+    recordSpy.mockRestore()
+  }, 20_000)
 })

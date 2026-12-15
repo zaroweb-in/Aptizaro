@@ -58,7 +58,7 @@ import {
   finalizeEndlessRun,
   getSavedEndlessStats,
 } from '@/features/games/services/endlessProgressionController'
-import { saveGameAttemptHistory } from '@/features/games/services/gameAttemptHistoryService'
+import { recordCompletedGameStat } from '@/features/games/services/userGameStatsService'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
 import {
   STANDARD_RUN_DURATION_SECONDS,
@@ -261,11 +261,18 @@ export function GridChallengeGame() {
 
       setSavedStats(outcome.stats)
       setIsNewBestScore(outcome.isNewBestScore)
-      void saveGameAttemptHistory('grid-challenge', summary.metrics, summary.lifecycle, {
-        userId: authUserId,
-      }).catch((error: unknown) => {
-        console.error('Unable to save Grid Challenge attempt history:', error)
-      })
+
+      if (summary.lifecycle === 'EXPIRED') {
+        void recordCompletedGameStat({
+          gameId: 'grid-challenge',
+          isCompletedPlay: true,
+          completionTimeSeconds: summary.metrics.totalElapsedSeconds,
+          playToken: summary.metrics.attemptId,
+          userId: authUserId,
+        }).catch((error: unknown) => {
+          console.error('Unable to save Grid Challenge stats:', error)
+        })
+      }
     },
     [authUserId, clearPhaseTimers],
   )

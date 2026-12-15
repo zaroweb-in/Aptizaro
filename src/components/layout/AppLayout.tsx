@@ -1,24 +1,15 @@
-import { useContext, useEffect } from 'react'
+import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { Footer } from '@/components/layout/Footer'
 import { Navbar } from '@/components/layout/Navbar'
 import { ConsentBanner } from '@/features/analytics/ConsentBanner'
-import { AuthContext } from '@/features/auth/authContext'
-import { flushPendingAttemptSaves } from '@/features/games/services/gameAttemptHistoryService'
 
 export function AppLayout() {
   const { pathname } = useLocation()
-  const authContext = useContext(AuthContext)
-  const userId = authContext?.user?.id ?? null
 
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
-
-  useEffect(() => {
-    if (!userId) return
-    void flushPendingAttemptSaves(userId)
-  }, [userId])
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">

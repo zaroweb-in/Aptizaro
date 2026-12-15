@@ -21,9 +21,9 @@ import {
   finalizeEndlessRun,
   getSavedEndlessStats,
 } from '@/features/games/services/endlessProgressionController'
-import { saveGameAttemptHistory } from '@/features/games/services/gameAttemptHistoryService'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
 import { computeQueensChallengeRoundPerformance } from '@/features/games/services/performanceAnalytics'
+import { recordCompletedGameStat } from '@/features/games/services/userGameStatsService'
 import {
   AUTO_ADVANCE_DELAY_MS,
   POINTS_PER_CORRECT_ANSWER,
@@ -118,6 +118,7 @@ export function QueensChallengeGame() {
   const [runMismatchCount, setRunMismatchCount] = useState(0)
 
   const roundCompletedRef = useRef(false)
+  const completedPlayCountRef = useRef(0)
   const scoredPuzzleIdsRef = useRef<Set<string>>(new Set())
   const pendingNextActionRef = useRef<'next-level' | 'next-difficulty' | 'replay'>('next-level')
 
@@ -191,12 +192,6 @@ export function QueensChallengeGame() {
 
       setSavedStats(outcome.stats)
       setIsNewBestScore(outcome.isNewBestScore)
-
-      void saveGameAttemptHistory('queens-challenge', summary.metrics, summary.lifecycle, {
-        userId: authUserIdRef.current,
-      }).catch((error: unknown) => {
-        console.error('Unable to save Queens Challenge attempt history:', error)
-      })
     },
     [],
   )
@@ -208,11 +203,6 @@ export function QueensChallengeGame() {
     onRunFinished: handleRunFinished,
   })
 
-  const sessionRef = useRef(session)
-  useEffect(() => {
-    sessionRef.current = session
-  }, [session])
-
   const { userId } = useGameAttemptAutosave({
     gameSlug: 'queens-challenge',
     session,
@@ -222,25 +212,6 @@ export function QueensChallengeGame() {
   useEffect(() => {
     authUserIdRef.current = userId
   }, [userId])
-
-  // Persist interrupted progress safely using existing 000001-compatible abandonRun if user leaves mid-session.
-  useEffect(() => {
-    const flushInterruptedIfActive = () => {
-      const liveSession = sessionRef.current
-      if (
-        (liveSession.lifecycle === 'ACTIVE' || liveSession.lifecycle === 'SCORED') &&
-        (totalRunElapsedRef.current > 0 || liveSession.metrics.levelsCompleted > 0)
-      ) {
-        liveSession.abandonRun(Math.max(1, totalRunElapsedRef.current))
-      }
-    }
-
-    window.addEventListener('pagehide', flushInterruptedIfActive)
-    return () => {
-      window.removeEventListener('pagehide', flushInterruptedIfActive)
-      flushInterruptedIfActive()
-    }
-  }, [])
 
   const visual = GAME_VISUAL_CONFIG['queens-challenge']
 
@@ -372,6 +343,18 @@ export function QueensChallengeGame() {
       }
 
       scoredPuzzleIdsRef.current.add(completedPuzzle.id)
+      completedPlayCountRef.current += 1
+      const playToken = `${session.attemptId}:${completedPuzzle.id}:c${completedPlayCountRef.current}`
+
+      void recordCompletedGameStat({
+        gameId: 'queens-challenge',
+        isCompletedPlay: true,
+        completionTimeSeconds: elapsedSeconds,
+        playToken,
+        userId: authUserIdRef.current,
+      }).catch((error: unknown) => {
+        console.error('Unable to save Queens Challenge stats:', error)
+      })
 
       const stars = computeQueensStarRating({
         accuracyPercent: roundAccuracy,
