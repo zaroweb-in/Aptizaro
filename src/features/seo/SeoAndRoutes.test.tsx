@@ -138,8 +138,14 @@ describe('SEO configuration, trust pages, landing pages & publishing files', () 
     }
   })
 
-  it('renders crawlable preparation guides on all 4 playable game detail pages even when signed out', async () => {
-    for (const slug of ['motion-challenge', 'geo-sudoku', 'switch-challenge', 'grid-challenge']) {
+  it('renders crawlable preparation guides on all 5 playable game detail pages even when signed out', async () => {
+    for (const slug of [
+      'motion-challenge',
+      'geo-sudoku',
+      'switch-challenge',
+      'grid-challenge',
+      'queens-challenge',
+    ]) {
       const { unmount } = renderRoute(`/games/${slug}`)
       expect(
         await screen.findByRole('heading', { level: 3, name: /what this game trains/i }),
@@ -225,7 +231,8 @@ describe('SEO configuration, trust pages, landing pages & publishing files', () 
       expect(redirects).toContain(`${privRoute} / 200`)
       expect(redirects).not.toContain(`${privRoute} /index.html 200`)
     }
-    expect(INDEXABLE_PUBLIC_PATHS).toHaveLength(17)
+    expect(INDEXABLE_PUBLIC_PATHS).toHaveLength(18)
+    expect(INDEXABLE_PUBLIC_PATHS).toContain('/games/queens-challenge')
 
     // Ensure CSP inline script hash matches LF-normalized index.html inline script
     const indexHtml = readFileSync(resolve(rootDir, 'index.html'), 'utf8')

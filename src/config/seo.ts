@@ -78,6 +78,15 @@ export const PUBLIC_ROUTES_META: readonly PublicRouteMeta[] = [
     indexable: true,
   },
   {
+    path: '/games/queens-challenge',
+    title: 'Queens Challenge — AptiZaro',
+    description:
+      'Play Region Queens Challenge online on AptiZaro. Place one queen per row, column, and colored region without diagonal conflicts across 4×4 to 10×10 boards.',
+    changefreq: 'weekly',
+    priority: '0.9',
+    indexable: true,
+  },
+  {
     path: '/companies',
     title: 'Company Prep — AptiZaro',
     description:
