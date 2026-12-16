@@ -614,14 +614,14 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
     const migration1Sql = readFileSync(
       path.resolve(process.cwd(), 'supabase/migrations/20261216000001_add_daily_streak_system.sql'),
       'utf8',
-    )
+    ).replace(/\r\n/g, '\n')
     const migration2Sql = readFileSync(
       path.resolve(
         process.cwd(),
         'supabase/migrations/20261216000002_add_daily_leaderboard_and_storage_cleanup.sql',
       ),
       'utf8',
-    )
+    ).replace(/\r\n/g, '\n')
 
     // Executable SQL in Migration 1 & 2 must NEVER delete/truncate user data, tokens, game_attempts, or attempt_answers
     for (const sql of [migration1Sql, migration2Sql]) {
