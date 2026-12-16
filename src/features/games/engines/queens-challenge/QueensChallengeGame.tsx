@@ -23,7 +23,8 @@ import {
 } from '@/features/games/services/endlessProgressionController'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
 import { computeQueensChallengeRoundPerformance } from '@/features/games/services/performanceAnalytics'
-import { recordCompletedGameStat } from '@/features/games/services/userGameStatsService'
+import { GameStartStreakBanner } from '@/features/streaks/GameStartStreakBanner'
+import { useCompletionStreakCelebration } from '@/features/streaks/useCompletionStreakCelebration'
 import {
   AUTO_ADVANCE_DELAY_MS,
   POINTS_PER_CORRECT_ANSWER,
@@ -130,8 +131,11 @@ export function QueensChallengeGame() {
   )
   const [isNewBestScore, setIsNewBestScore] = useState(false)
   const authUserIdRef = useRef<string | null | undefined>(undefined)
+  const { streakCelebration, clearStreakCelebration, recordCompletionWithStreak } =
+    useCompletionStreakCelebration()
 
   const resetRoundBoardState = useCallback(() => {
+    clearStreakCelebration()
     playerQueensRef.current = []
     markedCellsRef.current = []
     setPlayerQueens([])
@@ -147,7 +151,7 @@ export function QueensChallengeGame() {
     setRoundCorrectPlacements(0)
     setRoundMismatchCount(0)
     roundCompletedRef.current = false
-  }, [])
+  }, [clearStreakCelebration])
 
   const loadRoundPuzzle = useCallback(
     (difficulty: QueensDifficulty, nextLevel: number) => {
@@ -346,14 +350,14 @@ export function QueensChallengeGame() {
       completedPlayCountRef.current += 1
       const playToken = `${session.attemptId}:${completedPuzzle.id}:c${completedPlayCountRef.current}`
 
-      void recordCompletedGameStat({
+      recordCompletionWithStreak({
         gameId: 'queens-challenge',
+        gameName: 'Queens Challenge',
         isCompletedPlay: true,
         completionTimeSeconds: elapsedSeconds,
+        pointsEarned: scored.pointsAwarded,
         playToken,
         userId: authUserIdRef.current,
-      }).catch((error: unknown) => {
-        console.error('Unable to save Queens Challenge stats:', error)
       })
 
       const stars = computeQueensStarRating({
@@ -374,7 +378,7 @@ export function QueensChallengeGame() {
         stars,
       })
     },
-    [session],
+    [recordCompletionWithStreak, session],
   )
 
   const handleToggleMark = useCallback(
@@ -768,6 +772,8 @@ export function QueensChallengeGame() {
             </div>
           )}
 
+          <GameStartStreakBanner gameId="queens-challenge" gameTitle="Queens Challenge" />
+
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
@@ -923,6 +929,7 @@ export function QueensChallengeGame() {
         open={session.lifecycle === 'SCORED' && completionSummary !== null}
         summary={completionSummary}
         nextDifficulty={nextDifficulty}
+        streakCelebration={streakCelebration}
         onNextLevel={handleNextLevelFromModal}
         onNextDifficulty={handleNextDifficultyFromModal}
         onReplayLevel={handleReplayLevelFromModal}

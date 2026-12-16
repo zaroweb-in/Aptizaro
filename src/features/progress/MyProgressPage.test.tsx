@@ -51,6 +51,9 @@ describe('MyProgressPage compact summary display', () => {
         last_completion_time_seconds: 154,
         last_played_at: '2026-12-15T10:15:00.000Z',
         updated_at: '2026-12-15T10:15:00.000Z',
+        current_streak: 3,
+        longest_streak: 4,
+        last_activity_date: '2026-12-15',
       },
       {
         id: 'stat-geo-1',
@@ -60,6 +63,9 @@ describe('MyProgressPage compact summary display', () => {
         last_completion_time_seconds: 42,
         last_played_at: '2026-12-14T18:20:00.000Z',
         updated_at: '2026-12-14T18:20:00.000Z',
+        current_streak: 0,
+        longest_streak: 2,
+        last_activity_date: '2026-12-14',
       },
     ]
 
@@ -107,5 +113,23 @@ describe('MyProgressPage compact summary display', () => {
       await screen.findByText(/your progress starts with your first completed round/i),
     ).toBeInTheDocument()
     expect(hoisted.getMyGameStats).toHaveBeenCalledWith('user-progress-1')
+  })
+
+  it('displays genuine database errors instead of swallowing them', async () => {
+    hoisted.getMyGameStats.mockRejectedValue(
+      new Error('permission denied for table user_game_stats'),
+    )
+
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider value={signedInAuthValue}>
+          <MyProgressPage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /permission denied for table user_game_stats/i,
+    )
   })
 })

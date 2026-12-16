@@ -4,6 +4,8 @@ import {
   QUEENS_DIFFICULTY_LABELS,
   type QueensDifficulty,
 } from '@/features/games/services/difficultyScalingEngine'
+import { GameStreakCelebration } from '@/features/streaks/GameStreakCelebration'
+import type { StreakCelebrationSummary } from '@/features/streaks/streakUtils'
 import { cn } from '@/lib/utils/cn'
 import { formatDurationSeconds } from '@/lib/utils/formatTime'
 
@@ -23,6 +25,7 @@ export interface QueensCompletionModalProps {
   readonly open: boolean
   readonly summary: QueensRoundCompletionSummary | null
   readonly nextDifficulty: QueensDifficulty | null
+  readonly streakCelebration?: StreakCelebrationSummary | null
   readonly onNextLevel: () => void
   readonly onNextDifficulty: () => void
   readonly onReplayLevel: () => void
@@ -33,6 +36,7 @@ export function QueensCompletionModal({
   open,
   summary,
   nextDifficulty,
+  streakCelebration,
   onNextLevel,
   onNextDifficulty,
   onReplayLevel,
@@ -124,6 +128,8 @@ export function QueensCompletionModal({
             </p>
           </div>
         </div>
+
+        <GameStreakCelebration celebration={streakCelebration} />
 
         <div className="mt-6 flex flex-wrap items-center gap-2.5">
           <button

@@ -18,6 +18,8 @@ import {
 } from '@/features/games/services/difficultyScalingEngine'
 import { formatPercentDisplay } from '@/features/games/services/performanceAnalytics'
 import type { GameLifecycleState, GameRunMetrics } from '@/features/games/types'
+import { GameStreakCelebration } from '@/features/streaks/GameStreakCelebration'
+import type { StreakCelebrationSummary } from '@/features/streaks/streakUtils'
 import { formatDurationSeconds } from '@/lib/utils/formatTime'
 
 export interface GameResultScreenProps {
@@ -28,6 +30,7 @@ export interface GameResultScreenProps {
   isNewBestScore: boolean
   savedBestScore: number
   savedHighestLevel: number
+  streakCelebration?: StreakCelebrationSummary | null
   difficultyBands?: readonly EndlessDifficultyBand[]
   onPlayAgain: () => void
 }
@@ -40,6 +43,7 @@ export function GameResultScreen({
   isNewBestScore,
   savedBestScore,
   savedHighestLevel,
+  streakCelebration,
   difficultyBands = ENDLESS_DIFFICULTY_BANDS,
   onPlayAgain,
 }: GameResultScreenProps) {
@@ -180,6 +184,8 @@ export function GameResultScreen({
           Personal bests are saved locally in your browser; official leaderboard submissions will
           use server-side validation in a future update.
         </p>
+
+        <GameStreakCelebration celebration={streakCelebration} />
 
         <div className="mt-6 flex flex-wrap justify-end gap-3">
           <Link

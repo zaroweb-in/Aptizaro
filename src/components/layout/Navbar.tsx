@@ -18,6 +18,7 @@ import { UserAvatar } from '@/components/ui/UserAvatar'
 import { PRIMARY_NAV_ITEMS } from '@/config/navigation'
 import { useAuth } from '@/features/auth/useAuth'
 import { useProfileIdentity } from '@/features/profile/useProfileIdentity'
+import { NavbarStreakControl } from '@/features/streaks/NavbarStreakControl'
 import { useTheme } from '@/features/theme/themeState'
 import { cn } from '@/lib/utils/cn'
 
@@ -110,7 +111,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--nav-bg)] backdrop-blur-[8px]">
-      <div className="mx-auto grid h-16 w-full max-w-[1200px] grid-cols-[auto_1fr_auto] items-center gap-3 px-6 max-[1179px]:gap-1.5 max-[1179px]:px-4">
+      <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6">
         <BrandLogo
           className="shrink-0 whitespace-nowrap"
           onClick={() => {
@@ -121,7 +122,7 @@ export function Navbar() {
 
         <nav
           aria-label="Primary navigation"
-          className="hidden min-w-0 items-center justify-center justify-self-center gap-1 max-[1179px]:gap-0 lg:flex"
+          className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 lg:flex xl:gap-1"
         >
           {PRIMARY_NAV_ITEMS.map((item) => (
             <NavigationLink
@@ -134,20 +135,8 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="col-start-3 flex shrink-0 items-center justify-end justify-self-end gap-3">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="grid size-10 shrink-0 place-items-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
-          >
-            {theme === 'dark' ? (
-              <Sun className="size-4" aria-hidden="true" />
-            ) : (
-              <Moon className="size-4" aria-hidden="true" />
-            )}
-          </button>
+        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2.5">
+          {user && identity && <NavbarStreakControl />}
 
           {loading ? (
             <span className="hidden whitespace-nowrap font-mono text-xs text-[var(--text-muted)] sm:inline-block">
@@ -168,7 +157,7 @@ export function Navbar() {
                 className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[14px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
               >
                 <UserAvatar avatar={identity.avatar} size="xs" />
-                <span className="max-w-28 truncate max-[1179px]:hidden">
+                <span className="hidden max-w-24 truncate xl:inline xl:max-w-28">
                   {identity.displayName}
                 </span>
                 <ChevronDown
@@ -218,7 +207,7 @@ export function Navbar() {
                         className="size-4 shrink-0 text-[var(--text-muted)]"
                         aria-hidden="true"
                       />
-                      <span>Profile &amp; avatars</span>
+                      <span>Profile</span>
                     </Link>
                     <Link
                       to="/my-progress"
@@ -232,6 +221,35 @@ export function Navbar() {
                       />
                       <span>My Progress</span>
                     </Link>
+                    <button
+                      type="button"
+                      data-profile-menu-item=""
+                      onClick={toggleTheme}
+                      aria-label={
+                        theme === 'dark'
+                          ? 'Theme: Dark. Switch to light theme'
+                          : 'Theme: Light. Switch to dark theme'
+                      }
+                      className="flex min-h-10 w-full items-center justify-between gap-2.5 rounded-[8px] px-2.5 py-2 text-left text-[14px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        {theme === 'dark' ? (
+                          <Moon
+                            className="size-4 shrink-0 text-[var(--text-muted)]"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Sun
+                            className="size-4 shrink-0 text-[var(--text-muted)]"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>Theme</span>
+                      </span>
+                      <span className="rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--text-muted)]">
+                        {theme === 'dark' ? 'Dark' : 'Light'}
+                      </span>
+                    </button>
                     <button
                       type="button"
                       data-profile-menu-item=""
@@ -276,7 +294,7 @@ export function Navbar() {
 
           <Link
             to="/games"
-            className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-[8px] border border-[var(--accent)] bg-[var(--accent)] px-4 text-[14px] font-medium text-[var(--accent-ink)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[var(--accent)] bg-[var(--accent)] px-3 text-[13px] font-medium text-[var(--accent-ink)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] sm:gap-2 sm:px-4 sm:text-[14px]"
           >
             <span className="hidden sm:inline">Start playing</span>
             <span className="sm:hidden">Play</span>

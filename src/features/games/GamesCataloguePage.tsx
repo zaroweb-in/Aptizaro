@@ -102,10 +102,7 @@ export function GamesCataloguePage() {
   const activeGroup: FilterOption = isSkillGroup(rawGroup) ? rawGroup : 'all'
   const [query, setQuery] = useState('')
 
-  const firstPlayableSlug = useMemo(
-    () => GAMES_CATALOGUE.find((game) => game.playable)?.slug ?? GAMES_CATALOGUE[0]?.slug,
-    [],
-  )
+  const [selectedSlug, setSelectedSlug] = useState<string>('motion-challenge')
 
   const playableCount = useMemo(
     () => GAMES_CATALOGUE.filter((game) => Boolean(game.playable)).length,
@@ -154,7 +151,7 @@ export function GamesCataloguePage() {
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
                 Aptitude &amp; placement arena
               </p>
-              <h1 className="mt-3 font-display text-4xl font-medium leading-[1.06] tracking-[-0.02em] text-[var(--text)] [font-synthesis-weight:auto] sm:text-5xl">
+              <h1 className="mt-3 font-display text-4xl font-normal leading-[1.06] tracking-[-0.02em] text-[var(--text)] sm:text-5xl">
                 Think sharper. Play smarter. Get placement ready.
               </h1>
               <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--text-muted)]">
@@ -219,7 +216,7 @@ export function GamesCataloguePage() {
                   <span className="grid size-9 place-items-center rounded border border-[var(--border)] bg-[var(--bg)] text-[var(--accent-text)]">
                     <Icon className="size-4" aria-hidden="true" />
                   </span>
-                  <h2 className="mt-4 font-display text-2xl font-medium leading-tight tracking-[-0.01em] text-[var(--text)] [font-synthesis-weight:auto]">
+                  <h2 className="mt-4 font-display text-2xl font-normal leading-tight text-[var(--text)]">
                     {benefit.title}
                   </h2>
                   <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">
@@ -294,7 +291,8 @@ export function GamesCataloguePage() {
                 <GameCard
                   key={game.slug}
                   game={game}
-                  isFirstChallenge={game.slug === firstPlayableSlug}
+                  isSelected={game.slug === selectedSlug}
+                  onSelect={() => setSelectedSlug(game.slug)}
                 />
               ))}
             </div>
@@ -338,7 +336,7 @@ export function GamesCataloguePage() {
                 <p className="font-mono text-xs font-medium tracking-[0.12em] text-[var(--accent-text)]">
                   {item.step}
                 </p>
-                <h3 className="mt-3 font-display text-2xl font-medium leading-tight text-[var(--text)] [font-synthesis-weight:auto]">
+                <h3 className="mt-3 font-display text-2xl font-normal leading-tight text-[var(--text)]">
                   {item.title}
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">
@@ -355,7 +353,7 @@ export function GamesCataloguePage() {
         <Container>
           <div className="flex flex-col items-start justify-between gap-6 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 sm:flex-row sm:items-center sm:p-10">
             <div className="max-w-xl">
-              <h2 className="font-display text-3xl font-medium leading-[1.1] tracking-[-0.02em] text-[var(--text)] [font-synthesis-weight:auto] sm:text-4xl">
+              <h2 className="font-display text-3xl font-normal leading-[1.1] tracking-[-0.02em] text-[var(--text)] sm:text-4xl">
                 Your next improvement starts with one challenge.
               </h2>
               <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">

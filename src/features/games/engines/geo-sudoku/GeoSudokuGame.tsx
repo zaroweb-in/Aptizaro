@@ -22,7 +22,8 @@ import {
   getSavedEndlessStats,
 } from '@/features/games/services/endlessProgressionController'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
-import { recordCompletedGameStat } from '@/features/games/services/userGameStatsService'
+import { GameStartStreakBanner } from '@/features/streaks/GameStartStreakBanner'
+import { useCompletionStreakCelebration } from '@/features/streaks/useCompletionStreakCelebration'
 import {
   STANDARD_RUN_DURATION_SECONDS,
   type GameLifecycleState,
@@ -35,6 +36,8 @@ export function GeoSudokuGame() {
     getSavedEndlessStats('geo-sudoku'),
   )
   const [isNewBestScore, setIsNewBestScore] = useState(false)
+  const { streakCelebration, clearStreakCelebration, recordCompletionWithStreak } =
+    useCompletionStreakCelebration()
 
   const runFingerprintsRef = useRef<string[]>([])
   const [levelBundle, setLevelBundle] = useState<{
@@ -88,18 +91,18 @@ export function GeoSudokuGame() {
       setIsNewBestScore(outcome.isNewBestScore)
 
       if (summary.lifecycle === 'EXPIRED') {
-        void recordCompletedGameStat({
+        recordCompletionWithStreak({
           gameId: 'geo-sudoku',
+          gameName: 'Geo Sudoku',
           isCompletedPlay: true,
           completionTimeSeconds: summary.metrics.totalElapsedSeconds,
+          pointsEarned: summary.metrics.totalScore,
           playToken: summary.metrics.attemptId,
           userId: authUserId,
-        }).catch((error: unknown) => {
-          console.error('Unable to save Geo Sudoku stats:', error)
         })
       }
     },
-    [authUserId],
+    [authUserId, recordCompletionWithStreak],
   )
 
   const session = useGameSession({
@@ -150,19 +153,21 @@ export function GeoSudokuGame() {
   })
 
   const handleStartGame = useCallback(() => {
+    clearStreakCelebration()
     setIsNewBestScore(false)
     loadPuzzleForLevel(1, true)
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.startRun()
-  }, [loadPuzzleForLevel, session, timer])
+  }, [clearStreakCelebration, loadPuzzleForLevel, session, timer])
 
   const handlePlayAgain = useCallback(() => {
     flushInterruptedBeforeRestart()
+    clearStreakCelebration()
     setIsNewBestScore(false)
     loadPuzzleForLevel(1, true)
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.restartRun(true)
-  }, [flushInterruptedBeforeRestart, loadPuzzleForLevel, session, timer])
+  }, [clearStreakCelebration, flushInterruptedBeforeRestart, loadPuzzleForLevel, session, timer])
 
   const handleSelectChoice = useCallback(
     (symbolId: GeoSymbolId) => {
@@ -276,6 +281,7 @@ export function GeoSudokuGame() {
       isNewBestScore={isNewBestScore}
       savedBestScore={savedStats.bestScore}
       savedHighestLevel={savedStats.highestLevelReached}
+      streakCelebration={streakCelebration}
       canUseHint={canUseHint}
       isSessionComplete={session.isRunComplete}
       instructionsOpen={instructionsOpen}
@@ -365,6 +371,8 @@ export function GeoSudokuGame() {
               </div>
             </div>
           )}
+
+          <GameStartStreakBanner gameId="geo-sudoku" gameTitle="Geo Sudoku" />
 
           <div className="mt-6">
             <button

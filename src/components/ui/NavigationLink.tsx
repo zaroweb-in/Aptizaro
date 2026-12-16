@@ -44,7 +44,7 @@ export function NavigationLink({
       onClick={onClick}
       className={({ isActive }) =>
         cn(
-          'inline-flex h-10 items-center whitespace-nowrap rounded-[8px] px-3.5 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] max-[1179px]:px-[10px] max-[1179px]:tracking-[-0.02em]',
+          'inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-[8px] px-2.5 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] xl:px-3.5 xl:text-[14px]',
           isActive
             ? 'bg-[var(--surface-hover)] text-[var(--text)]'
             : 'text-[var(--text-muted)] hover:bg-[var(--surface-hover)]/60 hover:text-[var(--text)]',

@@ -8,6 +8,10 @@ export interface Database {
           id: string
           display_name: string | null
           avatar_url: string | null
+          current_streak: number
+          longest_streak: number
+          last_activity_date: string | null
+          streak_timezone: string
           created_at: string
           updated_at: string
         }
@@ -15,6 +19,10 @@ export interface Database {
           id: string
           display_name?: string | null
           avatar_url?: string | null
+          current_streak?: number
+          longest_streak?: number
+          last_activity_date?: string | null
+          streak_timezone?: string
           created_at?: string
           updated_at?: string
         }
@@ -164,6 +172,9 @@ export interface Database {
           last_completion_time_seconds: number | null
           last_played_at: string
           updated_at: string
+          current_streak: number
+          longest_streak: number
+          last_activity_date: string | null
         }
         Insert: {
           id?: string
@@ -173,6 +184,9 @@ export interface Database {
           last_completion_time_seconds?: number | null
           last_played_at?: string
           updated_at?: string
+          current_streak?: number
+          longest_streak?: number
+          last_activity_date?: string | null
         }
         Update: {
           id?: string
@@ -206,6 +220,33 @@ export interface Database {
         }
         Relationships: []
       }
+      daily_leaderboard_entries: {
+        Row: {
+          user_id: string
+          activity_date: string
+          games_completed: number
+          total_points: number
+          last_completed_at: string
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          activity_date: string
+          games_completed?: number
+          total_points?: number
+          last_completed_at?: string
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          activity_date?: string
+          games_completed?: number
+          total_points?: number
+          last_completed_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: Record<string, never>
     Functions: {
@@ -214,6 +255,7 @@ export interface Database {
           p_game_id: string
           p_round_token: string
           p_completion_time_seconds?: number | null
+          p_points_earned?: number | null
         }
         Returns: {
           id: string
@@ -223,6 +265,32 @@ export interface Database {
           last_completion_time_seconds: number | null
           last_played_at: string
           updated_at: string
+          current_streak: number
+          longest_streak: number
+          last_activity_date: string | null
+          overall_current_streak: number
+          overall_longest_streak: number
+          overall_last_activity_date: string | null
+          overall_streak_extended: boolean
+          game_streak_extended: boolean
+          streak_activity_date: string
+        }[]
+      }
+      get_daily_leaderboard: {
+        Args: {
+          p_limit?: number
+        }
+        Returns: {
+          rank: number
+          user_id: string
+          display_name: string
+          avatar_url: string | null
+          games_completed: number
+          total_points: number
+          last_completed_at: string
+          activity_date: string
+          streak_timezone: string
+          is_current_user: boolean
         }[]
       }
     }
@@ -236,3 +304,7 @@ export type ProfileUpdate = Database['public']['Tables']['profiles']['Update']
 export type GameAttempt = Database['public']['Tables']['game_attempts']['Row']
 export type AttemptAnswer = Database['public']['Tables']['attempt_answers']['Row']
 export type UserGameStat = Database['public']['Tables']['user_game_stats']['Row']
+export type RecordCompletedGameStatRow =
+  Database['public']['Functions']['record_completed_game_stat']['Returns'][number]
+export type DailyLeaderboardEntry =
+  Database['public']['Functions']['get_daily_leaderboard']['Returns'][number]
