@@ -29,7 +29,8 @@ import {
   getSavedEndlessStats,
 } from '@/features/games/services/endlessProgressionController'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
-import { recordCompletedGameStat } from '@/features/games/services/userGameStatsService'
+import { GameStartStreakBanner } from '@/features/streaks/GameStartStreakBanner'
+import { useCompletionStreakCelebration } from '@/features/streaks/useCompletionStreakCelebration'
 import {
   STANDARD_RUN_DURATION_SECONDS,
   type GameLifecycleState,
@@ -43,6 +44,8 @@ export function SwitchChallengeGame() {
     getSavedEndlessStats('switch-challenge'),
   )
   const [isNewBestScore, setIsNewBestScore] = useState(false)
+  const { streakCelebration, clearStreakCelebration, recordCompletionWithStreak } =
+    useCompletionStreakCelebration()
 
   const runFingerprintsRef = useRef<string[]>([])
   const [levelBundle, setLevelBundle] = useState<{
@@ -101,18 +104,18 @@ export function SwitchChallengeGame() {
       setIsNewBestScore(outcome.isNewBestScore)
 
       if (summary.lifecycle === 'EXPIRED') {
-        void recordCompletedGameStat({
+        recordCompletionWithStreak({
           gameId: 'switch-challenge',
+          gameName: 'Switch Challenge',
           isCompletedPlay: true,
           completionTimeSeconds: summary.metrics.totalElapsedSeconds,
+          pointsEarned: summary.metrics.totalScore,
           playToken: summary.metrics.attemptId,
           userId: authUserId,
-        }).catch((error: unknown) => {
-          console.error('Unable to save Switch Challenge stats:', error)
         })
       }
     },
-    [authUserId],
+    [authUserId, recordCompletionWithStreak],
   )
 
   const session = useGameSession({
@@ -187,19 +190,21 @@ export function SwitchChallengeGame() {
   })
 
   const handleStartGame = useCallback(() => {
+    clearStreakCelebration()
     setIsNewBestScore(false)
     loadPuzzleForLevel(1, true)
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.startRun()
-  }, [loadPuzzleForLevel, session, timer])
+  }, [clearStreakCelebration, loadPuzzleForLevel, session, timer])
 
   const handlePlayAgain = useCallback(() => {
     flushInterruptedBeforeRestart()
+    clearStreakCelebration()
     setIsNewBestScore(false)
     loadPuzzleForLevel(1, true)
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.restartRun(true)
-  }, [flushInterruptedBeforeRestart, loadPuzzleForLevel, session, timer])
+  }, [clearStreakCelebration, flushInterruptedBeforeRestart, loadPuzzleForLevel, session, timer])
 
   const handleSelectLayerOption = useCallback(
     (layerId: string, operator: SwitchOperatorTuple) => {
@@ -353,6 +358,7 @@ export function SwitchChallengeGame() {
       isNewBestScore={isNewBestScore}
       savedBestScore={savedStats.bestScore}
       savedHighestLevel={savedStats.highestLevelReached}
+      streakCelebration={streakCelebration}
       canUseHint={canUseHint}
       isSessionComplete={session.isRunComplete}
       difficultyBands={SWITCH_CHALLENGE_DIFFICULTY_BANDS}
@@ -447,6 +453,8 @@ export function SwitchChallengeGame() {
               </div>
             </div>
           )}
+
+          <GameStartStreakBanner gameId="switch-challenge" gameTitle="Switch Challenge" />
 
           <div className="mt-6">
             <button

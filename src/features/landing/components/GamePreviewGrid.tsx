@@ -55,9 +55,10 @@ export function GamePreviewGrid() {
           {motionGame && (
             <Card
               interactive
+              data-selected="true"
               padding="lg"
               style={getGameAccentStyle(motionGame.slug)}
-              className="group flex h-full flex-col justify-between gap-6"
+              className="az-game-card-hover group flex h-full flex-col justify-between gap-6 border-[var(--accent-border)] bg-[var(--surface-hover)]"
             >
               <div className="grid items-center gap-6 lg:grid-cols-[1.1fr_0.9fr]">
                 <div>
@@ -71,6 +72,9 @@ export function GamePreviewGrid() {
                       }}
                     >
                       Featured · Playable
+                    </span>
+                    <span className="inline-flex items-center rounded border border-[var(--border-strong)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--text)]">
+                      Selected
                     </span>
                     <DifficultyIndicator level={motionGame.difficulty} useGameColor />
                     <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--text-muted)]">
@@ -137,9 +141,10 @@ export function GamePreviewGrid() {
               <Card
                 key={game.slug}
                 interactive
+                data-selected="false"
                 padding="lg"
                 style={getGameAccentStyle(game.slug)}
-                className="group flex h-full flex-col justify-between gap-6"
+                className="az-game-card-hover group flex h-full flex-col justify-between gap-6"
               >
                 <div className="flex flex-1 flex-col">
                   <div className="flex items-center justify-between gap-2">
@@ -235,7 +240,7 @@ export function GamePreviewGrid() {
                 key={game.slug}
                 to={`/games/${game.slug}`}
                 style={getGameAccentStyle(game.slug, true)}
-                className="group flex h-full flex-col justify-between rounded-md border border-[var(--border)] bg-[var(--bg)] p-3.5 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                className="az-game-card-hover group flex h-full flex-col justify-between rounded-md border border-[var(--border)] bg-[var(--bg)] p-3.5 transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
               >
                 <div>
                   <span

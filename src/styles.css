@@ -148,6 +148,27 @@
   color-scheme: light;
 }
 
+/* Subtle hover glow ONLY on the hovered game card (zero permanent excessive glow) */
+.az-game-card-hover {
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 180ms ease;
+}
+
+.az-game-card-hover:hover {
+  border-color: color-mix(in srgb, var(--game-color, #d4ff3a) 55%, var(--border));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--game-color, #d4ff3a) 28%, transparent),
+    0 12px 28px -16px color-mix(in srgb, var(--game-color, #d4ff3a) 45%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .az-game-card-hover {
+    transition: none;
+  }
+}
+
 @layer base {
   :root {
     font-family: var(--font-sans);

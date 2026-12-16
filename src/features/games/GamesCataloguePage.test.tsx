@@ -16,10 +16,10 @@ function renderCatalogue(path = '/games') {
   )
 }
 
-const CARD_CTA_PATTERN = /launch your first game|play now|view brief/i
+const CARD_CTA_PATTERN = /play now|view brief/i
 
 describe('GamesCataloguePage', () => {
-  it('renders the introduction, benefits, first-game onboarding CTA, how-it-works steps, and closing CTA', async () => {
+  it('renders the introduction, benefits, default Motion Challenge selection (not Geo Sudoku), how-it-works steps, and closing CTA', async () => {
     renderCatalogue()
 
     expect(
@@ -29,9 +29,25 @@ describe('GamesCataloguePage', () => {
       }),
     ).toBeInTheDocument()
 
-    expect(screen.getByText(/your first challenge/i)).toBeInTheDocument()
-    const firstGameCta = screen.getByRole('link', { name: /launch your first game/i })
-    expect(firstGameCta).toBeInTheDocument()
+    expect(screen.queryByText(/your first challenge/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /launch your first game/i })).not.toBeInTheDocument()
+
+    // Motion Challenge (first card) is selected by default; Geo Sudoku (second card) is not selected
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-selected]'))
+    expect(cards).toHaveLength(8)
+    expect(cards[0]).toHaveAttribute('data-selected', 'true')
+    expect(cards[0]).toHaveTextContent(/motion challenge/i)
+    expect(cards[0]).toHaveTextContent(/selected/i)
+    expect(cards[0]).toHaveTextContent(/play now/i)
+    expect(cards[1]).toHaveAttribute('data-selected', 'false')
+    expect(cards[1]).toHaveTextContent(/geo sudoku/i)
+    expect(cards[1]).not.toHaveTextContent(/selected/i)
+    expect(cards[1]).toHaveTextContent(/play now/i)
+
+    // Pre-redesign font styling (font-normal Instrument Serif without synthetic semibold)
+    const motionHeading = screen.getByRole('heading', { name: /motion challenge/i })
+    expect(motionHeading).toHaveClass('font-display', 'font-normal')
+    expect(motionHeading.className).not.toContain('font-semibold')
 
     expect(screen.getByRole('heading', { name: /logical thinking/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /spatial intelligence/i })).toBeInTheDocument()

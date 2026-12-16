@@ -44,7 +44,8 @@ import {
   getSavedEndlessStats,
 } from '@/features/games/services/endlessProgressionController'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
-import { recordCompletedGameStat } from '@/features/games/services/userGameStatsService'
+import { GameStartStreakBanner } from '@/features/streaks/GameStartStreakBanner'
+import { useCompletionStreakCelebration } from '@/features/streaks/useCompletionStreakCelebration'
 import {
   STANDARD_RUN_DURATION_SECONDS,
   type GameLifecycleState,
@@ -58,6 +59,8 @@ export function MotionChallengeGame() {
     getSavedEndlessStats('motion-challenge'),
   )
   const [isNewBestScore, setIsNewBestScore] = useState(false)
+  const { streakCelebration, clearStreakCelebration, recordCompletionWithStreak } =
+    useCompletionStreakCelebration()
 
   const runFingerprintsRef = useRef<string[]>([])
   const solveTimerRef = useRef<number | null>(null)
@@ -154,18 +157,18 @@ export function MotionChallengeGame() {
       setIsNewBestScore(outcome.isNewBestScore)
 
       if (summary.lifecycle === 'EXPIRED') {
-        void recordCompletedGameStat({
+        recordCompletionWithStreak({
           gameId: 'motion-challenge',
+          gameName: 'Motion Challenge',
           isCompletedPlay: true,
           completionTimeSeconds: summary.metrics.totalElapsedSeconds,
+          pointsEarned: summary.metrics.totalScore,
           playToken: summary.metrics.attemptId,
           userId: authUserId,
-        }).catch((error: unknown) => {
-          console.error('Unable to save Motion Challenge stats:', error)
         })
       }
     },
-    [authUserId, clearSolveTimer],
+    [authUserId, clearSolveTimer, recordCompletionWithStreak],
   )
 
   const session = useGameSession({
@@ -241,19 +244,21 @@ export function MotionChallengeGame() {
   })
 
   const handleStartGame = useCallback(() => {
+    clearStreakCelebration()
     setIsNewBestScore(false)
     loadPuzzleForLevel(1, true)
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.startRun()
-  }, [loadPuzzleForLevel, session, timer])
+  }, [clearStreakCelebration, loadPuzzleForLevel, session, timer])
 
   const handlePlayAgain = useCallback(() => {
     flushInterruptedBeforeRestart()
+    clearStreakCelebration()
     setIsNewBestScore(false)
     loadPuzzleForLevel(1, true)
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.restartRun(true)
-  }, [flushInterruptedBeforeRestart, loadPuzzleForLevel, session, timer])
+  }, [clearStreakCelebration, flushInterruptedBeforeRestart, loadPuzzleForLevel, session, timer])
 
   const handleMove = useCallback(
     (move: MotionMove) => {
@@ -569,6 +574,7 @@ export function MotionChallengeGame() {
         isNewBestScore={isNewBestScore}
         savedBestScore={savedStats.bestScore}
         savedHighestLevel={savedStats.highestLevelReached}
+        streakCelebration={streakCelebration}
         canUseHint={canUseHint}
         canUndo={moveHistory.length > 0}
         canSolve={true}
@@ -663,6 +669,8 @@ export function MotionChallengeGame() {
                 </div>
               </div>
             )}
+
+            <GameStartStreakBanner gameId="motion-challenge" gameTitle="Motion Challenge" />
 
             <div className="mt-6">
               <button

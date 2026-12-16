@@ -58,8 +58,9 @@ import {
   finalizeEndlessRun,
   getSavedEndlessStats,
 } from '@/features/games/services/endlessProgressionController'
-import { recordCompletedGameStat } from '@/features/games/services/userGameStatsService'
 import type { EndlessRunStats } from '@/features/games/services/gameProgressService'
+import { GameStartStreakBanner } from '@/features/streaks/GameStartStreakBanner'
+import { useCompletionStreakCelebration } from '@/features/streaks/useCompletionStreakCelebration'
 import {
   STANDARD_RUN_DURATION_SECONDS,
   type GameLifecycleState,
@@ -82,6 +83,8 @@ export function GridChallengeGame() {
     getSavedEndlessStats('grid-challenge'),
   )
   const [isNewBestScore, setIsNewBestScore] = useState(false)
+  const { streakCelebration, clearStreakCelebration, recordCompletionWithStreak } =
+    useCompletionStreakCelebration()
 
   const runFingerprintsRef = useRef<string[]>([])
   const phaseTimersRef = useRef<number[]>([])
@@ -263,18 +266,18 @@ export function GridChallengeGame() {
       setIsNewBestScore(outcome.isNewBestScore)
 
       if (summary.lifecycle === 'EXPIRED') {
-        void recordCompletedGameStat({
+        recordCompletionWithStreak({
           gameId: 'grid-challenge',
+          gameName: 'Grid Challenge',
           isCompletedPlay: true,
           completionTimeSeconds: summary.metrics.totalElapsedSeconds,
+          pointsEarned: summary.metrics.totalScore,
           playToken: summary.metrics.attemptId,
           userId: authUserId,
-        }).catch((error: unknown) => {
-          console.error('Unable to save Grid Challenge stats:', error)
         })
       }
     },
-    [authUserId, clearPhaseTimers],
+    [authUserId, clearPhaseTimers, recordCompletionWithStreak],
   )
 
   const session = useGameSession({
@@ -471,16 +474,18 @@ export function GridChallengeGame() {
   }, [startSymmetryPhase])
 
   const handleStartGame = useCallback(() => {
+    clearStreakCelebration()
     setIsNewBestScore(false)
     pausedPhaseRef.current = null
     const firstPuzzle = loadPuzzleForLevel(1, true)
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.startRun()
     startMemorizePhase(firstPuzzle)
-  }, [loadPuzzleForLevel, session, startMemorizePhase, timer])
+  }, [clearStreakCelebration, loadPuzzleForLevel, session, startMemorizePhase, timer])
 
   const handlePlayAgain = useCallback(() => {
     flushInterruptedBeforeRestart()
+    clearStreakCelebration()
     clearPhaseTimers()
     pausedPhaseRef.current = null
     setIsNewBestScore(false)
@@ -490,6 +495,7 @@ export function GridChallengeGame() {
     startMemorizePhase(firstPuzzle)
   }, [
     clearPhaseTimers,
+    clearStreakCelebration,
     flushInterruptedBeforeRestart,
     loadPuzzleForLevel,
     session,
@@ -849,6 +855,8 @@ export function GridChallengeGame() {
                 </div>
               </div>
             )}
+
+            <GameStartStreakBanner gameId="grid-challenge" gameTitle="Grid Challenge" />
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
@@ -1276,6 +1284,7 @@ export function GridChallengeGame() {
         isNewBestScore={isNewBestScore}
         savedBestScore={savedStats.bestScore}
         savedHighestLevel={savedStats.highestLevelReached}
+        streakCelebration={streakCelebration}
         onPlayAgain={handlePlayAgain}
       />
     </div>

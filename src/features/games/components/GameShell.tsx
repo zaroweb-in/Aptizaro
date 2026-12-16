@@ -7,6 +7,7 @@ import { GameResultScreen } from '@/features/games/components/GameResultScreen'
 import { GAME_SURFACE_CLASSES } from '@/features/games/components/gameSurfaceStyles'
 import type { EndlessDifficultyBand } from '@/features/games/services/difficultyScalingEngine'
 import type { GameLifecycleState, GameRunMetrics } from '@/features/games/types'
+import type { StreakCelebrationSummary } from '@/features/streaks/streakUtils'
 
 export interface GameShellProps {
   title: string
@@ -20,6 +21,7 @@ export interface GameShellProps {
   isNewBestScore: boolean
   savedBestScore: number
   savedHighestLevel: number
+  streakCelebration?: StreakCelebrationSummary | null
   canUseHint: boolean
   isSessionComplete: boolean
   difficultyBands?: readonly EndlessDifficultyBand[]
@@ -54,6 +56,7 @@ export function GameShell({
   isNewBestScore,
   savedBestScore,
   savedHighestLevel,
+  streakCelebration,
   canUseHint,
   isSessionComplete,
   difficultyBands,
@@ -141,6 +144,7 @@ export function GameShell({
         isNewBestScore={isNewBestScore}
         savedBestScore={savedBestScore}
         savedHighestLevel={savedHighestLevel}
+        streakCelebration={streakCelebration}
         difficultyBands={difficultyBands}
         onPlayAgain={onRestart}
       />

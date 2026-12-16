@@ -1,19 +1,56 @@
 import type { Profile } from '@/lib/database.types'
 import { requireSupabase } from '@/lib/supabase'
+import { isMissingStreakColumnError } from '@/lib/supabaseSchemaCompat'
+
+const BASE_PROFILE_COLUMNS = 'id, display_name, avatar_url, created_at, updated_at'
+
+const STREAK_PROFILE_COLUMNS = `${BASE_PROFILE_COLUMNS}, current_streak, longest_streak, last_activity_date, streak_timezone`
+
+function normalizeProfile(
+  row: Omit<
+    Profile,
+    'current_streak' | 'longest_streak' | 'last_activity_date' | 'streak_timezone'
+  > &
+    Partial<
+      Pick<Profile, 'current_streak' | 'longest_streak' | 'last_activity_date' | 'streak_timezone'>
+    >,
+): Profile {
+  return {
+    ...row,
+    current_streak: typeof row.current_streak === 'number' ? row.current_streak : 0,
+    longest_streak: typeof row.longest_streak === 'number' ? row.longest_streak : 0,
+    last_activity_date: row.last_activity_date ?? null,
+    streak_timezone: row.streak_timezone?.trim() || 'Asia/Kolkata',
+  }
+}
 
 export async function getMyProfile(userId: string): Promise<Profile | null> {
   const client = requireSupabase()
   const { data, error } = await client
     .from('profiles')
-    .select('id, display_name, avatar_url, created_at, updated_at')
+    .select(STREAK_PROFILE_COLUMNS)
     .eq('id', userId)
     .maybeSingle()
 
-  if (error) {
+  if (!error) {
+    return data ? normalizeProfile(data) : null
+  }
+
+  if (!isMissingStreakColumnError(error)) {
     throw new Error(error.message)
   }
 
-  return data
+  const fallback = await client
+    .from('profiles')
+    .select(BASE_PROFILE_COLUMNS)
+    .eq('id', userId)
+    .maybeSingle()
+
+  if (fallback.error) {
+    throw new Error(fallback.error.message)
+  }
+
+  return fallback.data ? normalizeProfile(fallback.data) : null
 }
 
 export async function updateMyProfile(
@@ -33,12 +70,27 @@ export async function updateMyProfile(
     .from('profiles')
     .update(payload)
     .eq('id', userId)
-    .select('id, display_name, avatar_url, created_at, updated_at')
+    .select(STREAK_PROFILE_COLUMNS)
     .single()
 
-  if (error) {
+  if (!error) {
+    return normalizeProfile(data)
+  }
+
+  if (!isMissingStreakColumnError(error)) {
     throw new Error(error.message)
   }
 
-  return data
+  const fallback = await client
+    .from('profiles')
+    .update(payload)
+    .eq('id', userId)
+    .select(BASE_PROFILE_COLUMNS)
+    .single()
+
+  if (fallback.error) {
+    throw new Error(fallback.error.message)
+  }
+
+  return normalizeProfile(fallback.data)
 }

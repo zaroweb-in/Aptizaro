@@ -11,11 +11,12 @@ import { cn } from '@/lib/utils/cn'
 
 export interface GameCardProps {
   game: GameDefinition
-  isFirstChallenge?: boolean
+  isSelected?: boolean
+  onSelect?: () => void
   className?: string
 }
 
-export function GameCard({ game, isFirstChallenge = false, className }: GameCardProps) {
+export function GameCard({ game, isSelected = false, onSelect, className }: GameCardProps) {
   const auth = useContext(AuthContext)
   const user = auth?.user ?? null
   const gameRoute = `/games/${game.slug}`
@@ -24,19 +25,20 @@ export function GameCard({ game, isFirstChallenge = false, className }: GameCard
   return (
     <Card
       interactive
+      data-selected={isSelected ? 'true' : 'false'}
+      onClick={onSelect}
       style={getGameAccentStyle(game.slug, isComingSoon)}
       className={cn(
-        'group flex h-full flex-col p-4 xl:p-5',
-        isFirstChallenge &&
-          'border-[var(--accent-border)] bg-[var(--surface-hover)] ring-1 ring-[var(--accent-border)]',
+        'az-game-card-hover group flex h-full flex-col p-4 xl:p-5',
+        isSelected && 'border-[var(--accent-border)] bg-[var(--surface-hover)]',
         className,
       )}
     >
       <div className="flex flex-1 flex-col">
-        {isFirstChallenge && (
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center rounded border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--accent-text)]">
-              YOUR FIRST CHALLENGE
+        {isSelected && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center rounded border border-[var(--border-strong)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--text)]">
+              Selected
             </span>
           </div>
         )}
@@ -70,7 +72,7 @@ export function GameCard({ game, isFirstChallenge = false, className }: GameCard
           </span>
         </div>
 
-        <h3 className="mt-3 font-display text-[28px] font-semibold leading-[1.14] tracking-[-0.015em] text-[var(--text)] [font-synthesis-weight:auto] sm:text-[30px]">
+        <h3 className="mt-3 font-display text-2xl font-normal leading-tight text-[var(--text)]">
           <Link
             to={gameRoute}
             className="rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
@@ -88,23 +90,14 @@ export function GameCard({ game, isFirstChallenge = false, className }: GameCard
             <Link
               to={user ? gameRoute : '/login'}
               state={user ? undefined : { from: gameRoute }}
-              style={
-                isFirstChallenge
-                  ? undefined
-                  : {
-                      backgroundColor: 'var(--game-color)',
-                      borderColor: 'var(--game-color)',
-                      color: '#0B0B0B',
-                    }
-              }
-              className={cn(
-                'inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-[8px] border px-3 text-xs font-semibold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]',
-                isFirstChallenge
-                  ? 'border-[var(--accent)] bg-[var(--accent)] px-2.5 text-[11px] tracking-[0.02em] text-[var(--accent-ink)]'
-                  : 'whitespace-nowrap',
-              )}
+              style={{
+                backgroundColor: 'var(--game-color)',
+                borderColor: 'var(--game-color)',
+                color: '#0B0B0B',
+              }}
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[8px] border px-3 text-xs font-medium transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
             >
-              <span>{isFirstChallenge ? 'LAUNCH YOUR FIRST GAME' : 'Play now'}</span>
+              <span>Play now</span>
               <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
             </Link>
             <Link

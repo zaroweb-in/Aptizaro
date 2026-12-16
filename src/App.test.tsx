@@ -141,5 +141,49 @@ describe('App & routing', () => {
       '/games',
     )
     expect(screen.getByText(/© 2026 AptiZaro\. All rights reserved\./i)).toBeInTheDocument()
+
+    // Motion Challenge is selected by default in the Arena section and Geo Sudoku is not selected
+    const arenaSection = document.getElementById('games')
+    const arenaCards = Array.from(
+      arenaSection?.querySelectorAll<HTMLElement>('[data-selected]') ?? [],
+    )
+    const selectedArenaCards = arenaCards.filter((el) => el.dataset.selected === 'true')
+    expect(selectedArenaCards).toHaveLength(1)
+    expect(selectedArenaCards[0]).toHaveClass('az-game-card-hover')
+    expect(within(selectedArenaCards[0]!).getByText('Motion Challenge')).toBeInTheDocument()
+    expect(within(selectedArenaCards[0]!).getByText(/selected/i)).toBeInTheDocument()
+
+    const geoCard = arenaCards.find((el) => within(el).queryByText('Geo Sudoku'))
+    expect(geoCard).toHaveAttribute('data-selected', 'false')
+    expect(within(geoCard!).queryByText(/^selected$/i)).not.toBeInTheDocument()
+
+    // Navbar maintains compact alignment without any unauthenticated top-bar theme toggle
+    const header = screen.getByRole('banner')
+    expect(within(header).queryByRole('button', { name: /theme/i })).not.toBeInTheDocument()
+  })
+
+  it('marks Motion Challenge as the default selected game card on /games (not Geo Sudoku)', async () => {
+    renderAt('/games')
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /think sharper\. play smarter\. get placement ready\./i,
+      }),
+    ).toBeInTheDocument()
+
+    expect(screen.queryByText(/your first challenge/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /launch your first game/i })).not.toBeInTheDocument()
+
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-selected]'))
+    expect(cards).toHaveLength(8)
+    expect(cards[0]).toHaveAttribute('data-selected', 'true')
+    expect(within(cards[0]!).getByText('Motion Challenge')).toBeInTheDocument()
+    expect(within(cards[0]!).getByText('Play now')).toBeInTheDocument()
+    expect(cards[0]).toHaveClass('az-game-card-hover')
+
+    expect(cards[1]).toHaveAttribute('data-selected', 'false')
+    expect(within(cards[1]!).getByText('Geo Sudoku')).toBeInTheDocument()
+    expect(within(cards[1]!).queryByText(/^selected$/i)).not.toBeInTheDocument()
   })
 })
