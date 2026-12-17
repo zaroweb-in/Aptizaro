@@ -109,7 +109,7 @@ export function LeaderboardPage() {
     <>
       <SeoHead
         title="Leaderboard — AptiZaro"
-        description="Today's live AptiZaro daily leaderboard ranked by completed games and total points."
+        description="Today's live AptiZaro daily leaderboard ranked by total points today."
         canonicalPath="/leaderboard"
       />
       <div className="py-12 sm:py-16">
@@ -142,11 +142,11 @@ export function LeaderboardPage() {
                   <span>Daily Ranking Rules · Client-Reported</span>
                 </div>
                 <p className="text-sm text-[var(--text-muted)]">
-                  Ranked by{' '}
-                  <span className="font-medium text-[var(--text)]">1. Games completed today</span>,
-                  then <span className="font-medium text-[var(--text)]">2. Total points</span>, with
-                  earlier completion breaking exact ties. Scores are client-reported (unverified)
-                  from completed sessions; abandoned or incomplete sessions do not count.
+                  Ranked by <span className="font-medium text-[var(--text)]">1. Total points</span>,
+                  with earlier completion breaking exact ties. Games completed are displayed for
+                  information only and do not affect ranking. Scores are client-reported
+                  (unverified) from completed sessions; abandoned or incomplete sessions do not
+                  count.
                 </p>
               </div>
 

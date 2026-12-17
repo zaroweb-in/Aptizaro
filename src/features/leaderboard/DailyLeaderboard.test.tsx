@@ -63,7 +63,6 @@ const hoisted = vi.hoisted(() => {
       const sorted = dailyRows
         .filter((row) => row.activityDate === today && row.gamesCompleted > 0)
         .sort((a, b) => {
-          if (b.gamesCompleted !== a.gamesCompleted) return b.gamesCompleted - a.gamesCompleted
           if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints
           const timeDiff = Date.parse(a.lastCompletedAt) - Date.parse(b.lastCompletedAt)
           if (timeDiff !== 0) return timeDiff
@@ -254,7 +253,7 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
     hoisted.setSimulatePreMigration(false)
   })
 
-  it('ranks today entries by games completed, then points, then earlier timestamp, and resets on local day rollover', async () => {
+  it('ranks today entries by total points DESC, earlier completion ASC, then user_id ASC without letting games completed affect rank, and resets on local day rollover', async () => {
     // Yesterday's entries must NOT appear in today's leaderboard
     hoisted.dailyRows.push({
       userId: 'yesterday-leader',
@@ -269,38 +268,65 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
     // Today's players (Asia/Kolkata = 2026-12-16)
     hoisted.dailyRows.push(
       {
-        userId: 'player-points-high',
-        displayName: 'Rohan Das',
+        userId: 'player-more-games-less-points',
+        displayName: 'Player A',
+        avatarUrl: 'aptizaro:avatar:02',
+        activityDate: '2026-12-16',
+        gamesCompleted: 13,
+        totalPoints: 628,
+        lastCompletedAt: '2026-12-16T07:30:00.000Z',
+      },
+      {
+        userId: 'player-fewer-games-top-points',
+        displayName: 'Player B',
         avatarUrl: 'aptizaro:avatar:06',
         activityDate: '2026-12-16',
-        gamesCompleted: 2,
-        totalPoints: 1800,
-        lastCompletedAt: '2026-12-16T08:00:00.000Z',
+        gamesCompleted: 5,
+        totalPoints: 1129,
+        lastCompletedAt: '2026-12-16T08:45:00.000Z',
       },
       {
         userId: 'player-me',
         displayName: 'Ananya Sen',
         avatarUrl: 'aptizaro:avatar:03',
         activityDate: '2026-12-16',
-        gamesCompleted: 3,
-        totalPoints: 620,
-        lastCompletedAt: '2026-12-16T08:40:00.000Z',
+        gamesCompleted: 25,
+        totalPoints: 999,
+        lastCompletedAt: '2026-12-16T07:00:00.000Z',
+      },
+      {
+        userId: 'player-1000-pts',
+        displayName: 'Rohan Das',
+        avatarUrl: 'aptizaro:avatar:04',
+        activityDate: '2026-12-16',
+        gamesCompleted: 1,
+        totalPoints: 1000,
+        lastCompletedAt: '2026-12-16T08:55:00.000Z',
       },
       {
         userId: 'player-tie-later',
         displayName: 'Kabir Mehta',
         avatarUrl: 'aptizaro:avatar:09',
         activityDate: '2026-12-16',
-        gamesCompleted: 3,
+        gamesCompleted: 9,
         totalPoints: 900,
         lastCompletedAt: '2026-12-16T08:50:00.000Z',
       },
       {
-        userId: 'player-tie-equal-earlier',
+        userId: 'player-tie-earlier-b',
         displayName: 'Neha Verma',
         avatarUrl: 'aptizaro:avatar:11',
         activityDate: '2026-12-16',
-        gamesCompleted: 3,
+        gamesCompleted: 2,
+        totalPoints: 900,
+        lastCompletedAt: '2026-12-16T08:15:00.000Z',
+      },
+      {
+        userId: 'player-tie-earlier-a',
+        displayName: 'Aarav Rao',
+        avatarUrl: 'aptizaro:avatar:10',
+        activityDate: '2026-12-16',
+        gamesCompleted: 1,
         totalPoints: 900,
         lastCompletedAt: '2026-12-16T08:15:00.000Z',
       },
@@ -326,29 +352,56 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
     expect(await screen.findByText('Ananya Sen')).toBeInTheDocument()
     expect(screen.getByText(/daily · today only/i)).toBeInTheDocument()
     expect(screen.getByText(/today · wed, 16 dec 2026/i)).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        (_content, node) =>
+          node?.tagName === 'P' &&
+          /ranked by 1\. total points, with earlier completion breaking exact ties\. games completed are displayed for information only and do not affect ranking\./i.test(
+            node.textContent ?? '',
+          ),
+      ),
+    ).toBeInTheDocument()
     expect(screen.getByText(/client-reported \(unverified\)/i)).toBeInTheDocument()
     expect(screen.queryByText(/server-verified/i)).not.toBeInTheDocument()
 
     const list = screen.getByRole('list', { name: /today's rankings/i })
     const items = within(list).getAllByRole('listitem')
-    expect(items).toHaveLength(4)
+    expect(items).toHaveLength(7)
 
-    // #1: Neha Verma (3 games, 900 pts, earlier at 08:15)
+    // #1: Player B (5 games, 1,129 pts) ranks above Player A (13 games, 628 pts)
     expect(within(items[0]!).getByText('#1')).toBeInTheDocument()
-    expect(within(items[0]!).getByText('Neha Verma')).toBeInTheDocument()
+    expect(within(items[0]!).getByText('Player B')).toBeInTheDocument()
+    expect(within(items[0]!).getByText('5')).toBeInTheDocument()
+    expect(within(items[0]!).getByText('1,129')).toBeInTheDocument()
 
-    // #2: Kabir Mehta (3 games, 900 pts, later at 08:50)
+    // #2: Rohan Das (1 game, 1,000 pts) beats Ananya Sen (25 games, 999 pts)
     expect(within(items[1]!).getByText('#2')).toBeInTheDocument()
-    expect(within(items[1]!).getByText('Kabir Mehta')).toBeInTheDocument()
+    expect(within(items[1]!).getByText('Rohan Das')).toBeInTheDocument()
+    expect(within(items[1]!).getByText('1')).toBeInTheDocument()
+    expect(within(items[1]!).getByText('1,000')).toBeInTheDocument()
 
-    // #3: Ananya Sen (3 games, 620 pts, current user)
+    // #3: Ananya Sen (25 games, 999 pts, current user)
     expect(within(items[2]!).getByText('#3')).toBeInTheDocument()
     expect(within(items[2]!).getByText('Ananya Sen')).toBeInTheDocument()
     expect(within(items[2]!).getByText('You')).toBeInTheDocument()
+    expect(within(items[2]!).getByText('25')).toBeInTheDocument()
+    expect(within(items[2]!).getByText('999')).toBeInTheDocument()
 
-    // #4: Rohan Das (2 games, 1800 pts — fewer games than 3-game players!)
+    // #4 & #5: 900 pts @ 08:15 tied on points & time -> user_id ASC ('player-tie-earlier-a' before 'player-tie-earlier-b')
     expect(within(items[3]!).getByText('#4')).toBeInTheDocument()
-    expect(within(items[3]!).getByText('Rohan Das')).toBeInTheDocument()
+    expect(within(items[3]!).getByText('Aarav Rao')).toBeInTheDocument()
+    expect(within(items[4]!).getByText('#5')).toBeInTheDocument()
+    expect(within(items[4]!).getByText('Neha Verma')).toBeInTheDocument()
+
+    // #6: Kabir Mehta (9 games, 900 pts @ 08:50 later than 08:15)
+    expect(within(items[5]!).getByText('#6')).toBeInTheDocument()
+    expect(within(items[5]!).getByText('Kabir Mehta')).toBeInTheDocument()
+
+    // #7: Player A (13 games, 628 pts)
+    expect(within(items[6]!).getByText('#7')).toBeInTheDocument()
+    expect(within(items[6]!).getByText('Player A')).toBeInTheDocument()
+    expect(within(items[6]!).getByText('13')).toBeInTheDocument()
+    expect(within(items[6]!).getByText('628')).toBeInTheDocument()
 
     // Yesterday & 0-completed entries are excluded
     expect(screen.queryByText('Yesterday Leader')).not.toBeInTheDocument()
@@ -610,7 +663,58 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
     expect(screen.getByText(/connection terminated unexpectedly/i)).toBeInTheDocument()
   })
 
-  it('audits both daily streak and daily leaderboard migrations for data preservation, separate timezones, and RPC safety', () => {
+  it('displays backend ranking order verbatim without client-side re-sorting by games completed', async () => {
+    hoisted.rpc.mockResolvedValueOnce({
+      data: [
+        {
+          rank: 1,
+          user_id: 'backend-first',
+          display_name: 'Backend Top Points',
+          avatar_url: 'aptizaro:avatar:05',
+          games_completed: 2,
+          total_points: 1400,
+          last_completed_at: '2026-12-16T08:55:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: false,
+        },
+        {
+          rank: 2,
+          user_id: 'player-me',
+          display_name: 'Ananya Sen',
+          avatar_url: 'aptizaro:avatar:03',
+          games_completed: 14,
+          total_points: 600,
+          last_completed_at: '2026-12-16T07:10:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: true,
+        },
+      ],
+      error: null,
+    })
+
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider value={makeAuthValue('player-me')}>
+          <LeaderboardPage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Backend Top Points')).toBeInTheDocument()
+    const items = within(screen.getByRole('list', { name: /today's rankings/i })).getAllByRole(
+      'listitem',
+    )
+    expect(items).toHaveLength(2)
+    expect(within(items[0]!).getByText('#1')).toBeInTheDocument()
+    expect(within(items[0]!).getByText('Backend Top Points')).toBeInTheDocument()
+    expect(within(items[1]!).getByText('#2')).toBeInTheDocument()
+    expect(within(items[1]!).getByText('Ananya Sen')).toBeInTheDocument()
+    expect(screen.getByText(/your rank #2/i)).toBeInTheDocument()
+  })
+
+  it('audits both daily streak and daily leaderboard migrations for data preservation, separate timezones, points-first ranking, and RPC safety', () => {
     const migration1Sql = readFileSync(
       path.resolve(process.cwd(), 'supabase/migrations/20261216000001_add_daily_streak_system.sql'),
       'utf8',
@@ -622,9 +726,16 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
       ),
       'utf8',
     ).replace(/\r\n/g, '\n')
+    const migration3Sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261217000001_update_daily_leaderboard_ranking_priority.sql',
+      ),
+      'utf8',
+    )
 
-    // Executable SQL in Migration 1 & 2 must NEVER delete/truncate user data, tokens, game_attempts, or attempt_answers
-    for (const sql of [migration1Sql, migration2Sql]) {
+    // Executable SQL in all three migrations must NEVER delete/truncate user data, tokens, game_attempts, or attempt_answers
+    for (const sql of [migration1Sql, migration2Sql, migration3Sql]) {
       const executableSql = sql
         .split(/\r?\n/)
         .filter((line) => !line.trimStart().startsWith('--'))
@@ -653,12 +764,28 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
     expect(migration2Sql).toContain(
       "v_leaderboard_date := (v_recorded_at AT TIME ZONE 'Asia/Kolkata')::DATE;",
     )
-    expect(migration2Sql).toContain(
+    expect(migration2Sql).toContain('client-reported (unverified)')
+
+    // Forward-only Migration 3 sets ranking to total_points DESC, last_completed_at ASC, user_id ASC
+    expect(migration3Sql).toContain(
       "v_leaderboard_date := (clock_timestamp() AT TIME ZONE 'Asia/Kolkata')::DATE;",
     )
-    expect(migration2Sql).toContain(
-      'ORDER BY\n        d.games_completed DESC,\n        d.total_points DESC,\n        d.last_completed_at ASC,\n        d.user_id ASC',
+    expect(migration3Sql).toContain(
+      'ORDER BY\n        d.total_points DESC,\n        d.last_completed_at ASC,\n        d.user_id ASC',
     )
-    expect(migration2Sql).toContain('client-reported (unverified)')
+    expect(migration3Sql).toContain(
+      'ORDER BY\n    d.total_points DESC,\n    d.last_completed_at ASC,\n    d.user_id ASC',
+    )
+    expect(migration3Sql).not.toMatch(/ORDER BY[^;)]*games_completed/i)
+    expect(migration3Sql).toContain(
+      'CREATE INDEX IF NOT EXISTS daily_leaderboard_date_rank_idx\n  ON public.daily_leaderboard_entries (\n    activity_date,\n    total_points DESC,\n    last_completed_at ASC,\n    user_id ASC\n  );',
+    )
+    expect(migration3Sql).toContain('d.games_completed,')
+    expect(migration3Sql).toContain(
+      'REVOKE ALL ON FUNCTION public.get_daily_leaderboard(INTEGER) FROM PUBLIC, anon;',
+    )
+    expect(migration3Sql).toContain(
+      'GRANT EXECUTE ON FUNCTION public.get_daily_leaderboard(INTEGER) TO authenticated;',
+    )
   })
 })
