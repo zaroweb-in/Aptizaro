@@ -261,7 +261,16 @@ export function generateGridPuzzle(config: GridChallengePuzzleConfig): GridChall
       fingerprint,
     }
 
-    if (validateGridPuzzle(candidate).valid) {
+    if (
+      validateGridPuzzle(candidate, {
+        gridSize,
+        sequenceLength,
+        minTurns: config.minTurns,
+        minBoundingSpan: config.minBoundingSpan,
+        maxAdjacentRun: config.maxAdjacentRun,
+        allowLongJumps,
+      }).valid
+    ) {
       return candidate
     }
   }

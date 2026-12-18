@@ -6,7 +6,7 @@ import { appRoutes } from '@/app/router'
 import { AuthContext, type AuthContextValue } from '@/features/auth/authContext'
 import { GEO_SYMBOL_MAP } from '@/features/games/engines/geo-sudoku/symbols'
 import type { GeoSymbolId } from '@/features/games/engines/geo-sudoku/types'
-import { getIntersectingElimination } from '@/features/games/engines/geo-sudoku/validator'
+import { countGeoSudokuSolutions } from '@/features/games/engines/geo-sudoku/validator'
 import {
   clearGameProgress,
   loadEndlessRunStats,
@@ -83,8 +83,8 @@ function deduceCorrectSymbolFromDomBoard(): {
   const symbolPool = Object.values(GEO_SYMBOL_MAP)
     .slice(0, gridSize)
     .map((m) => m.id)
-  const { remainingCandidates } = getIntersectingElimination(grid, symbolPool, targetRow, targetCol)
-  const answerId = remainingCandidates[0]!
+  const { firstSolution } = countGeoSudokuSolutions(grid, symbolPool, 2)
+  const answerId = firstSolution![targetRow]![targetCol]!
   return {
     label: GEO_SYMBOL_MAP[answerId].label,
     boardSignature: `${targetRow},${targetCol}:${gridCells.map((el) => el.getAttribute('aria-label')).join('|')}`,
@@ -117,9 +117,13 @@ describe('GeoSudokuGame automatic endless progression & 6-minute timed run', () 
       ),
     ).toBeInTheDocument()
 
-    // Single click starts Level 1 (Very Easy)
+    // Single click starts Round 01 on a 6x6 board with no SYMBOLS legend
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+    expect(screen.getByLabelText(/difficulty: (easy|medium|hard|expert)/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^symbols:$/i)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('gridcell')).toHaveLength(36)
 
     // Advance 3 seconds, solve Level 1 -> Level 11 to cross into EASY difficulty band automatically!
     act(() => {
@@ -142,8 +146,8 @@ describe('GeoSudokuGame automatic endless progression & 6-minute timed run', () 
       })
     }
 
-    // Automatically reached Level 11 (Easy) without clicking Next Level or choosing difficulty!
-    expect(screen.getByText('LEVEL 11 / EASY')).toBeInTheDocument()
+    // Automatically reached Round 11 without clicking Next Level or choosing difficulty!
+    expect(screen.getByText('ROUND 11')).toBeInTheDocument()
     expect(screen.getByText('100 pts')).toBeInTheDocument()
 
     // Continuous 6-minute timer did NOT reset across all 10 level transitions (3s + 10*700ms = 10s)
@@ -171,7 +175,7 @@ describe('GeoSudokuGame automatic endless progression & 6-minute timed run', () 
     act(() => {
       vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
     })
-    expect(screen.getByText('LEVEL 2 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 02')).toBeInTheDocument()
 
     // Expire remaining 360 seconds
     act(() => {
@@ -180,7 +184,7 @@ describe('GeoSudokuGame automatic endless progression & 6-minute timed run', () 
 
     const resultDialog = screen.getByRole('dialog')
     expect(resultDialog).toHaveTextContent(/time complete/i)
-    expect(resultDialog).toHaveTextContent(/reached level 2/i)
+    expect(resultDialog).toHaveTextContent(/reached round 2/i)
     expect(screen.getByLabelText(/time remaining: 0 seconds/i)).toHaveTextContent('00:00')
     expect(screen.queryByRole('button', { name: /change difficulty/i })).not.toBeInTheDocument()
 
@@ -189,9 +193,9 @@ describe('GeoSudokuGame automatic endless progression & 6-minute timed run', () 
     expect(saved.bestScore).toBe(10)
     expect(saved.bestLevelsCompleted).toBe(1)
 
-    // PLAY AGAIN resets run to Level 1 with fresh puzzle and full 06:00 timer while keeping saved bests
+    // PLAY AGAIN resets run to Round 01 with fresh puzzle and full 06:00 timer while keeping saved bests
     fireEvent.click(screen.getByRole('button', { name: /play again/i }))
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByText('0 pts')).toBeInTheDocument()
     expect(
       screen.getByLabelText(

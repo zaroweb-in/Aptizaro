@@ -965,7 +965,7 @@ export function MotionBoard({
                 transform: buildRestTransform(block.col, block.row),
               }}
               className={cn(
-                'az-motion-block-btn absolute z-10 touch-none select-none transition-transform duration-[160ms] ease-out focus-visible:z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101214] motion-reduce:transition-none disabled:cursor-default',
+                'az-motion-block-btn absolute z-10 touch-none select-none transition-transform duration-[160ms] ease-out focus-visible:z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--motion-ring-offset)] motion-reduce:transition-none disabled:cursor-default',
                 BLOCK_COLOR_CLASSES[block.color],
                 isInteractive ? 'cursor-grab active:cursor-grabbing' : 'cursor-default',
               )}
@@ -978,7 +978,7 @@ export function MotionBoard({
                 <span
                   className={cn(
                     'az-motion-block-tile',
-                    isHinted && 'ring-2 ring-[#38BDF8] ring-offset-2 ring-offset-[#101214]',
+                    isHinted && 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--motion-ring-offset)]',
                   )}
                 >
                   {block.orientation === 'horizontal' ? (
@@ -1028,7 +1028,7 @@ export function MotionBoard({
             transform: buildRestTransform(board.ball.col, board.ball.row),
           }}
           className={cn(
-            'az-motion-ball-btn absolute z-20 grid touch-none select-none place-items-center transition-transform duration-[160ms] ease-out focus-visible:z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101214] motion-reduce:transition-none',
+            'az-motion-ball-btn absolute z-20 grid touch-none select-none place-items-center transition-transform duration-[160ms] ease-out focus-visible:z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--motion-ring-offset)] motion-reduce:transition-none',
             isDraggingBall && 'z-30',
             isInteractive
               ? isDraggingBall
@@ -1060,8 +1060,8 @@ export function MotionBoard({
               className={cn(
                 'az-motion-ball-sphere relative block size-[70%] rounded-full',
                 hintMove?.kind === 'ball' &&
-                  'ring-2 ring-[#38BDF8] ring-offset-2 ring-offset-[#101214]',
-                invalidFeedback && 'ring-2 ring-[#F87171]',
+                  'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--motion-ring-offset)]',
+                invalidFeedback && 'ring-2 ring-[var(--danger)]',
               )}
             />
           </span>

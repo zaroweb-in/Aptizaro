@@ -102,13 +102,16 @@ export function HeroSection() {
         {/* Hero 2x2 Animated Game Preview Bento across all 4 live games */}
         <div className="mx-auto w-full max-w-xl">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {heroPreviewGames.map((item) => (
+            {heroPreviewGames.map((item, index) => (
               <Link
                 key={item.slug}
                 to={`/games/${item.slug}`}
                 aria-label={`Preview ${item.name} game`}
-                style={getGameAccentStyle(item.slug)}
-                className="group flex h-full flex-col justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
+                style={{
+                  ...getGameAccentStyle(item.slug),
+                  ['--stagger-delay' as string]: `${index * 60}ms`,
+                }}
+                className="az-game-card-hover animate-stagger-in group flex h-full flex-col justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">

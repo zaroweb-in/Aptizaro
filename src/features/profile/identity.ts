@@ -1,11 +1,20 @@
 import type { User } from '@supabase/supabase-js'
-import { resolveUserAvatar, type AptiAvatarDefinition } from '@/features/profile/avatars'
+import {
+  parseStoredAvatarId,
+  resolveUserAvatar,
+  sanitizeExternalAvatarUrl,
+  type ResolvedUserAvatar,
+} from '@/features/profile/avatars'
 import type { Profile } from '@/lib/database.types'
+
+export type UserAvatarSource = 'google' | 'custom' | 'default'
 
 export interface ResolvedUserIdentity {
   displayName: string
   email: string | null
-  avatar: AptiAvatarDefinition
+  avatar: ResolvedUserAvatar
+  avatarSource: UserAvatarSource
+  googleAvatarUrl: string | null
   initials: string
 }
 
@@ -19,6 +28,30 @@ function getMetadataDisplayName(user: User): string | null {
       return candidate.trim()
     }
   }
+  return null
+}
+
+export function extractGoogleAvatarUrl(user: User): string | null {
+  const meta = user.user_metadata
+  if (meta && typeof meta === 'object') {
+    for (const key of ['avatar_url', 'picture'] as const) {
+      const valid = sanitizeExternalAvatarUrl(meta[key] as string | null | undefined)
+      if (valid) return valid
+    }
+  }
+
+  if (Array.isArray(user.identities)) {
+    for (const identity of user.identities) {
+      if (identity?.provider === 'google' && identity.identity_data) {
+        const data = identity.identity_data as Record<string, unknown>
+        for (const key of ['avatar_url', 'picture'] as const) {
+          const valid = sanitizeExternalAvatarUrl(data[key] as string | null | undefined)
+          if (valid) return valid
+        }
+      }
+    }
+  }
+
   return null
 }
 
@@ -50,15 +83,22 @@ export function resolveAuthenticatedUserIdentity(
     getEmailLocalPart(user.email) ??
     'AptiZaro Player'
 
-  const metadataAvatar =
-    typeof user.user_metadata?.avatar_url === 'string' ? user.user_metadata.avatar_url : null
+  const googleAvatarUrl = extractGoogleAvatarUrl(user)
+  const storedCustomId = parseStoredAvatarId(profile?.avatar_url)
+  const avatar = resolveUserAvatar(user.id, profile?.avatar_url, googleAvatarUrl)
 
-  const avatar = resolveUserAvatar(user.id, profile?.avatar_url ?? metadataAvatar)
+  const avatarSource: UserAvatarSource = storedCustomId
+    ? 'custom'
+    : avatar.photoUrl
+      ? 'google'
+      : 'default'
 
   return {
     displayName,
     email: user.email ?? null,
     avatar,
+    avatarSource,
+    googleAvatarUrl,
     initials: computeInitials(displayName),
   }
 }

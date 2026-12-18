@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { User } from '@supabase/supabase-js'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Navbar } from '@/components/layout/Navbar'
+import { UserAvatar } from '@/components/ui/UserAvatar'
 import { AuthContext, type AuthContextValue } from '@/features/auth/authContext'
+import { APTI_AVATARS, sanitizeExternalAvatarUrl } from '@/features/profile/avatars'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { ThemeProvider } from '@/features/theme/ThemeContext'
 import { THEME_STORAGE_KEY } from '@/features/theme/themeState'
@@ -258,5 +260,123 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
       ).not.toBeInTheDocument()
     })
     expect(container.querySelector('[data-avatar-id="az-avatar-05"]')).not.toBeNull()
+  })
+
+  it('syncs Google profile photo by default, respects manual built-in selection, allows restoring Google photo, and falls back on broken images', async () => {
+    const user = userEvent.setup()
+    const googlePhotoUrl = 'https://lh3.googleusercontent.com/a/default-user=s96-c'
+    const googleUser = {
+      id: 'user-google-1',
+      email: 'google-player@example.com',
+      user_metadata: {
+        full_name: 'Google Player',
+        picture: googlePhotoUrl,
+      },
+      app_metadata: { provider: 'google', providers: ['google'] },
+    } as unknown as User
+
+    hoisted.profile = {
+      id: 'user-google-1',
+      display_name: 'Google Player',
+      avatar_url: null,
+      created_at: '2026-12-10T10:00:00.000Z',
+      updated_at: '2026-12-10T10:00:00.000Z',
+      current_streak: 0,
+      longest_streak: 0,
+      last_activity_date: null,
+      streak_timezone: 'Asia/Kolkata',
+    }
+
+    const { unmount } = render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <AuthContext.Provider value={makeAuthValue(googleUser)}>
+            <Navbar />
+            <ProfilePage />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    await screen.findByText(/avatar: google profile photo/i)
+
+    // Automatically synced Google photo URL to profiles.avatar_url
+    await waitFor(() => {
+      expect(hoisted.updateMyProfile).toHaveBeenCalledWith('user-google-1', {
+        avatar_url: googlePhotoUrl,
+      })
+    })
+
+    // Both Navbar and ProfilePage render the Google photo <img>
+    const imgs = screen.getAllByRole('img', { name: /google player avatar/i })
+    expect(imgs.some((el) => el.querySelector('img')?.getAttribute('src') === googlePhotoUrl)).toBe(
+      true,
+    )
+
+    // Broken image falls back cleanly to built-in SVG
+    const profileImg = screen
+      .getByRole('img', { name: /google player avatar/i })
+      .querySelector('img')!
+    fireEvent.error(profileImg)
+    expect(
+      screen.getByRole('img', { name: /google player avatar/i }).getAttribute('data-avatar-source'),
+    ).toBe('builtin')
+
+    // Switch manually to a built-in avatar
+    await user.click(screen.getByRole('button', { name: /edit profile/i }))
+    expect(screen.getByRole('button', { name: /using google photo/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    const avatarGroup = screen.getByRole('radiogroup', { name: /choose profile avatar/i })
+    await user.click(within(avatarGroup).getAllByRole('radio')[0]!)
+    await user.click(screen.getByRole('button', { name: /save profile/i }))
+
+    await waitFor(() => {
+      expect(hoisted.updateMyProfile).toHaveBeenCalledWith('user-google-1', {
+        display_name: 'Google Player',
+        avatar_url: 'aptizaro:avatar:az-avatar-01',
+      })
+    })
+    unmount()
+
+    // Re-mounting after login must NOT overwrite the manually selected built-in avatar
+    hoisted.updateMyProfile.mockClear()
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <AuthContext.Provider value={makeAuthValue(googleUser)}>
+            <ProfilePage />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    await screen.findByText(/avatar: apex prism/i)
+    expect(hoisted.updateMyProfile).not.toHaveBeenCalled()
+
+    // User can restore Google photo anytime from Edit profile
+    await user.click(screen.getByRole('button', { name: /edit profile/i }))
+    await user.click(screen.getByRole('button', { name: /use google photo/i }))
+    await user.click(screen.getByRole('button', { name: /save profile/i }))
+
+    await waitFor(() => {
+      expect(hoisted.updateMyProfile).toHaveBeenCalledWith('user-google-1', {
+        display_name: 'Google Player',
+        avatar_url: googlePhotoUrl,
+      })
+    })
+
+    // URL sanitization rejects non-HTTPS URLs
+    expect(sanitizeExternalAvatarUrl('javascript:alert(1)')).toBeNull()
+    expect(sanitizeExternalAvatarUrl('http://example.com/photo.jpg')).toBeNull()
+    expect(sanitizeExternalAvatarUrl(googlePhotoUrl)).toBe(googlePhotoUrl)
+
+    // Direct UserAvatar fallback check
+    render(<UserAvatar avatar={APTI_AVATARS[0]!} photoUrl={null} label="Fallback check" />)
+    expect(screen.getByRole('img', { name: 'Fallback check' })).toHaveAttribute(
+      'data-avatar-source',
+      'builtin',
+    )
   })
 })

@@ -6,6 +6,8 @@ import type {
   GeoSymbolId,
 } from '@/features/games/engines/geo-sudoku/types'
 import {
+  analyzeGeoSudokuComplexity,
+  countGeoSudokuSolutions,
   getIntersectingElimination,
   validateGeoSudokuPuzzle,
 } from '@/features/games/engines/geo-sudoku/validator'
@@ -48,6 +50,200 @@ export function getGeoSudokuFingerprint(
     .map((row) => row.map((cell) => cell ?? '_').join(','))
     .join('|')
   return `${puzzle.gridSize}:${puzzle.targetRow},${puzzle.targetCol}:${serializedGrid}`
+}
+
+interface ClueDifficultySpec {
+  minClues: number
+  maxClues: number
+  targetClues: number
+  minInitialCandidates: number
+  maxInitialCandidates: number
+  minDeductionSteps: number
+}
+
+function getSixBySixDifficultySpec(difficultyBand: string): ClueDifficultySpec | null {
+  switch (difficultyBand) {
+    case 'easy':
+      return {
+        minClues: 20,
+        maxClues: 24,
+        targetClues: 22,
+        minInitialCandidates: 1,
+        maxInitialCandidates: 1,
+        minDeductionSteps: 1,
+      }
+    case 'medium':
+      return {
+        minClues: 15,
+        maxClues: 18,
+        targetClues: 16,
+        minInitialCandidates: 2,
+        maxInitialCandidates: 6,
+        minDeductionSteps: 2,
+      }
+    case 'hard':
+      return {
+        minClues: 11,
+        maxClues: 14,
+        targetClues: 12,
+        minInitialCandidates: 2,
+        maxInitialCandidates: 6,
+        minDeductionSteps: 5,
+      }
+    case 'expert':
+      return {
+        minClues: 8,
+        maxClues: 10,
+        targetClues: 9,
+        minInitialCandidates: 3,
+        maxInitialCandidates: 6,
+        minDeductionSteps: 7,
+      }
+    default:
+      return null
+  }
+}
+
+function buildDifficultyAwareSixBySixGrid(
+  solutionGrid: readonly (readonly GeoSymbolId[])[],
+  symbolPool: readonly GeoSymbolId[],
+  targetRow: number,
+  targetCol: number,
+  correctAnswer: GeoSymbolId,
+  otherSymbols: readonly GeoSymbolId[],
+  spec: ClueDifficultySpec,
+  rng: () => number,
+): GeoGridCell[][] {
+  const gridSize = 6
+  const maxAttempts = 24
+
+  let bestGrid: GeoGridCell[][] | null = null
+  let bestScore = -1
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const grid: GeoGridCell[][] = solutionGrid.map((row) => [...row])
+    grid[targetRow]![targetCol] = null
+    let clueCount = gridSize * gridSize - 1
+
+    if (spec.maxInitialCandidates === 1) {
+      // Easy: keep intersecting row/col clues sufficient for immediate single-step deduction
+      const rowKeepSet = new Set<GeoSymbolId>(otherSymbols.slice(0, 3))
+      const colKeepSet = new Set<GeoSymbolId>(otherSymbols.slice(3))
+      for (let c = 0; c < gridSize; c += 1) {
+        if (c === targetCol) continue
+        const sym = grid[targetRow]![c]
+        if (sym && !rowKeepSet.has(sym)) {
+          grid[targetRow]![c] = null
+          clueCount -= 1
+        }
+      }
+      for (let r = 0; r < gridSize; r += 1) {
+        if (r === targetRow) continue
+        const sym = grid[r]![targetCol]
+        if (sym && !colKeepSet.has(sym)) {
+          grid[r]![targetCol] = null
+          clueCount -= 1
+        }
+      }
+
+      const nonIntersecting: [number, number][] = []
+      for (let r = 0; r < gridSize; r += 1) {
+        if (r === targetRow) continue
+        for (let c = 0; c < gridSize; c += 1) {
+          if (c === targetCol) continue
+          nonIntersecting.push([r, c])
+        }
+      }
+      for (const [r, c] of shuffleWithRng(nonIntersecting, rng)) {
+        if (clueCount <= spec.targetClues) break
+        const saved = grid[r]![c]
+        grid[r]![c] = null
+        if (countGeoSudokuSolutions(grid, symbolPool, 2).solutionCount === 1) {
+          clueCount -= 1
+        } else {
+          grid[r]![c] = saved ?? null
+        }
+      }
+    } else {
+      // Medium / Hard / Expert: dig intersecting clues first so target is not a trivial 1-step solve
+      const intersectingCoords: [number, number][] = []
+      for (let c = 0; c < gridSize; c += 1) {
+        if (c !== targetCol) intersectingCoords.push([targetRow, c])
+      }
+      for (let r = 0; r < gridSize; r += 1) {
+        if (r !== targetRow) intersectingCoords.push([r, targetCol])
+      }
+
+      const shuffledIntersecting = shuffleWithRng(intersectingCoords, rng)
+      const targetIntersectingRemovals = spec.minInitialCandidates >= 3 ? 6 : 4
+      let removedIntersecting = 0
+      for (const [r, c] of shuffledIntersecting) {
+        if (removedIntersecting >= targetIntersectingRemovals) break
+        const saved = grid[r]![c]
+        grid[r]![c] = null
+        if (countGeoSudokuSolutions(grid, symbolPool, 2).solutionCount === 1) {
+          clueCount -= 1
+          removedIntersecting += 1
+        } else {
+          grid[r]![c] = saved ?? null
+        }
+      }
+
+      // Now dig across all remaining filled cells while preserving exact 1-solution uniqueness
+      const remainingCoords: [number, number][] = []
+      for (let r = 0; r < gridSize; r += 1) {
+        for (let c = 0; c < gridSize; c += 1) {
+          if (grid[r]![c] !== null) {
+            remainingCoords.push([r, c])
+          }
+        }
+      }
+
+      for (const [r, c] of shuffleWithRng(remainingCoords, rng)) {
+        if (clueCount <= spec.targetClues) break
+        const saved = grid[r]![c]
+        grid[r]![c] = null
+        if (countGeoSudokuSolutions(grid, symbolPool, 2).solutionCount === 1) {
+          clueCount -= 1
+        } else {
+          grid[r]![c] = saved ?? null
+        }
+      }
+    }
+
+    const metrics = analyzeGeoSudokuComplexity(grid, symbolPool, targetRow, targetCol)
+    const meetsClues = metrics.clueCount >= spec.minClues && metrics.clueCount <= spec.maxClues
+    const meetsCandidates =
+      metrics.initialTargetCandidates >= spec.minInitialCandidates &&
+      metrics.initialTargetCandidates <= spec.maxInitialCandidates
+    const meetsComplexity =
+      metrics.deductionSteps >= spec.minDeductionSteps || !metrics.targetResolvedBySingles
+
+    if (meetsClues && meetsCandidates && meetsComplexity) {
+      return grid
+    }
+
+    // Track closest valid grid as fallback if exact bounds are tight on this seed
+    const closeness =
+      (meetsCandidates ? 100 : 0) +
+      (meetsComplexity ? 50 : 0) -
+      Math.abs(metrics.clueCount - spec.targetClues) * 5 +
+      Math.min(metrics.deductionSteps, 12)
+    if (closeness > bestScore && countGeoSudokuSolutions(grid, symbolPool, 2).solutionCount === 1) {
+      bestScore = closeness
+      bestGrid = grid
+    }
+  }
+
+  if (bestGrid) {
+    return bestGrid
+  }
+
+  // Guaranteed safe fallback
+  const fallback: GeoGridCell[][] = solutionGrid.map((row) => [...row])
+  fallback[targetRow]![targetCol] = null
+  void correctAnswer
+  return fallback
 }
 
 export function generateGeoSudokuPuzzle(config: GeoSudokuLevelConfig): GeoSudokuPuzzle {
@@ -97,43 +293,60 @@ export function generateGeoSudokuPuzzle(config: GeoSudokuLevelConfig): GeoSudoku
     symbolPool.filter((symbol) => symbol !== correctAnswer),
     rng,
   )
-  const clampedRowCount = Math.max(1, Math.min(gridSize - 2, rowCluesCount))
-  const rowKeepSet = new Set<GeoSymbolId>(otherSymbols.slice(0, clampedRowCount))
-  const colKeepSet = new Set<GeoSymbolId>(otherSymbols.slice(clampedRowCount))
 
-  const puzzleGrid: GeoGridCell[][] = solutionGrid.map((row, r) =>
-    row.map((cell, c) => {
-      if (r === targetRow && c === targetCol) {
-        return null
-      }
-      if (r === targetRow) {
-        return rowKeepSet.has(cell) ? cell : null
-      }
-      if (c === targetCol) {
-        return colKeepSet.has(cell) ? cell : null
-      }
-      return cell
-    }),
-  )
+  const sixBySixSpec = gridSize === 6 ? getSixBySixDifficultySpec(difficultyBand) : null
+  let puzzleGrid: GeoGridCell[][]
 
-  const nonIntersectingCoords: [number, number][] = []
-  for (let r = 0; r < gridSize; r += 1) {
-    if (r === targetRow) continue
-    for (let c = 0; c < gridSize; c += 1) {
-      if (c === targetCol) continue
-      nonIntersectingCoords.push([r, c])
+  if (sixBySixSpec) {
+    puzzleGrid = buildDifficultyAwareSixBySixGrid(
+      solutionGrid,
+      symbolPool,
+      targetRow,
+      targetCol,
+      correctAnswer,
+      otherSymbols,
+      sixBySixSpec,
+      rng,
+    )
+  } else {
+    const clampedRowCount = Math.max(1, Math.min(gridSize - 2, rowCluesCount))
+    const rowKeepSet = new Set<GeoSymbolId>(otherSymbols.slice(0, clampedRowCount))
+    const colKeepSet = new Set<GeoSymbolId>(otherSymbols.slice(clampedRowCount))
+
+    puzzleGrid = solutionGrid.map((row, r) =>
+      row.map((cell, c) => {
+        if (r === targetRow && c === targetCol) {
+          return null
+        }
+        if (r === targetRow) {
+          return rowKeepSet.has(cell) ? cell : null
+        }
+        if (c === targetCol) {
+          return colKeepSet.has(cell) ? cell : null
+        }
+        return cell
+      }),
+    )
+
+    const nonIntersectingCoords: [number, number][] = []
+    for (let r = 0; r < gridSize; r += 1) {
+      if (r === targetRow) continue
+      for (let c = 0; c < gridSize; c += 1) {
+        if (c === targetCol) continue
+        nonIntersectingCoords.push([r, c])
+      }
     }
-  }
 
-  const shuffledCoords = shuffleWithRng(nonIntersectingCoords, rng)
-  const maskLimit = Math.min(extraMaskedCount, shuffledCoords.length)
-  for (let i = 0; i < maskLimit; i += 1) {
-    const coord = shuffledCoords[i]
-    if (!coord) continue
-    const [r, c] = coord
-    const targetRowArr = puzzleGrid[r]
-    if (targetRowArr) {
-      targetRowArr[c] = null
+    const shuffledCoords = shuffleWithRng(nonIntersectingCoords, rng)
+    const maskLimit = Math.min(extraMaskedCount, shuffledCoords.length)
+    for (let i = 0; i < maskLimit; i += 1) {
+      const coord = shuffledCoords[i]
+      if (!coord) continue
+      const [r, c] = coord
+      const targetRowArr = puzzleGrid[r]
+      if (targetRowArr) {
+        targetRowArr[c] = null
+      }
     }
   }
 

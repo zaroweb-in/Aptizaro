@@ -8,7 +8,10 @@ import type {
   SwitchOperatorTuple,
   SwitchPosition,
 } from '@/features/games/engines/switch-challenge/types'
-import { getSwitchChallengeLevelScaling } from '@/features/games/services/difficultyScalingEngine'
+import {
+  getSwitchChallengeLevelScaling,
+  type SwitchChallengeLevelScaling,
+} from '@/features/games/services/difficultyScalingEngine'
 import type { PuzzleValidationCheck } from '@/features/games/services/puzzleUniquenessValidator'
 
 export const SWITCH_POSITIONS: readonly SwitchPosition[] = [1, 2, 3, 4] as const
@@ -263,6 +266,7 @@ function isDistinctFourShapePermutation(
 
 export function validateSwitchChallengePuzzle(
   puzzle: SwitchChallengePuzzle,
+  expectedScalingOverride?: SwitchChallengeLevelScaling,
 ): PuzzleValidationCheck {
   if (puzzle.inputSequence.length !== 4 || puzzle.targetOutput.length !== 4) {
     return { valid: false, reason: 'Input and target sequences must each contain 4 symbols.' }
@@ -283,7 +287,7 @@ export function validateSwitchChallengePuzzle(
     return { valid: false, reason: 'Target output must be a permutation of input symbols.' }
   }
 
-  const expectedScaling = getSwitchChallengeLevelScaling(puzzle.levelNumber)
+  const expectedScaling = expectedScalingOverride ?? getSwitchChallengeLevelScaling(puzzle.levelNumber)
   if (puzzle.tier !== expectedScaling.tier) {
     return { valid: false, reason: `Puzzle tier mismatch for level ${puzzle.levelNumber}.` }
   }

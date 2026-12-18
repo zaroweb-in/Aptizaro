@@ -12,9 +12,9 @@ import type { GeoSudokuPuzzle, GeoSymbolId } from '@/features/games/engines/geo-
 import { useGameAttemptAutosave } from '@/features/games/hooks/useGameAttemptAutosave'
 import { useGameSession } from '@/features/games/hooks/useGameSession'
 import { useGameTimer } from '@/features/games/hooks/useGameTimer'
-import {
-  getDifficultyBandForLevel,
-  type GeoSudokuLevelScaling,
+import type {
+  GeoSudokuDifficulty,
+  GeoSudokuLevelScaling,
 } from '@/features/games/services/difficultyScalingEngine'
 import { computeGeoSudokuRoundPerformance } from '@/features/games/services/performanceAnalytics'
 import {
@@ -43,6 +43,7 @@ export function GeoSudokuGame() {
   const [levelBundle, setLevelBundle] = useState<{
     puzzle: GeoSudokuPuzzle
     scaling: GeoSudokuLevelScaling
+    difficulty: GeoSudokuDifficulty
   }>(() => generateGeoSudokuLevelPuzzle(1, []))
 
   const [selectedChoice, setSelectedChoice] = useState<GeoSymbolId | null>(null)
@@ -177,6 +178,7 @@ export function GeoSudokuGame() {
       const isCorrect = symbolId === currentPuzzle.correctAnswer
       const outcome = isCorrect ? 'correct' : 'incorrect'
       session.submitAnswer(currentPuzzle.puzzleId, symbolId, outcome, timer.elapsedSeconds, {
+        difficultyBand: levelBundle.difficulty,
         correctAnswer: currentPuzzle.correctAnswer,
         questionSnapshot,
         performance: computeGeoSudokuRoundPerformance({
@@ -192,6 +194,7 @@ export function GeoSudokuGame() {
     [
       currentPuzzle.correctAnswer,
       currentPuzzle.puzzleId,
+      levelBundle.difficulty,
       questionSnapshot,
       session,
       timer.elapsedSeconds,
@@ -210,6 +213,7 @@ export function GeoSudokuGame() {
     setSelectedChoice(null)
     setChoicePuzzleId(currentPuzzle.puzzleId)
     session.submitAnswer(currentPuzzle.puzzleId, null, 'skipped', timer.elapsedSeconds, {
+      difficultyBand: levelBundle.difficulty,
       correctAnswer: currentPuzzle.correctAnswer,
       questionSnapshot,
       performance: computeGeoSudokuRoundPerformance({
@@ -224,6 +228,7 @@ export function GeoSudokuGame() {
   }, [
     currentPuzzle.correctAnswer,
     currentPuzzle.puzzleId,
+    levelBundle.difficulty,
     questionSnapshot,
     session,
     timer.elapsedSeconds,
@@ -259,10 +264,6 @@ export function GeoSudokuGame() {
 
   const showFeedback = session.lifecycle === 'SUBMITTED' || session.lifecycle === 'SCORED'
   const lastResult = session.lastResult
-  const nextBand =
-    lastResult?.outcome === 'correct'
-      ? getDifficultyBandForLevel(session.currentLevelNumber + 1)
-      : null
 
   const canUseHint = !session.usedHintInRound && currentScaling.hintAllowed
   const firstEliminatedSymbol =
@@ -273,6 +274,7 @@ export function GeoSudokuGame() {
       title="Geo Sudoku"
       category="Quantitative aptitude"
       levelNumber={session.currentLevelNumber}
+      difficulty={levelBundle.difficulty}
       highestLevelSaved={savedStats.highestLevelReached}
       secondsRemaining={timer.secondsRemaining}
       totalDurationSeconds={STANDARD_RUN_DURATION_SECONDS}
@@ -334,12 +336,12 @@ export function GeoSudokuGame() {
           </h2>
 
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
-            Start at Level 1 (<strong className="font-medium text-[var(--text)]">Very Easy</strong>)
-            and advance automatically through{' '}
+            Solve fresh{' '}
             <strong className="font-medium text-[var(--text)]">
-              Easy, Medium, Hard, Very Hard, Expert, Advanced Expert, and Master
+              6×6 Easy, Medium, Hard, and Expert
             </strong>{' '}
-            within one continuous 6-minute timer.
+            Latin-square puzzles with row and column uniqueness within one continuous 6-minute
+            timer.
           </p>
 
           {savedStats.totalRuns > 0 && (
@@ -460,17 +462,27 @@ export function GeoSudokuGame() {
               })}
             </div>
 
-            {session.usedHintInRound && session.lifecycle === 'ACTIVE' && firstEliminatedSymbol && (
+            {session.usedHintInRound && session.lifecycle === 'ACTIVE' && (
               <div
                 role="status"
                 className="flex items-start gap-2.5 rounded-md border border-[var(--warning-border)] bg-[var(--warning-bg)] p-3 text-xs leading-5 text-[var(--warning)]"
               >
                 <Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>
-                  Hint: Check Row {currentPuzzle.targetRow + 1} and Column{' '}
-                  {currentPuzzle.targetCol + 1}. For example,{' '}
-                  <strong>{GEO_SYMBOL_MAP[firstEliminatedSymbol].label}</strong> is already present
-                  and can be eliminated.
+                  {firstEliminatedSymbol ? (
+                    <>
+                      Hint: Check Row {currentPuzzle.targetRow + 1} and Column{' '}
+                      {currentPuzzle.targetCol + 1}. For example,{' '}
+                      <strong>{GEO_SYMBOL_MAP[firstEliminatedSymbol].label}</strong> is already
+                      present and can be eliminated.
+                    </>
+                  ) : (
+                    <>
+                      Hint: Deduce surrounding cells in Row {currentPuzzle.targetRow + 1} and
+                      Column {currentPuzzle.targetCol + 1} using row-and-column uniqueness to narrow
+                      down the missing symbol.
+                    </>
+                  )}
                 </span>
               </div>
             )}
@@ -481,8 +493,8 @@ export function GeoSudokuGame() {
                 correctAnswerLabel={GEO_SYMBOL_MAP[currentPuzzle.correctAnswer].label}
                 explanation={currentPuzzle.explanation}
                 nextLevelLabel={
-                  nextBand
-                    ? `Level ${session.currentLevelNumber + 1} (${nextBand.label})`
+                  lastResult.outcome === 'correct'
+                    ? `Round ${session.currentLevelNumber + 1}`
                     : undefined
                 }
               />

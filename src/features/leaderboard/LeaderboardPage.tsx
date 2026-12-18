@@ -1,25 +1,32 @@
-import { useCallback, useEffect, useState } from 'react'
-import { CalendarDays, Clock3, Lock, RefreshCw, ShieldCheck, Trophy } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, CalendarDays, Clock3, RefreshCw, ShieldCheck, Trophy } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { EmptyState } from '@/components/feedback/EmptyState'
-import { LoadingState } from '@/components/feedback/LoadingState'
 import { Badge } from '@/components/ui/Badge'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { Container } from '@/components/ui/Container'
-import { SectionHeading } from '@/components/ui/SectionHeading'
-import { UserAvatar } from '@/components/ui/UserAvatar'
 import { useAuth } from '@/features/auth/useAuth'
 import { STREAK_UPDATED_EVENT } from '@/features/games/services/userGameStatsService'
+import { FilterIconPopover } from '@/features/leaderboard/components/FilterIconPopover'
+import { Podium } from '@/features/leaderboard/components/Podium'
+import { RankRow } from '@/features/leaderboard/components/RankRow'
+import { YouCard } from '@/features/leaderboard/components/YouCard'
 import {
   SHARED_LEADERBOARD_TIMEZONE,
   getDailyLeaderboard,
   type DailyLeaderboardResponse,
 } from '@/features/leaderboard/dailyLeaderboardService'
-import { resolveUserAvatar } from '@/features/profile/avatars'
+import {
+  mapLeaderboardEntryToPlayer,
+  type LeaderboardTimeframe,
+} from '@/features/leaderboard/leaderboardHelpers'
 import { PROFILE_UPDATED_EVENT } from '@/features/profile/useProfileIdentity'
 import { SeoHead } from '@/features/seo/SeoHead'
 import { getLocalCalendarDateKey } from '@/features/streaks/streakUtils'
 import { cn } from '@/lib/utils/cn'
+
+const INITIAL_VISIBLE_ROWS = 20
+const LOAD_MORE_STEP = 20
 
 function formatLeaderboardDay(dateKey: string): string {
   const parts = dateKey.split('-').map(Number)
@@ -37,9 +44,41 @@ function formatLeaderboardDay(dateKey: string): string {
   }).format(utcDate)
 }
 
+function LeaderboardSkeleton() {
+  return (
+    <div className="grid gap-6 lg:grid-cols-[0.45fr_0.55fr] lg:items-start">
+      <div className="space-y-4">
+        <div className="h-[290px] animate-pulse rounded-[20px] border border-[var(--border)] bg-[var(--surface)]" />
+        <div className="h-[88px] animate-pulse rounded-[20px] border border-[var(--border)] bg-[var(--surface)]" />
+      </div>
+      <div className="overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface)]">
+        {Array.from({ length: 6 }).map((_, idx) => (
+          <div
+            key={idx}
+            className="flex h-16 items-center justify-between border-b border-[var(--border)] px-5 last:border-b-0"
+          >
+            <div className="flex items-center gap-3">
+              <div className="h-5 w-8 animate-pulse rounded bg-[var(--surface-hover)]" />
+              <div className="size-10 animate-pulse rounded-full bg-[var(--surface-hover)]" />
+              <div className="space-y-1.5">
+                <div className="h-3.5 w-28 animate-pulse rounded bg-[var(--surface-hover)]" />
+                <div className="h-3 w-16 animate-pulse rounded bg-[var(--surface-hover)]" />
+              </div>
+            </div>
+            <div className="size-8 animate-pulse rounded-lg bg-[var(--surface-hover)]" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function LeaderboardPage() {
   const { user, loading: authLoading } = useAuth()
   const userId = user?.id ?? null
+
+  const [timeframe, setTimeframe] = useState<LeaderboardTimeframe>('today')
+  const [visibleCount, setVisibleCount] = useState<number>(INITIAL_VISIBLE_ROWS)
 
   const [state, setState] = useState<{
     loading: boolean
@@ -102,8 +141,30 @@ export function LeaderboardPage() {
     }
   }, [loadLeaderboard, userId])
 
-  const entries = state.data.entries
-  const currentUserEntry = entries.find((entry) => entry.is_current_user) ?? null
+  const players = useMemo(
+    () => state.data.entries.map(mapLeaderboardEntryToPlayer),
+    [state.data.entries],
+  )
+  const currentUserPlayer = useMemo(
+    () => players.find((player) => player.isCurrentUser) ?? null,
+    [players],
+  )
+
+  const listPlayers = useMemo(() => players.filter((player) => player.rank >= 4), [players])
+  const visibleListPlayers = useMemo(
+    () => listPlayers.slice(0, visibleCount),
+    [listPlayers, visibleCount],
+  )
+  const hasMoreRows = listPlayers.length > visibleCount
+
+  const showStickyMobileYou = Boolean(
+    user &&
+      currentUserPlayer &&
+      currentUserPlayer.rank >= 4 &&
+      !visibleListPlayers.some((p) => p.isCurrentUser),
+  )
+
+  const isFilterLimited = timeframe !== 'today'
 
   return (
     <>
@@ -112,17 +173,29 @@ export function LeaderboardPage() {
         description="Today's live AptiZaro daily leaderboard ranked by total points today."
         canonicalPath="/leaderboard"
       />
-      <div className="py-12 sm:py-16">
-        <Container className="space-y-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeading
-              as="h1"
-              eyebrow="Daily · Today only"
-              title="Daily Leaderboard"
-              description="Standings for today’s completed games across AptiZaro. Resets daily at midnight Asia/Kolkata (IST)."
-            />
+      <div className={cn('py-8 sm:py-12', showStickyMobileYou && 'pb-24 sm:pb-12')}>
+        <div className="mx-auto w-full max-w-[480px] space-y-6 px-4 sm:max-w-[640px] sm:px-6 lg:max-w-[1100px]">
+          {/* Header */}
+          <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+            <div className="flex items-center gap-3">
+              <Link
+                to="/games"
+                aria-label="Back to games"
+                className="grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" />
+              </Link>
+              <div>
+                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  Daily · Today only
+                </p>
+                <h1 className="font-display text-3xl font-normal tracking-[-0.01em] text-[var(--text)] sm:text-4xl">
+                  Leaderboard
+                </h1>
+              </div>
+            </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge variant="brand">
                 <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Today · {formatLeaderboardDay(state.data.activityDate)}</span>
@@ -131,25 +204,6 @@ export function LeaderboardPage() {
                 <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{state.data.streakTimezone} (IST)</span>
               </Badge>
-            </div>
-          </div>
-
-          <Card className="p-5 sm:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                  <ShieldCheck className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" />
-                  <span>Daily Ranking Rules · Client-Reported</span>
-                </div>
-                <p className="text-sm text-[var(--text-muted)]">
-                  Ranked by <span className="font-medium text-[var(--text)]">1. Total points</span>,
-                  with earlier completion breaking exact ties. Games completed are displayed for
-                  information only and do not affect ranking. Scores are client-reported
-                  (unverified) from completed sessions; abandoned or incomplete sessions do not
-                  count.
-                </p>
-              </div>
-
               {user && (
                 <Button
                   variant="secondary"
@@ -164,42 +218,27 @@ export function LeaderboardPage() {
                   <span>Refresh today</span>
                 </Button>
               )}
+              <FilterIconPopover timeframe={timeframe} onTimeframeChange={setTimeframe} />
             </div>
-          </Card>
+          </header>
 
-          {authLoading ? (
-            <LoadingState label="Checking your session..." />
+          {isFilterLimited && (
+            <p className="font-mono text-[11px] text-[var(--text-muted)]">
+              Showing today&apos;s overall daily standings; multi-day filters are coming soon.
+            </p>
+          )}
+
+          {/* Main Content */}
+          {authLoading || (state.loading && players.length === 0) ? (
+            <LeaderboardSkeleton />
           ) : !user ? (
             <div className="space-y-6">
-              <Card className="flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface-hover)] text-[var(--accent-text)]">
-                    <Lock className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="space-y-1">
-                    <h2 className="text-base font-medium text-[var(--text)]">
-                      Sign in to join today’s leaderboard
-                    </h2>
-                    <p className="text-sm text-[var(--text-muted)]">
-                      Only authenticated players with completed games appear on today’s daily
-                      rankings (client-reported).
-                    </p>
-                  </div>
-                </div>
-                <div className="flex shrink-0 flex-wrap gap-2.5">
-                  <ButtonLink to="/login" size="sm">
-                    Sign in
-                  </ButtonLink>
-                  <ButtonLink to="/games" variant="secondary" size="sm">
-                    Play today
-                  </ButtonLink>
-                </div>
-              </Card>
-
+              <Podium players={[]} />
+              <YouCard isAuthenticated={false} player={null} />
               <EmptyState
                 icon={<Trophy className="size-5" aria-hidden="true" />}
                 title="No leaderboard entries yet"
-                description="Sign in and complete any timed challenge or Queens puzzle today to post the first score."
+                description="No scores yet. Play a game to join the board."
                 action={
                   <ButtonLink to="/games" size="sm">
                     Browse games
@@ -207,10 +246,8 @@ export function LeaderboardPage() {
                 }
               />
             </div>
-          ) : state.loading && entries.length === 0 ? (
-            <LoadingState label="Loading today’s leaderboard..." />
           ) : state.error ? (
-            <Card className="space-y-4 border-rose-500/30 p-6">
+            <Card className="space-y-4 rounded-[20px] border-[var(--danger-border)] p-6">
               <div className="space-y-1">
                 <h2 className="text-base font-medium text-[var(--text)]">
                   Unable to load today’s leaderboard
@@ -221,107 +258,102 @@ export function LeaderboardPage() {
                 Try again
               </Button>
             </Card>
-          ) : entries.length === 0 ? (
-            <EmptyState
-              icon={<Trophy className="size-5" aria-hidden="true" />}
-              title="No leaderboard entries yet"
-              description={
-                state.data.schemaReady
-                  ? 'No authenticated games have been completed yet today. Finish a run or solve a Queens puzzle to take #1.'
-                  : 'Daily leaderboard database schema is pending migration. Complete a game after running the latest Supabase migration.'
-              }
-              action={
-                <ButtonLink to="/games" size="sm">
-                  Browse games
-                </ButtonLink>
-              }
-            />
+          ) : players.length === 0 ? (
+            <div className="space-y-6">
+              <Podium players={[]} />
+              <YouCard isAuthenticated player={null} />
+              <EmptyState
+                icon={<Trophy className="size-5" aria-hidden="true" />}
+                title="No leaderboard entries yet"
+                description={
+                  state.data.schemaReady
+                    ? 'No scores yet. Play a game to join the board.'
+                    : 'Daily leaderboard database schema is pending migration. Complete a game after running the latest Supabase migration.'
+                }
+                action={
+                  <ButtonLink to="/games" size="sm">
+                    Browse games
+                  </ButtonLink>
+                }
+              />
+            </div>
           ) : (
-            <div className="space-y-4">
-              {currentUserEntry && (
-                <Card className="border-[var(--accent-border)] bg-[var(--surface)] px-5 py-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                    <div className="flex items-center gap-3">
-                      <Badge variant="brand">Your rank #{currentUserEntry.rank}</Badge>
-                      <span className="text-[var(--text-muted)]">
-                        {currentUserEntry.games_completed}{' '}
-                        {currentUserEntry.games_completed === 1 ? 'game' : 'games'} completed today
-                      </span>
+            <div className="grid gap-6 lg:grid-cols-[0.45fr_0.55fr] lg:items-start">
+              {/* Left column: Podium + You Card (sticky on desktop) */}
+              <div className="space-y-4 lg:sticky lg:top-20">
+                <Podium players={players} />
+                <YouCard isAuthenticated player={currentUserPlayer} />
+              </div>
+
+              {/* Right column: Ranked List (rank 4+) + Ranking Rules */}
+              <div className="space-y-4">
+                <div className="overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface)]">
+                  <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3 sm:px-5">
+                    <div className="flex items-center gap-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                      <span className="w-10">Rank</span>
+                      <span>Player</span>
                     </div>
-                    <span className="font-mono font-medium text-[var(--text)]">
-                      {currentUserEntry.total_points.toLocaleString()} pts today
+                    <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                      Points / Tier
                     </span>
                   </div>
-                </Card>
-              )}
 
-              <Card className="overflow-hidden p-0">
-                <div className="border-b border-[var(--border)] px-5 py-3.5">
-                  <div className="grid grid-cols-[56px_minmax(0,1fr)_96px_104px] items-center gap-3 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)] sm:grid-cols-[72px_minmax(0,1fr)_140px_132px]">
-                    <span>Rank</span>
-                    <span>Player</span>
-                    <span className="text-right">Games</span>
-                    <span className="text-right">Points</span>
-                  </div>
+                  {visibleListPlayers.length > 0 ? (
+                    <ol aria-label="Today's rankings">
+                      {visibleListPlayers.map((player) => (
+                        <RankRow key={player.userId} player={player} />
+                      ))}
+                    </ol>
+                  ) : (
+                    <div className="px-5 py-8 text-center text-sm text-[var(--text-muted)]">
+                      Top 3 players are featured on the podium. Complete a challenge to grow the
+                      board.
+                    </div>
+                  )}
+
+                  {hasMoreRows && (
+                    <div className="border-t border-[var(--border)] p-3 text-center">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setVisibleCount((prev) => prev + LOAD_MORE_STEP)}
+                      >
+                        Load more ({listPlayers.length - visibleCount} remaining)
+                      </Button>
+                    </div>
+                  )}
                 </div>
 
-                <ol className="divide-y divide-[var(--border)]" aria-label="Today's rankings">
-                  {entries.map((entry) => {
-                    const avatar = resolveUserAvatar(entry.user_id, entry.avatar_url)
-                    const isTopThree = entry.rank <= 3
-                    return (
-                      <li
-                        key={entry.user_id}
-                        data-leaderboard-rank={entry.rank}
-                        data-current-user={entry.is_current_user ? 'true' : undefined}
-                        className={cn(
-                          'grid grid-cols-[56px_minmax(0,1fr)_96px_104px] items-center gap-3 px-5 py-3.5 transition-colors sm:grid-cols-[72px_minmax(0,1fr)_140px_132px]',
-                          entry.is_current_user
-                            ? 'bg-[var(--surface-hover)]'
-                            : 'hover:bg-[var(--surface-hover)]/60',
-                        )}
-                      >
-                        <div className="flex items-center">
-                          <span
-                            className={cn(
-                              'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border px-2 font-mono text-xs font-semibold tabular-nums',
-                              isTopThree
-                                ? 'border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent-text)]'
-                                : 'border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)]',
-                            )}
-                          >
-                            #{entry.rank}
-                          </span>
-                        </div>
-
-                        <div className="flex min-w-0 items-center gap-3">
-                          <UserAvatar avatar={avatar} size="sm" />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="truncate text-sm font-medium text-[var(--text)]">
-                                {entry.display_name}
-                              </span>
-                              {entry.is_current_user && <Badge variant="brand">You</Badge>}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="text-right font-mono text-sm font-medium tabular-nums text-[var(--text)]">
-                          {entry.games_completed}
-                        </div>
-
-                        <div className="text-right font-mono text-sm font-medium tabular-nums text-[var(--accent-text)]">
-                          {entry.total_points.toLocaleString()}
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ol>
-              </Card>
+                {/* Ranking Rules Footer */}
+                <Card className="rounded-[20px] p-4 sm:p-5">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                      <ShieldCheck
+                        className="h-4 w-4 text-[var(--accent-text)]"
+                        aria-hidden="true"
+                      />
+                      <span>Daily Ranking Rules · Client-Reported</span>
+                    </div>
+                    <p className="text-xs leading-5 text-[var(--text-muted)]">
+                      Ranked by <span className="font-medium text-[var(--text)]">1. Total points</span>
+                      , with earlier completion breaking exact ties. Games completed are displayed
+                      for information only and do not affect ranking. Scores are client-reported
+                      (unverified) from completed sessions; abandoned or incomplete sessions do not
+                      count.
+                    </p>
+                  </div>
+                </Card>
+              </div>
             </div>
           )}
-        </Container>
+        </div>
       </div>
+
+      {showStickyMobileYou && (
+        <div className="fixed inset-x-4 bottom-4 z-40 sm:hidden">
+          <YouCard isAuthenticated player={currentUserPlayer} compact />
+        </div>
+      )}
     </>
   )
 }

@@ -20,7 +20,7 @@ import { useGameSession } from '@/features/games/hooks/useGameSession'
 import { useGameTimer } from '@/features/games/hooks/useGameTimer'
 import {
   SWITCH_CHALLENGE_DIFFICULTY_BANDS,
-  getDifficultyBandForLevel,
+  type RoundDifficulty,
   type SwitchChallengeLevelScaling,
 } from '@/features/games/services/difficultyScalingEngine'
 import { computeSwitchRoundPerformance } from '@/features/games/services/performanceAnalytics'
@@ -51,6 +51,7 @@ export function SwitchChallengeGame() {
   const [levelBundle, setLevelBundle] = useState<{
     puzzle: SwitchChallengePuzzle
     scaling: SwitchChallengeLevelScaling
+    difficulty: RoundDifficulty
   }>(() => generateSwitchChallengeLevelPuzzle(1, []))
 
   const [selectedByLayer, setSelectedByLayer] = useState<Record<string, SwitchOperatorTuple>>({})
@@ -236,6 +237,7 @@ export function SwitchChallengeGame() {
           outcome,
           timer.elapsedSeconds,
           {
+            difficultyBand: levelBundle.difficulty,
             correctAnswer: currentPuzzle.correctCombinationCodes.join('+'),
             questionSnapshot,
             performance: computeSwitchRoundPerformance({
@@ -252,6 +254,7 @@ export function SwitchChallengeGame() {
       activeSelections,
       currentPuzzle.correctCombinationCodes,
       currentPuzzle.puzzleId,
+      levelBundle.difficulty,
       questionSnapshot,
       selectableLayers,
       session,
@@ -271,6 +274,7 @@ export function SwitchChallengeGame() {
     setSelectionPuzzleId(currentPuzzle.puzzleId)
     setSelectedByLayer({})
     session.submitAnswer(currentPuzzle.puzzleId, null, 'skipped', timer.elapsedSeconds, {
+      difficultyBand: levelBundle.difficulty,
       correctAnswer: currentPuzzle.correctCombinationCodes.join('+'),
       questionSnapshot,
       performance: computeSwitchRoundPerformance({
@@ -283,6 +287,7 @@ export function SwitchChallengeGame() {
   }, [
     currentPuzzle.correctCombinationCodes,
     currentPuzzle.puzzleId,
+    levelBundle.difficulty,
     questionSnapshot,
     session,
     timer.elapsedSeconds,
@@ -332,10 +337,6 @@ export function SwitchChallengeGame() {
 
   const showFeedback = session.lifecycle === 'SUBMITTED' || session.lifecycle === 'SCORED'
   const lastResult = session.lastResult
-  const nextBand =
-    lastResult?.outcome === 'correct'
-      ? getDifficultyBandForLevel(session.currentLevelNumber + 1, SWITCH_CHALLENGE_DIFFICULTY_BANDS)
-      : null
 
   const canUseHint = !session.usedHintInRound && currentScaling.hintAllowed
 
@@ -350,6 +351,7 @@ export function SwitchChallengeGame() {
       title="Switch Challenge"
       category="Problem solving"
       levelNumber={session.currentLevelNumber}
+      difficulty={levelBundle.difficulty}
       highestLevelSaved={savedStats.highestLevelReached}
       secondsRemaining={timer.secondsRemaining}
       totalDurationSeconds={STANDARD_RUN_DURATION_SECONDS}
@@ -397,9 +399,9 @@ export function SwitchChallengeGame() {
               layers, or work backwards from Target Output using inverse permutations!
             </li>
             <li>
-              <strong>Tiers:</strong> Easy (L1–10: 1 selectable layer) → Medium (L11–20: 1 fixed + 1
-              selectable) → Hard (L21–30: 2 selectable layers) → Expert (L31+: 3 transformation
-              layers). One continuous <strong>06:00</strong> timer per run.
+              <strong>Difficulties:</strong> Each round randomly selects Easy (1 selectable layer),
+              Medium (1 fixed + 1 selectable layer), or Hard (2 selectable layers) within one
+              continuous <strong>06:00</strong> timer.
             </li>
           </ul>
         </>
@@ -519,7 +521,9 @@ export function SwitchChallengeGame() {
               correctAnswerLabel={correctComboSummary}
               explanation={`Top-Down: ${currentPuzzle.topDownSteps.join(' ')} | Bottom-Up: ${currentPuzzle.bottomUpSteps.join(' ')}`}
               nextLevelLabel={
-                nextBand ? `Level ${session.currentLevelNumber + 1} (${nextBand.label})` : undefined
+                lastResult.outcome === 'correct'
+                  ? `Round ${session.currentLevelNumber + 1}`
+                  : undefined
               }
             />
           )}

@@ -21,7 +21,7 @@ import { GameInstructions } from '@/features/games/components/GameInstructions'
 import { GameResultScreen } from '@/features/games/components/GameResultScreen'
 import { GameScore } from '@/features/games/components/GameScore'
 import { GameTimer } from '@/features/games/components/GameTimer'
-import { LevelProgress } from '@/features/games/components/LevelProgress'
+import { RoundDifficultyBadge } from '@/features/games/components/RoundDifficultyBadge'
 import { GAME_SURFACE_CLASSES } from '@/features/games/components/gameSurfaceStyles'
 import { GridChallengeBoard } from '@/features/games/engines/grid-challenge/GridChallengeBoard'
 import { SymmetryChallengeCard } from '@/features/games/engines/grid-challenge/SymmetryChallengeCard'
@@ -50,8 +50,9 @@ import { useGameAttemptAutosave } from '@/features/games/hooks/useGameAttemptAut
 import { useGameSession } from '@/features/games/hooks/useGameSession'
 import { useGameTimer } from '@/features/games/hooks/useGameTimer'
 import {
-  getDifficultyBandForLevel,
+  formatRoundLabel,
   type GridChallengeLevelScaling,
+  type RoundDifficulty,
 } from '@/features/games/services/difficultyScalingEngine'
 import { computeGridRoundPerformance } from '@/features/games/services/performanceAnalytics'
 import {
@@ -95,6 +96,7 @@ export function GridChallengeGame() {
   const [levelBundle, setLevelBundle] = useState<{
     puzzle: GridChallengePuzzle
     scaling: GridChallengeLevelScaling
+    difficulty: RoundDifficulty
   }>(() => generateGridChallengeLevelPuzzle(1, []))
 
   const [roundPhase, setRoundPhase] = useState<GridRoundPhase>('MEMORIZE')
@@ -369,6 +371,7 @@ export function GridChallengeGame() {
         evalResult.isCorrect ? 'correct' : 'incorrect',
         elapsedSecondsRef.current,
         {
+          difficultyBand: puzzle.difficultyBand,
           correctAnswer: [expectedSymLabel, ...puzzle.sequence.map((cell) => cell.cellId)],
           questionSnapshot: buildQuestionSnapshot(puzzle, symEval, evalResult),
           performance: computeGridRoundPerformance({
@@ -597,6 +600,7 @@ export function GridChallengeGame() {
     startPhaseCountdown(GRID_RESULT_DURATION_MS, phaseGenerationRef.current)
 
     session.submitAnswer(puzzle.puzzleId, null, 'skipped', timer.elapsedSeconds, {
+      difficultyBand: puzzle.difficultyBand,
       correctAnswer: [expectedSymLabel, ...puzzle.sequence.map((cell) => cell.cellId)],
       questionSnapshot: buildQuestionSnapshot(puzzle, symmetryEvalRef.current, null),
       performance: computeGridRoundPerformance({
@@ -698,7 +702,6 @@ export function GridChallengeGame() {
     session.lifecycle,
   ])
 
-  const band = getDifficultyBandForLevel(session.currentLevelNumber)
   const isTimerActive =
     session.lifecycle === 'ACTIVE' ||
     session.lifecycle === 'SUBMITTED' ||
@@ -765,16 +768,21 @@ export function GridChallengeGame() {
       {session.lifecycle === 'READY' ? (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="mr-1 font-display text-2xl font-normal tracking-[-0.01em] text-[var(--text)] sm:text-3xl">
-                Grid Challenge
-              </h1>
-              <span className="rounded border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wider text-[var(--accent-text)]">
-                LEVEL {session.currentLevelNumber} / {band.label.toUpperCase()}
-              </span>
-              <span className="hidden rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)] sm:inline-flex">
-                Memory &amp; symmetry
-              </span>
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h1 className="font-display text-2xl font-normal tracking-[-0.01em] text-[var(--text)] sm:text-3xl">
+                  Grid Challenge
+                </h1>
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text)] tabular-nums">
+                  {formatRoundLabel(session.currentLevelNumber)}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  Memory &amp; focus
+                </span>
+                <RoundDifficultyBadge difficulty={levelBundle.difficulty} />
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -812,11 +820,11 @@ export function GridChallengeGame() {
             </h2>
 
             <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
-              Start on a <strong className="font-medium text-[var(--text)]">6×6</strong> grid at
-              Level 1, advance to <strong className="font-medium text-[var(--text)]">8×8</strong> at
-              Level 11 and <strong className="font-medium text-[var(--text)]">10×10</strong> at
-              Level 21. Each round runs 4s Memorize → 3s Mirror Symmetry → 10s Ordered Recall → 3s
-              Result.
+              Play randomly selected{' '}
+              <strong className="font-medium text-[var(--text)]">Easy (6×6)</strong>,{' '}
+              <strong className="font-medium text-[var(--text)]">Medium (8×8)</strong>, and{' '}
+              <strong className="font-medium text-[var(--text)]">Hard (10×10)</strong> rounds. Each
+              round runs 4s Memorize → 3s Mirror Symmetry → 10s Ordered Recall → 3s Result.
             </p>
 
             {savedStats.totalRuns > 0 && (
@@ -887,8 +895,25 @@ export function GridChallengeGame() {
           data-testid="grid-landscape-workspace"
           className="grid gap-4 lg:grid-cols-[minmax(0,1.22fr)_minmax(330px,0.78fr)] lg:items-start"
         >
-          {/* LEFT SECTION: Interactive Board / Symmetry Challenge + Phase Heading + Selection Indicators */}
+          {/* LEFT SECTION: Header above board + Interactive Board / Symmetry Challenge */}
           <div className="space-y-3 min-w-0">
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 space-y-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h1 className="font-display text-2xl font-normal tracking-[-0.01em] text-[var(--text)]">
+                  Grid Challenge
+                </h1>
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text)] tabular-nums">
+                  {formatRoundLabel(session.currentLevelNumber)}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  Memory &amp; focus
+                </span>
+                <RoundDifficultyBadge difficulty={levelBundle.difficulty} />
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1014,19 +1039,12 @@ export function GridChallengeGame() {
             )}
           </div>
 
-          {/* RIGHT SECTION: Continuous 6m Timer, Level, Score, Accuracy, Phase Countdown, Progress & Controls */}
+          {/* RIGHT SECTION: Continuous 6m Timer, Score, Accuracy, Phase Countdown & Controls */}
           <aside className="flex flex-col gap-3 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-              <div>
-                <h1 className="font-display text-2xl font-normal tracking-[-0.01em] text-[var(--text)]">
-                  Grid Challenge
-                </h1>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded border border-[var(--accent-border)] bg-[var(--accent-tint)] px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wider text-[var(--accent-text)]">
-                    LEVEL {session.currentLevelNumber} / {band.label.toUpperCase()}
-                  </span>
-                </div>
-              </div>
+              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                Completed: <strong className="text-[var(--text)]">{session.metrics.levelsCompleted}</strong>
+              </span>
 
               <GameTimer
                 secondsRemaining={timer.secondsRemaining}
@@ -1034,13 +1052,6 @@ export function GridChallengeGame() {
                 isActive={isTimerActive}
               />
             </div>
-
-            <LevelProgress
-              levelNumber={session.currentLevelNumber}
-              difficultyBandId={band.id}
-              levelsCompleted={session.metrics.levelsCompleted}
-              highestLevelSaved={savedStats.highestLevelReached}
-            />
 
             <GameScore
               totalScore={session.metrics.totalScore}

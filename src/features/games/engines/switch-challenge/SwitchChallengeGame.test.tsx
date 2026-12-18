@@ -158,10 +158,12 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
     expect(screen.getByLabelText(/time remaining: 360 seconds/i)).toHaveTextContent('06:00')
 
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
-    expect(screen.getByText('LEVEL 1 / EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+    expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
 
-    // Verify 4-column CSS grid digit layout on Easy choice card (zero overlap / non-absolute)
-    const firstChoiceGrid = screen.getByTestId('choice-digits-L1-1')
+    // Verify 4-column CSS grid digit layout on first selectable choice card (zero overlap / non-absolute)
+    const firstChoiceGrid = screen.getByTestId(/choice-digits-L\d+-1/)
     expect(firstChoiceGrid.className).toContain('grid-cols-4')
     expect(firstChoiceGrid.querySelectorAll('span')).toHaveLength(4)
 
@@ -169,30 +171,12 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
       vi.advanceTimersByTime(1000)
     })
 
-    // Progress through Levels 1..32 covering Easy, Medium (odd fixed-top & even fixed-bottom),
-    // Hard (2 selectable layers needing both choices before validating), and Expert (3 layers)!
-    for (let lvl = 1; lvl <= 32; lvl += 1) {
-      if (lvl === 11) {
-        expect(screen.getByText('LEVEL 11 / MEDIUM')).toBeInTheDocument()
-        expect(screen.getByLabelText(/^Layer 1 fixed operator:/i)).toBeInTheDocument()
-        expect(screen.getByLabelText(/^Layer 2 selectable operator/i)).toBeInTheDocument()
-      }
-      if (lvl === 12) {
-        // Alternating fixed position to bottom
-        expect(screen.getByLabelText(/^Layer 1 selectable operator/i)).toBeInTheDocument()
-        expect(screen.getByLabelText(/^Layer 2 fixed operator:/i)).toBeInTheDocument()
-      }
-      if (lvl === 21) {
-        expect(screen.getByText('LEVEL 21 / HARD')).toBeInTheDocument()
-        expect(screen.getByLabelText(/^Layer 1 selectable operator/i)).toBeInTheDocument()
-        expect(screen.getByLabelText(/^Layer 2 selectable operator/i)).toBeInTheDocument()
-        expect(screen.getByLabelText('Intermediate Sequence 1')).toBeInTheDocument()
-      }
-      if (lvl === 31) {
-        expect(screen.getByText('LEVEL 31 / EXPERT')).toBeInTheDocument()
-        expect(screen.getByLabelText('Intermediate Sequence 1')).toBeInTheDocument()
-        expect(screen.getByLabelText('Intermediate Sequence 2')).toBeInTheDocument()
-      }
+    // Progress through 12 rounds with randomly selected Easy, Medium, and Hard difficulties!
+    const seenDifficulties = new Set<string>()
+    for (let lvl = 1; lvl <= 12; lvl += 1) {
+      expect(screen.getByText(`ROUND ${String(lvl).padStart(2, '0')}`)).toBeInTheDocument()
+      const diffBadge = screen.getByLabelText(/difficulty: (easy|medium|hard)/i)
+      seenDifficulties.add(diffBadge.textContent ?? '')
 
       const { winningSelectableOperators } = solveMultiLayerPuzzleFromDom()
       const selectableGroups = screen.getAllByRole('group', {
@@ -226,14 +210,16 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
       })
     }
 
-    // Level 33 reached cleanly with 320 points and continuous unreset 06:00 clock
-    expect(screen.getByText('LEVEL 33 / EXPERT')).toBeInTheDocument()
-    expect(screen.getByText('320 pts')).toBeInTheDocument()
+    // Round 13 reached cleanly with 120 points and continuous unreset 06:00 clock
+    expect(screen.getByText('ROUND 13')).toBeInTheDocument()
+    expect(screen.getByText('120 pts')).toBeInTheDocument()
+    expect(seenDifficulties.size).toBeGreaterThanOrEqual(2)
+    expect(screen.queryByText('EXPERT')).not.toBeInTheDocument()
 
-    // 1000ms + 32 * 800ms = 26600ms -> 26 seconds elapsed on 360s clock
+    // 1000ms + 12 * 800ms = 10600ms -> 10 seconds elapsed on 360s clock
     expect(
       screen.getByLabelText(
-        new RegExp(`time remaining: ${STANDARD_RUN_DURATION_SECONDS - 26} seconds`, 'i'),
+        new RegExp(`time remaining: ${STANDARD_RUN_DURATION_SECONDS - 10} seconds`, 'i'),
       ),
     ).toBeInTheDocument()
   }, 25_000)
@@ -245,7 +231,7 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
 
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
     const initial = solveMultiLayerPuzzleFromDom()
-    const layer1Group = screen.getByRole('group', { name: /Layer 1 operator choices/i })
+    const layer1Group = screen.getAllByRole('group', { name: /Layer \d+ operator choices/i })[0]!
     const wrongBtnIndex = within(layer1Group)
       .getAllByRole('button')
       .findIndex(
@@ -255,33 +241,37 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
             ?.endsWith(formatOperatorSpaced(initial.winningSelectableOperators[0]!)),
       )
 
-    // Submit wrong choice via keyboard shortcut (A / B / C)
+    // Submit wrong choice via keyboard shortcut (A / B / C), completing all layers if Hard
     const keyMap = ['a', 'b', 'c'] as const
     fireEvent.keyDown(window, { key: keyMap[wrongBtnIndex]! })
+    for (let extraLayer = 1; extraLayer < initial.winningSelectableOperators.length; extraLayer += 1) {
+      fireEvent.keyDown(window, { key: '1' })
+    }
     expect(screen.getByText('Incorrect')).toBeInTheDocument()
 
     act(() => {
       vi.advanceTimersByTime(SWITCH_AUTO_ADVANCE_MS)
     })
-    expect(screen.getByText('LEVEL 1 / EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
 
-    // Solve Level 1 via numeric shortcut 1 / 2 / 3
+    // Solve Round 01 via numeric shortcut 1 / 2 / 3 (completing all selectable layers if needed)
     const retry = solveMultiLayerPuzzleFromDom()
-    const retryGroup = screen.getByRole('group', { name: /Layer 1 operator choices/i })
-    const correctIndex = within(retryGroup)
-      .getAllByRole('button')
-      .findIndex((b) =>
-        b
-          .getAttribute('aria-label')
-          ?.endsWith(formatOperatorSpaced(retry.winningSelectableOperators[0]!)),
-      )
-    fireEvent.keyDown(window, { key: String(correctIndex + 1) })
+    const retryGroups = screen.getAllByRole('group', { name: /Layer \d+ operator choices/i })
+    retry.winningSelectableOperators.forEach((op, idx) => {
+      const group = retryGroups[idx]!
+      const correctIndex = within(group)
+        .getAllByRole('button')
+        .findIndex((b) =>
+          b.getAttribute('aria-label')?.endsWith(formatOperatorSpaced(op)),
+        )
+      fireEvent.keyDown(window, { key: String(correctIndex + 1) })
+    })
     expect(screen.getByText('Correct!')).toBeInTheDocument()
 
     act(() => {
       vi.advanceTimersByTime(SWITCH_AUTO_ADVANCE_MS)
     })
-    expect(screen.getByText('LEVEL 2 / EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 02')).toBeInTheDocument()
 
     act(() => {
       vi.advanceTimersByTime(STANDARD_RUN_DURATION_SECONDS * 1000)
@@ -289,7 +279,7 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
 
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveTextContent(/time complete/i)
-    expect(dialog).toHaveTextContent(/reached level 2 \(easy\)/i)
+    expect(dialog).toHaveTextContent(/reached round 2/i)
     expect(dialog).toHaveTextContent('50%')
     expect(screen.getByLabelText(/time remaining: 0 seconds/i)).toHaveTextContent('00:00')
 
@@ -298,7 +288,7 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
     expect(saved.bestScore).toBe(10)
 
     fireEvent.click(screen.getByRole('button', { name: /play again/i }))
-    expect(screen.getByText('LEVEL 1 / EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByLabelText(/time remaining: 360 seconds/i)).toHaveTextContent('06:00')
     expect(loadEndlessRunStats('switch-challenge').bestScore).toBe(10)
   })

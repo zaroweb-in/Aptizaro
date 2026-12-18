@@ -5,8 +5,9 @@ import { GameFeedback } from '@/features/games/components/GameFeedback'
 import { GameResultScreen } from '@/features/games/components/GameResultScreen'
 import { GameShell } from '@/features/games/components/GameShell'
 import { GameTimer } from '@/features/games/components/GameTimer'
-import { LevelProgress } from '@/features/games/components/LevelProgress'
+import { RoundDifficultyBadge } from '@/features/games/components/RoundDifficultyBadge'
 import { GeoSymbolIcon } from '@/features/games/engines/geo-sudoku/GeoSymbolIcon'
+import { selectRandomDifficulty } from '@/features/games/services/difficultyScalingEngine'
 
 describe('Shared game UI components across game types', () => {
   it('renders GameTimer states for 6-minute run, prevents negative display, and applies reduced-motion classes', () => {
@@ -34,13 +35,14 @@ describe('Shared game UI components across game types', () => {
     expect(clampedTimer).toHaveTextContent('00:00')
   })
 
-  it('renders GameShell, non-clickable LevelProgress stages, and GameFeedback for another game type', () => {
+  it('renders redesigned GameShell header without progression strip, shows RoundDifficultyBadge, and renders GameFeedback', () => {
     render(
       <MemoryRouter>
         <GameShell
           title="Switch Challenge"
           category="Problem solving"
           levelNumber={12}
+          difficulty="medium"
           highestLevelSaved={15}
           secondsRemaining={140}
           totalDurationSeconds={180}
@@ -78,7 +80,7 @@ describe('Shared game UI components across game types', () => {
             result={{
               puzzleId: 'p-12',
               levelNumber: 12,
-              difficultyBand: 'easy',
+              difficultyBand: 'medium',
               selectedOptionId: '312',
               elapsedSeconds: 4,
               usedHint: false,
@@ -86,25 +88,41 @@ describe('Shared game UI components across game types', () => {
               pointsAwarded: 10,
             }}
             explanation="Operator 3-1-2 moves the third symbol first."
-            nextLevelLabel="Level 13 (Easy)"
+            nextLevelLabel="Round 13"
           />
         </GameShell>
       </MemoryRouter>,
     )
 
     expect(screen.getByRole('heading', { name: 'Switch Challenge' })).toBeInTheDocument()
-    expect(screen.getByText('LEVEL 12 / EASY')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /very easy/i })).not.toBeInTheDocument()
+    expect(screen.getByText('ROUND 12')).toBeInTheDocument()
+    expect(screen.getByText('MEDIUM')).toBeInTheDocument()
+    expect(screen.getByText('Problem solving')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(screen.queryByText('Very Easy')).not.toBeInTheDocument()
+    expect(screen.queryByText('Expert')).not.toBeInTheDocument()
     expect(screen.getByText('Correct!')).toBeInTheDocument()
-    expect(screen.getByText(/advancing to level 13 \(easy\)/i)).toBeInTheDocument()
+    expect(screen.getByText(/advancing to round 13/i)).toBeInTheDocument()
   })
 
-  it('renders non-clickable LevelProgress strip and GameResultScreen with only PLAY AGAIN and BACK TO GAMES', () => {
-    const { unmount } = render(
-      <LevelProgress levelNumber={22} difficultyBandId="medium" levelsCompleted={21} />,
-    )
-    expect(screen.getByText('Medium').closest('button')).toBeNull()
-    unmount()
+  it('renders RoundDifficultyBadge for EASY, MEDIUM, HARD and selects random difficulties with repeats allowed', () => {
+    const { rerender } = render(<RoundDifficultyBadge difficulty="easy" />)
+    expect(screen.getByText('EASY')).toHaveAttribute('data-difficulty', 'easy')
+
+    rerender(<RoundDifficultyBadge difficulty="medium" />)
+    expect(screen.getByText('MEDIUM')).toHaveAttribute('data-difficulty', 'medium')
+
+    rerender(<RoundDifficultyBadge difficulty="hard" />)
+    expect(screen.getByText('HARD')).toHaveAttribute('data-difficulty', 'hard')
+
+    // Consecutive repeats are allowed and only easy/medium/hard are produced
+    const values = [0.05, 0.05, 0.45, 0.45, 0.85, 0.85]
+    let i = 0
+    const picked = values.map(() => selectRandomDifficulty(() => values[i++] ?? 0))
+    expect(picked).toEqual(['easy', 'easy', 'medium', 'medium', 'hard', 'hard'])
+  })
+
+  it('renders GameResultScreen with only PLAY AGAIN and BACK TO GAMES', () => {
 
     render(
       <MemoryRouter>

@@ -13,7 +13,7 @@ export function buttonVariants({
   className?: string
 } = {}): string {
   const base =
-    'inline-flex items-center justify-center gap-2 rounded-md font-sans font-medium tracking-[-0.01em] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-45'
+    'inline-flex items-center justify-center gap-2 rounded-md font-sans font-medium tracking-[-0.01em] transition-all duration-150 active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-45'
 
   const variants: Record<ButtonVariant, string> = {
     primary:

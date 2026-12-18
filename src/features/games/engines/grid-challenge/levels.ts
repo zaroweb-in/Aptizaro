@@ -5,52 +5,58 @@ import {
 import type { GridChallengePuzzle } from '@/features/games/engines/grid-challenge/types'
 import { validateGridPuzzle } from '@/features/games/engines/grid-challenge/validator'
 import {
-  getGridChallengeLevelScaling,
+  getGridChallengeScalingForDifficulty,
+  selectRandomDifficulty,
   type GridChallengeLevelScaling,
+  type RoundDifficulty,
 } from '@/features/games/services/difficultyScalingEngine'
 import { generateEndlessNextPuzzle } from '@/features/games/services/endlessProgressionController'
 
 export function generateGridChallengeLevelPuzzle(
   levelNumber: number,
   runFingerprints: readonly string[] = [],
+  difficulty: RoundDifficulty = selectRandomDifficulty(),
 ): {
   puzzle: GridChallengePuzzle
   scaling: GridChallengeLevelScaling
+  difficulty: RoundDifficulty
 } {
+  const scaling = getGridChallengeScalingForDifficulty(difficulty, levelNumber)
   const result = generateEndlessNextPuzzle<GridChallengePuzzle, GridChallengeLevelScaling>({
     gameSlug: 'grid-challenge',
     levelNumber,
     runFingerprints,
-    getScaling: getGridChallengeLevelScaling,
-    generateCandidate: (seed, puzzleId, scaling) =>
+    getScaling: () => scaling,
+    generateCandidate: (seed, puzzleId, resolvedScaling) =>
       generateGridPuzzle({
         puzzleId,
-        levelNumber: scaling.levelNumber,
-        difficultyBand: scaling.band.id,
-        gridSize: scaling.gridSize,
-        sequenceLength: scaling.sequenceLength,
-        memorizeDurationMs: scaling.memorizeDurationMs,
-        symmetryDurationMs: scaling.symmetryDurationMs,
-        recallDurationMs: scaling.recallDurationMs,
-        resultDurationMs: scaling.resultDurationMs,
-        stepLitMs: scaling.stepLitMs,
-        stepGapMs: scaling.stepGapMs,
-        minTurns: scaling.minTurns,
-        minBoundingSpan: scaling.minBoundingSpan,
-        maxAdjacentRun: scaling.maxAdjacentRun,
-        allowLongJumps: scaling.allowLongJumps,
-        symmetryRows: scaling.symmetryRows,
-        symmetryCols: scaling.symmetryCols,
-        symmetryMismatchCount: scaling.symmetryMismatchCount,
-        hintAllowed: scaling.hintAllowed,
+        levelNumber: resolvedScaling.levelNumber,
+        difficultyBand: resolvedScaling.band.id,
+        gridSize: resolvedScaling.gridSize,
+        sequenceLength: resolvedScaling.sequenceLength,
+        memorizeDurationMs: resolvedScaling.memorizeDurationMs,
+        symmetryDurationMs: resolvedScaling.symmetryDurationMs,
+        recallDurationMs: resolvedScaling.recallDurationMs,
+        resultDurationMs: resolvedScaling.resultDurationMs,
+        stepLitMs: resolvedScaling.stepLitMs,
+        stepGapMs: resolvedScaling.stepGapMs,
+        minTurns: resolvedScaling.minTurns,
+        minBoundingSpan: resolvedScaling.minBoundingSpan,
+        maxAdjacentRun: resolvedScaling.maxAdjacentRun,
+        allowLongJumps: resolvedScaling.allowLongJumps,
+        symmetryRows: resolvedScaling.symmetryRows,
+        symmetryCols: resolvedScaling.symmetryCols,
+        symmetryMismatchCount: resolvedScaling.symmetryMismatchCount,
+        hintAllowed: resolvedScaling.hintAllowed,
         seed,
       }),
     getFingerprint: getGridChallengeFingerprint,
-    validatePuzzle: validateGridPuzzle,
+    validatePuzzle: (puzzle) => validateGridPuzzle(puzzle, scaling),
   })
 
   return {
     puzzle: result.puzzle,
     scaling: result.scaling,
+    difficulty,
   }
 }

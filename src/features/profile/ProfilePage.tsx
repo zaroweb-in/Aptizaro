@@ -33,6 +33,7 @@ export function ProfilePage() {
     null,
   )
   const [draftAvatarId, setDraftAvatarId] = useState<AptiAvatarId | null>(null)
+  const [draftUseGooglePhoto, setDraftUseGooglePhoto] = useState<boolean | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -50,6 +51,9 @@ export function ProfilePage() {
   const selectedAvatarId = draftAvatarId ?? identity.avatar.id
   const displayedAvatar =
     APTI_AVATARS.find((item) => item.id === selectedAvatarId) ?? identity.avatar
+  const effectiveUseGooglePhoto = isEditingProfile
+    ? Boolean(draftUseGooglePhoto && identity.googleAvatarUrl)
+    : identity.avatarSource === 'google'
 
   function handleStartEdit() {
     if (!user || !identity) return
@@ -60,6 +64,7 @@ export function ProfilePage() {
       value: profile?.display_name ?? identity.displayName,
     })
     setDraftAvatarId(identity.avatar.id)
+    setDraftUseGooglePhoto(identity.avatarSource === 'google')
     setIsEditingProfile(true)
   }
 
@@ -67,6 +72,7 @@ export function ProfilePage() {
     setSaveError(null)
     setDraftNameState(null)
     setDraftAvatarId(null)
+    setDraftUseGooglePhoto(null)
     setIsEditingProfile(false)
   }
 
@@ -83,18 +89,26 @@ export function ProfilePage() {
       return
     }
 
-    const avatarChanged = selectedAvatarId !== identity.avatar.id
+    const nextAvatarUrl =
+      draftUseGooglePhoto && identity.googleAvatarUrl
+        ? identity.googleAvatarUrl
+        : toStoredAvatarUrl(selectedAvatarId)
+
+    const avatarChanged = draftUseGooglePhoto
+      ? identity.avatarSource !== 'google' || profile?.avatar_url !== identity.googleAvatarUrl
+      : identity.avatarSource === 'google' || selectedAvatarId !== identity.avatar.id
 
     setSaving(true)
     try {
       const updated = await updateMyProfile(user.id, {
         display_name: trimmed.length > 0 ? trimmed : null,
-        ...(avatarChanged ? { avatar_url: toStoredAvatarUrl(selectedAvatarId) } : {}),
+        ...(avatarChanged ? { avatar_url: nextAvatarUrl } : {}),
       })
       setProfile(updated)
       notifyProfileUpdated(updated)
       setDraftNameState(null)
       setDraftAvatarId(null)
+      setDraftUseGooglePhoto(null)
       setIsEditingProfile(false)
       setSaveSuccess('Profile updated successfully.')
     } catch (error: unknown) {
@@ -143,13 +157,14 @@ export function ProfilePage() {
           {profileLoading ? (
             <LoadingState label="Loading your profile..." />
           ) : (
-            <div className="grid gap-6">
+            <div className="grid gap-6 animate-hero-reveal">
               {/* User Identity & Conditional Edit Profile Mode */}
               <Card padding="lg" className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-5">
                   <div className="flex items-center gap-4">
                     <UserAvatar
                       avatar={displayedAvatar}
+                      photoUrl={effectiveUseGooglePhoto ? identity.googleAvatarUrl : null}
                       size="xl"
                       label={`${identity.displayName} avatar`}
                     />
@@ -163,7 +178,8 @@ export function ProfilePage() {
                         </p>
                       )}
                       <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
-                        Avatar: {displayedAvatar.name}
+                        Avatar:{' '}
+                        {effectiveUseGooglePhoto ? 'Google profile photo' : displayedAvatar.name}
                       </p>
                     </div>
                   </div>
@@ -238,13 +254,50 @@ export function ProfilePage() {
                         </Badge>
                       </div>
 
+                      {identity.googleAvatarUrl && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--bg)] p-3">
+                          <div className="flex items-center gap-3">
+                            <UserAvatar
+                              avatar={identity.avatar}
+                              photoUrl={identity.googleAvatarUrl}
+                              size="sm"
+                              label="Google profile photo"
+                            />
+                            <div>
+                              <p className="text-xs font-medium text-[var(--text)]">
+                                Google profile photo
+                              </p>
+                              <p className="text-[11px] text-[var(--text-muted)]">
+                                {effectiveUseGooglePhoto
+                                  ? 'Currently active from your Google account.'
+                                  : 'Switch back to your Google account picture.'}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            aria-pressed={effectiveUseGooglePhoto}
+                            disabled={saving}
+                            onClick={() => setDraftUseGooglePhoto(true)}
+                            className={cn(
+                              'rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-55',
+                              effectiveUseGooglePhoto
+                                ? 'border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--accent-text)]'
+                                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]',
+                            )}
+                          >
+                            {effectiveUseGooglePhoto ? 'Using Google photo' : 'Use Google photo'}
+                          </button>
+                        </div>
+                      )}
+
                       <div
                         role="radiogroup"
                         aria-label="Choose profile avatar"
                         className="grid grid-cols-5 gap-2.5 sm:grid-cols-6 md:grid-cols-10"
                       >
                         {APTI_AVATARS.map((avatar) => {
-                          const isSelected = selectedAvatarId === avatar.id
+                          const isSelected = !effectiveUseGooglePhoto && selectedAvatarId === avatar.id
                           return (
                             <button
                               key={avatar.id}
@@ -254,7 +307,10 @@ export function ProfilePage() {
                               aria-label={`Select avatar ${avatar.name}`}
                               title={avatar.name}
                               disabled={saving}
-                              onClick={() => setDraftAvatarId(avatar.id)}
+                              onClick={() => {
+                                setDraftUseGooglePhoto(false)
+                                setDraftAvatarId(avatar.id)
+                              }}
                               className={cn(
                                 'relative grid place-items-center rounded-md border p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-55',
                                 isSelected

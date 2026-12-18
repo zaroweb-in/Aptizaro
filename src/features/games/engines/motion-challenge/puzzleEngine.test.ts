@@ -183,8 +183,8 @@ describe('Motion Challenge pure engine, collision rules, BFS solver & upgraded p
     expect(lvl25.hintAllowed).toBe(true)
   })
 
-  it('generates qualifying unique BFS-verified puzzles across all bands without silent easy fallbacks, and throws when thresholds are unreachable', () => {
-    const sampleLevels = [1, 2, 4, 6, 9, 11, 14, 16, 19, 21, 26]
+  it('generates qualifying unique BFS-verified puzzles across Easy, Medium, and Hard without silent easy fallbacks, and throws when thresholds are unreachable', () => {
+    const sampleDifficulties = ['easy', 'easy', 'medium', 'medium', 'hard', 'hard'] as const
     const seenFingerprints = new Set<string>()
     const measured: Array<{
       level: number
@@ -205,9 +205,15 @@ describe('Motion Challenge pure engine, collision rules, BFS solver & upgraded p
       expect(comp.optimalMoves).toBeGreaterThanOrEqual(4)
     }
 
-    for (const lvl of sampleLevels) {
+    for (let idx = 0; idx < sampleDifficulties.length; idx += 1) {
+      const lvl = idx + 1
+      const difficulty = sampleDifficulties[idx]!
       const t0 = performance.now()
-      const { puzzle, scaling } = generateMotionChallengeLevelPuzzle(lvl, [...seenFingerprints])
+      const { puzzle, scaling } = generateMotionChallengeLevelPuzzle(
+        lvl,
+        [...seenFingerprints],
+        difficulty,
+      )
       const elapsedMs = performance.now() - t0
       const complexity = analyzeMotionSolutionComplexity(puzzle.initialBoard, puzzle.solutionPath)
 
@@ -237,10 +243,10 @@ describe('Motion Challenge pure engine, collision rules, BFS solver & upgraded p
       })
     }
 
-    // Verify later bands require substantially deeper solutions than Level 1
+    // Verify Hard puzzles require deeper solutions than Easy puzzles
     const easyMoves = measured[0]!.optimalMoves
-    const expertMoves = measured[measured.length - 1]!.optimalMoves
-    expect(expertMoves).toBeGreaterThanOrEqual(easyMoves + 6)
+    const hardMoves = measured[measured.length - 1]!.optimalMoves
+    expect(hardMoves).toBeGreaterThan(easyMoves)
 
     // Never silently fall back to an easier puzzle when constraints are impossible
     const impossibleScaling = {

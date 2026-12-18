@@ -5,6 +5,7 @@ import { GameHeader } from '@/features/games/components/GameHeader'
 import { GameInstructions } from '@/features/games/components/GameInstructions'
 import { GameResultScreen } from '@/features/games/components/GameResultScreen'
 import { GAME_SURFACE_CLASSES } from '@/features/games/components/gameSurfaceStyles'
+import type { DisplayDifficulty } from '@/features/games/components/RoundDifficultyBadge'
 import type { EndlessDifficultyBand } from '@/features/games/services/difficultyScalingEngine'
 import type { GameLifecycleState, GameRunMetrics } from '@/features/games/types'
 import type { StreakCelebrationSummary } from '@/features/streaks/streakUtils'
@@ -13,6 +14,7 @@ export interface GameShellProps {
   title: string
   category: string
   levelNumber: number
+  difficulty?: DisplayDifficulty
   highestLevelSaved?: number
   secondsRemaining: number
   totalDurationSeconds: number
@@ -48,7 +50,7 @@ export function GameShell({
   title,
   category,
   levelNumber,
-  highestLevelSaved,
+  difficulty = 'easy',
   secondsRemaining,
   totalDurationSeconds,
   lifecycle,
@@ -85,15 +87,13 @@ export function GameShell({
           title={title}
           category={category}
           levelNumber={levelNumber}
-          levelsCompleted={metrics.levelsCompleted}
-          highestLevelSaved={highestLevelSaved}
+          difficulty={difficulty}
           secondsRemaining={secondsRemaining}
           totalDurationSeconds={totalDurationSeconds}
           lifecycle={lifecycle}
           totalScore={metrics.totalScore}
           accuracyPercent={metrics.accuracyPercent}
           rankedEligible={metrics.rankedEligible}
-          difficultyBands={difficultyBands}
           onOpenInstructions={onOpenInstructions}
         />
 

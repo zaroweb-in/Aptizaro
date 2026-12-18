@@ -15,6 +15,7 @@ import {
   POINTS_PER_INCORRECT_ANSWER,
   POINTS_PER_SKIPPED_ANSWER,
   STANDARD_RUN_DURATION_SECONDS,
+  type EndlessDifficultyBandId,
   type GameLifecycleState,
   type GameRunMetrics,
   type RoundOutcome,
@@ -284,6 +285,7 @@ export function useGameSession({
       options: {
         autoScore?: boolean
         autoAdvance?: boolean
+        difficultyBand?: EndlessDifficultyBandId
         pointsOverride?: number
         correctAnswer?: RoundSubmission['correctAnswer']
         questionSnapshot?: RoundSubmission['questionSnapshot']
@@ -293,6 +295,7 @@ export function useGameSession({
       const {
         autoScore = true,
         autoAdvance = true,
+        difficultyBand,
         pointsOverride,
         correctAnswer,
         questionSnapshot,
@@ -315,7 +318,7 @@ export function useGameSession({
       const submission: RoundSubmission = {
         puzzleId,
         levelNumber: activeLevelNumber,
-        difficultyBand: band.id,
+        difficultyBand: difficultyBand ?? band.id,
         selectedOptionId,
         elapsedSeconds: levelElapsed,
         usedHint: liveUsedHintRef.current,

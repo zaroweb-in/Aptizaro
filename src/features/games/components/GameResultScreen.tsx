@@ -11,11 +11,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import {
-  ENDLESS_DIFFICULTY_BANDS,
-  getDifficultyBandForLevel,
-  type EndlessDifficultyBand,
-} from '@/features/games/services/difficultyScalingEngine'
+import { type EndlessDifficultyBand } from '@/features/games/services/difficultyScalingEngine'
 import { formatPercentDisplay } from '@/features/games/services/performanceAnalytics'
 import type { GameLifecycleState, GameRunMetrics } from '@/features/games/types'
 import { GameStreakCelebration } from '@/features/streaks/GameStreakCelebration'
@@ -44,7 +40,6 @@ export function GameResultScreen({
   savedBestScore,
   savedHighestLevel,
   streakCelebration,
-  difficultyBands = ENDLESS_DIFFICULTY_BANDS,
   onPlayAgain,
 }: GameResultScreenProps) {
   const playAgainRef = useRef<HTMLButtonElement>(null)
@@ -63,7 +58,6 @@ export function GameResultScreen({
       : lifecycle === 'ABANDONED'
         ? 'Run Ended Early'
         : 'Time Complete'
-  const peakBand = getDifficultyBandForLevel(metrics.highestLevelReached, difficultyBands)
 
   return (
     <div
@@ -90,7 +84,7 @@ export function GameResultScreen({
             </span>
             <div>
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                {statusLabel} · Reached Level {metrics.highestLevelReached} ({peakBand.label})
+                {statusLabel} · Reached Round {metrics.highestLevelReached}
               </p>
               <h2 id="game-result-title" className="font-display text-3xl font-normal">
                 {gameTitle} summary

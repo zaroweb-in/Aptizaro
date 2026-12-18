@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from '@supabase/supabase-js'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -349,7 +349,7 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByText('Ananya Sen')).toBeInTheDocument()
+    expect((await screen.findAllByText('Ananya Sen')).length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText(/daily · today only/i)).toBeInTheDocument()
     expect(screen.getByText(/today · wed, 16 dec 2026/i)).toBeInTheDocument()
     expect(
@@ -364,44 +364,54 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
     expect(screen.getByText(/client-reported \(unverified\)/i)).toBeInTheDocument()
     expect(screen.queryByText(/server-verified/i)).not.toBeInTheDocument()
 
+    const podium = screen.getByRole('region', { name: /top 3 podium/i })
+    const podiumCols = podium.querySelectorAll('[data-podium-rank]')
+    expect(Array.from(podiumCols).map((el) => el.getAttribute('data-podium-rank'))).toEqual([
+      '1',
+      '2',
+      '3',
+    ])
+
+    // Under podium avatars, only names are visible by default; points appear in PlayerPopover on hover/tap
+    expect(within(podium).getByText('Player B')).toBeInTheDocument()
+    expect(within(podium).getByText('Rohan Das')).toBeInTheDocument()
+    expect(within(podium).getByText('Ananya Sen')).toBeInTheDocument()
+    expect(within(podium).queryByText('1,129 pts')).not.toBeInTheDocument()
+
+    // Hover/tap 1st place avatar shows PlayerPopover with points, level, rank, and games
+    fireEvent.click(within(podium).getByRole('button', { name: /player b, rank #1/i }))
+    expect(within(podium).getByText('1,129 pts')).toBeInTheDocument()
+    expect(within(podium).getByText('5 games')).toBeInTheDocument()
+
+    // FilterIconPopover replaces always-visible tabs
+    const filterBtn = screen.getByRole('button', { name: /change time range/i })
+    expect(filterBtn).toBeInTheDocument()
+    fireEvent.click(filterBtn)
+    expect(screen.getByRole('menu', { name: /time range options/i })).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'Escape' })
+
+    const youCard = screen.getByRole('region', { name: /your leaderboard summary/i })
+    expect(within(youCard).getByText('You')).toBeInTheDocument()
+    expect(within(youCard).getByText('Your rank #3')).toBeInTheDocument()
+
     const list = screen.getByRole('list', { name: /today's rankings/i })
     const items = within(list).getAllByRole('listitem')
-    expect(items).toHaveLength(7)
-
-    // #1: Player B (5 games, 1,129 pts) ranks above Player A (13 games, 628 pts)
-    expect(within(items[0]!).getByText('#1')).toBeInTheDocument()
-    expect(within(items[0]!).getByText('Player B')).toBeInTheDocument()
-    expect(within(items[0]!).getByText('5')).toBeInTheDocument()
-    expect(within(items[0]!).getByText('1,129')).toBeInTheDocument()
-
-    // #2: Rohan Das (1 game, 1,000 pts) beats Ananya Sen (25 games, 999 pts)
-    expect(within(items[1]!).getByText('#2')).toBeInTheDocument()
-    expect(within(items[1]!).getByText('Rohan Das')).toBeInTheDocument()
-    expect(within(items[1]!).getByText('1')).toBeInTheDocument()
-    expect(within(items[1]!).getByText('1,000')).toBeInTheDocument()
-
-    // #3: Ananya Sen (25 games, 999 pts, current user)
-    expect(within(items[2]!).getByText('#3')).toBeInTheDocument()
-    expect(within(items[2]!).getByText('Ananya Sen')).toBeInTheDocument()
-    expect(within(items[2]!).getByText('You')).toBeInTheDocument()
-    expect(within(items[2]!).getByText('25')).toBeInTheDocument()
-    expect(within(items[2]!).getByText('999')).toBeInTheDocument()
+    expect(items).toHaveLength(4)
 
     // #4 & #5: 900 pts @ 08:15 tied on points & time -> user_id ASC ('player-tie-earlier-a' before 'player-tie-earlier-b')
-    expect(within(items[3]!).getByText('#4')).toBeInTheDocument()
-    expect(within(items[3]!).getByText('Aarav Rao')).toBeInTheDocument()
-    expect(within(items[4]!).getByText('#5')).toBeInTheDocument()
-    expect(within(items[4]!).getByText('Neha Verma')).toBeInTheDocument()
+    expect(within(items[0]!).getByText('#4')).toBeInTheDocument()
+    expect(within(items[0]!).getByText('Aarav Rao')).toBeInTheDocument()
+    expect(within(items[1]!).getByText('#5')).toBeInTheDocument()
+    expect(within(items[1]!).getByText('Neha Verma')).toBeInTheDocument()
 
     // #6: Kabir Mehta (9 games, 900 pts @ 08:50 later than 08:15)
-    expect(within(items[5]!).getByText('#6')).toBeInTheDocument()
-    expect(within(items[5]!).getByText('Kabir Mehta')).toBeInTheDocument()
+    expect(within(items[2]!).getByText('#6')).toBeInTheDocument()
+    expect(within(items[2]!).getByText('Kabir Mehta')).toBeInTheDocument()
 
     // #7: Player A (13 games, 628 pts)
-    expect(within(items[6]!).getByText('#7')).toBeInTheDocument()
-    expect(within(items[6]!).getByText('Player A')).toBeInTheDocument()
-    expect(within(items[6]!).getByText('13')).toBeInTheDocument()
-    expect(within(items[6]!).getByText('628')).toBeInTheDocument()
+    expect(within(items[3]!).getByText('#7')).toBeInTheDocument()
+    expect(within(items[3]!).getByText('Player A')).toBeInTheDocument()
+    expect(within(items[3]!).getByText(/628 pts · 13 games/i)).toBeInTheDocument()
 
     // Yesterday & 0-completed entries are excluded
     expect(screen.queryByText('Yesterday Leader')).not.toBeInTheDocument()
@@ -702,15 +712,12 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByText('Backend Top Points')).toBeInTheDocument()
-    const items = within(screen.getByRole('list', { name: /today's rankings/i })).getAllByRole(
-      'listitem',
-    )
-    expect(items).toHaveLength(2)
-    expect(within(items[0]!).getByText('#1')).toBeInTheDocument()
-    expect(within(items[0]!).getByText('Backend Top Points')).toBeInTheDocument()
-    expect(within(items[1]!).getByText('#2')).toBeInTheDocument()
-    expect(within(items[1]!).getByText('Ananya Sen')).toBeInTheDocument()
+    const podium = await screen.findByRole('region', { name: /top 3 podium/i })
+    expect(within(podium).getByText('Backend Top Points')).toBeInTheDocument()
+    expect(within(podium).getByText('Ananya Sen')).toBeInTheDocument()
+    expect(within(podium).getByText('Be the first')).toBeInTheDocument()
+    fireEvent.click(within(podium).getByRole('button', { name: /backend top points, rank #1/i }))
+    expect(within(podium).getByText('1,400 pts')).toBeInTheDocument()
     expect(screen.getByText(/your rank #2/i)).toBeInTheDocument()
   })
 

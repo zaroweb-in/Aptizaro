@@ -202,6 +202,7 @@ describe('Daily Streak System UI & Integration', () => {
     expect(screen.getByTestId('profile-overall-last-activity')).toHaveTextContent('Today')
 
     const motionRow = screen.getByTestId('profile-game-streak-motion-challenge')
+    expect(motionRow).toHaveAttribute('href', '/games/motion-challenge')
     await waitFor(() => {
       expect(motionRow).toHaveTextContent('Current: 2 days')
     })
@@ -210,13 +211,15 @@ describe('Daily Streak System UI & Integration', () => {
 
     // Queens last played Dec 12 (4 days ago on Dec 16) -> effective current streak displays 0 while longest preserves 4 days
     const queensRow = screen.getByTestId('profile-game-streak-queens-challenge')
+    expect(queensRow).toHaveAttribute('href', '/games/queens-challenge')
     expect(queensRow).toHaveTextContent('Current: 0 days')
     expect(queensRow).toHaveTextContent('Longest: 4 days')
     expect(queensRow).toHaveTextContent('12 Dec 2026')
 
-    // Never-played playable games show cleanly
+    // Never-played playable games show cleanly and link directly to each game
     for (const slug of ['geo-sudoku', 'switch-challenge', 'grid-challenge']) {
       const row = screen.getByTestId(`profile-game-streak-${slug}`)
+      expect(row).toHaveAttribute('href', `/games/${slug}`)
       expect(row).toHaveTextContent('Current: 0 days')
       expect(row).toHaveTextContent('Not played yet')
     }

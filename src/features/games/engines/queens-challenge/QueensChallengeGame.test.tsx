@@ -40,28 +40,24 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
     vi.useRealTimers()
   })
 
-  it('supports Easy, Medium, Hard, and Expert difficulties and starts completely empty with 00:00 upward stopwatch', () => {
+  it('uses random Easy/Medium/Hard difficulty without progression selectors and starts completely empty with 00:00 upward stopwatch', () => {
     render(
       <MemoryRouter>
         <QueensChallengeGame />
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('button', { name: /easy/i })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: /medium/i }))
-    expect(screen.getByRole('button', { name: /medium/i })).toHaveAttribute('aria-pressed', 'true')
-
-    fireEvent.click(screen.getByRole('button', { name: /hard/i }))
-    expect(screen.getByRole('button', { name: /hard/i })).toHaveAttribute('aria-pressed', 'true')
-
-    fireEvent.click(screen.getByRole('button', { name: /expert/i }))
-    expect(screen.getByRole('button', { name: /expert/i })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+    expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /expert/i })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /start game/i }))
 
     const cells = screen.getAllByRole('gridcell') as HTMLButtonElement[]
     expect(cells.every((cell) => cell.dataset.state === 'empty')).toBe(true)
-    expect(screen.getByText('Queens: 0/8')).toBeInTheDocument()
+    const size = Math.sqrt(cells.length)
+    expect(screen.getByText(`Queens: 0/${size}`)).toBeInTheDocument()
 
     const stopwatch = screen.getByLabelText('Round stopwatch')
     expect(stopwatch).toHaveTextContent('00:00')
@@ -97,7 +93,7 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^queen$/i }))
     fireEvent.click(cells[0]!)
     expect(cells[0]!.dataset.state).toBe('queen')
-    expect(screen.getByText('Queens: 1/4')).toBeInTheDocument()
+    expect(screen.getByText(`Queens: 1/${size}`)).toBeInTheDocument()
 
     const sameRowTarget = cells[1]!
     fireEvent.click(sameRowTarget)
@@ -107,7 +103,7 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
     // Every placed queen is removable — remove BOTH placed queens cleanly, preserving Mismatches: 1.
     fireEvent.click(sameRowTarget)
     fireEvent.click(cells[0]!)
-    expect(screen.getByText('Queens: 0/4')).toBeInTheDocument()
+    expect(screen.getByText(`Queens: 0/${size}`)).toBeInTheDocument()
     expect(screen.getByText('Mismatches: 1')).toBeInTheDocument()
 
     // Advance stopwatch and solve the puzzle cleanly.
@@ -137,10 +133,10 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
       '2 out of 3 stars',
     )
 
-    // Replay Level restarts cleanly at 00:00 with an empty board on Level 1.
+    // Replay Level restarts cleanly at 00:00 with an empty board on Round 1.
     fireEvent.click(modal.getByRole('button', { name: /replay level/i }))
     expect(screen.getByLabelText('Round stopwatch')).toHaveTextContent('00:00')
-    expect(screen.getByText('Queens: 0/4')).toBeInTheDocument()
+    expect(screen.getByText(`Queens: 0/${size}`)).toBeInTheDocument()
 
     for (const coord of solved.solutions[0]!) {
       const target = screen
@@ -149,9 +145,9 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
       fireEvent.click(target!)
     }
 
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /next level/i }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /next round/i }))
     expect(screen.getByLabelText('Round stopwatch')).toHaveTextContent('00:00')
-    expect(screen.getByText(/Level 2/i)).toBeInTheDocument()
+    expect(screen.getByText('ROUND 02')).toBeInTheDocument()
   })
 
   it('awards 3 stars on zero-mismatch solve, saves compact completed round stats, and does not count skipped or abandoned rounds', () => {
@@ -192,9 +188,9 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
     )
     recordSpy.mockClear()
 
-    fireEvent.click(screen.getByRole('button', { name: /next difficulty \(medium\)/i }))
+    fireEvent.click(screen.getByRole('button', { name: /next round/i }))
     expect(screen.getByLabelText('Round stopwatch')).toHaveTextContent('00:00')
-    expect(screen.getByText(/Level 1 · /i)).toBeInTheDocument()
+    expect(screen.getByText('ROUND 02')).toBeInTheDocument()
 
     act(() => {
       vi.advanceTimersByTime(5_000)

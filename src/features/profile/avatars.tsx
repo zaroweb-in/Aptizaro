@@ -115,15 +115,45 @@ export function getDefaultAvatarForUser(userId: string): AptiAvatarDefinition {
   return APTI_AVATARS[index] ?? APTI_AVATARS[0]!
 }
 
+export interface ResolvedUserAvatar extends AptiAvatarDefinition {
+  readonly photoUrl?: string | null
+}
+
+export function sanitizeExternalAvatarUrl(rawUrl: string | null | undefined): string | null {
+  if (typeof rawUrl !== 'string') return null
+  const trimmed = rawUrl.trim()
+  if (!trimmed) return null
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'https:') {
+      return null
+    }
+    return parsed.toString()
+  } catch {
+    return null
+  }
+}
+
 export function resolveUserAvatar(
   userId: string,
   profileAvatarUrl: string | null | undefined,
-): AptiAvatarDefinition {
+  fallbackPhotoUrl?: string | null,
+): ResolvedUserAvatar {
   const storedId = parseStoredAvatarId(profileAvatarUrl)
   if (storedId) {
-    return APTI_AVATARS.find((item) => item.id === storedId) ?? getDefaultAvatarForUser(userId)
+    const builtIn =
+      APTI_AVATARS.find((item) => item.id === storedId) ?? getDefaultAvatarForUser(userId)
+    return { ...builtIn, photoUrl: null }
   }
-  return getDefaultAvatarForUser(userId)
+
+  const fallbackBuiltIn = getDefaultAvatarForUser(userId)
+  const validPhotoUrl =
+    sanitizeExternalAvatarUrl(profileAvatarUrl) ?? sanitizeExternalAvatarUrl(fallbackPhotoUrl)
+
+  return {
+    ...fallbackBuiltIn,
+    photoUrl: validPhotoUrl,
+  }
 }
 
 export function renderAvatarGeometry(avatar: AptiAvatarDefinition) {

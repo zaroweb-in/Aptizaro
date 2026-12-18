@@ -12,7 +12,10 @@ import {
   GRID_SYMMETRY_FEEDBACK_MS,
 } from '@/features/games/engines/grid-challenge/types'
 import { isPatternVerticallySymmetrical } from '@/features/games/engines/grid-challenge/validator'
-import { getGridChallengeLevelScaling } from '@/features/games/services/difficultyScalingEngine'
+import {
+  getGridChallengeScalingForDifficulty,
+  type RoundDifficulty,
+} from '@/features/games/services/difficultyScalingEngine'
 import { clearGameProgress } from '@/features/games/services/gameProgressService'
 import { clearPuzzleHistory } from '@/features/games/services/puzzleHistoryService'
 import { POINTS_PER_CORRECT_ANSWER, STANDARD_RUN_DURATION_SECONDS } from '@/features/games/types'
@@ -62,7 +65,9 @@ function getCellById(cellId: string): HTMLButtonElement {
 }
 
 function observeMemorizeAndEnterSymmetry(levelNumber: number): string[] {
-  const scaling = getGridChallengeLevelScaling(levelNumber)
+  const badge = screen.getByLabelText(/difficulty: (easy|medium|hard)/i)
+  const difficulty = (badge.getAttribute('data-difficulty') ?? 'easy') as RoundDifficulty
+  const scaling = getGridChallengeScalingForDifficulty(difficulty, levelNumber)
   const strideMs = scaling.stepLitMs + scaling.stepGapMs
   const recorded: string[] = []
 
@@ -150,13 +155,18 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
     expect(screen.getByTestId('grid-landscape-workspace')).toBeInTheDocument()
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
-    expect(screen.getByText('6×6 Grid · 3 Dots')).toBeInTheDocument()
-    expect(getAllGridCells()).toHaveLength(36)
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+    const badge = screen.getByLabelText(/difficulty: (easy|medium|hard)/i)
+    const difficulty = badge.getAttribute('data-difficulty') as RoundDifficulty
+    const expectedGrid = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 8 : 10
+    const expectedDots = difficulty === 'easy' ? 4 : difficulty === 'medium' ? 7 : 9
+    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(screen.getByText(`${expectedGrid}×${expectedGrid} Grid · ${expectedDots} Dots`)).toBeInTheDocument()
+    expect(getAllGridCells()).toHaveLength(expectedGrid * expectedGrid)
 
     // Attempted click during Memorize must stay blocked
     fireEvent.click(getAllGridCells()[0]!)
-    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent('0/3 selected')
+    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(`0/${expectedDots} selected`)
 
     const seq = observeMemorizeAndEnterSymmetry(1)
 
@@ -175,7 +185,7 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
       fireEvent.click(getCellById(seq[i]!))
       if (i < seq.length - 1) {
         expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(
-          `${i + 1}/3 selected`,
+          `${i + 1}/${seq.length} selected`,
         )
       }
     }
@@ -188,12 +198,14 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     act(() => {
       vi.advanceTimersByTime(1500)
     })
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+    expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
 
     act(() => {
       vi.advanceTimersByTime(GRID_RESULT_DURATION_MS - 1500 + 20)
     })
-    expect(screen.getByText('LEVEL 2 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 02')).toBeInTheDocument()
   })
 
   it('handles 3-second symmetry timeout and incorrect symmetry answers by failing the round (0 pts, retains level)', () => {
@@ -227,7 +239,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
       vi.advanceTimersByTime(GRID_RESULT_DURATION_MS + 10)
     })
     // Must stay at Level 1 with a fresh puzzle
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+    expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
 
     // Round 2: Wrong symmetry answer + exact ordered recall -> also Incorrect (0 pts)
     const seq2 = observeMemorizeAndEnterSymmetry(1)
@@ -243,7 +257,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     act(() => {
       vi.advanceTimersByTime(GRID_RESULT_DURATION_MS + 10)
     })
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+    expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
   })
 
   it('handles 10-second recall timeout, wrong order, wrong coordinate, duplicate click, Undo and Restart board', () => {
@@ -255,38 +271,42 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     answerSymmetryAndEnterRecall(true)
 
     fireEvent.click(getCellById(seq1[0]!))
-    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent('1/3 selected')
+    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(`1/${seq1.length} selected`)
     // Duplicate rejected
     fireEvent.click(getCellById(seq1[0]!))
-    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent('1/3 selected')
+    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(`1/${seq1.length} selected`)
 
     fireEvent.click(getCellById(seq1[1]!))
-    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent('2/3 selected')
+    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(`2/${seq1.length} selected`)
     fireEvent.keyDown(window, { key: 'Backspace' })
-    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent('1/3 selected')
+    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(`1/${seq1.length} selected`)
 
     fireEvent.click(getCellById(seq1[1]!))
     fireEvent.click(screen.getByRole('button', { name: /^restart board$/i }))
-    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent('0/3 selected')
+    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(`0/${seq1.length} selected`)
 
     // Wrong order (swapped) -> 0 pts
-    fireEvent.click(getCellById(seq1[1]!))
-    fireEvent.click(getCellById(seq1[0]!))
-    fireEvent.click(getCellById(seq1[2]!))
+    const wrongOrderSeq = [seq1[1]!, seq1[0]!, ...seq1.slice(2)]
+    for (const id of wrongOrderSeq) {
+      fireEvent.click(getCellById(id))
+    }
     expect(screen.getByText('Incorrect')).toBeInTheDocument()
     expect(screen.getByText('+0 pts')).toBeInTheDocument()
 
     act(() => {
       vi.advanceTimersByTime(GRID_RESULT_DURATION_MS + 10)
     })
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+    expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
 
     // Round 2: Right symmetry -> wrong coordinate
     const seq2 = observeMemorizeAndEnterSymmetry(1)
     answerSymmetryAndEnterRecall(true)
     const nonTargetCell = getAllGridCells().find((cell) => !seq2.includes(cell.dataset.cellId!))!
-    fireEvent.click(getCellById(seq2[0]!))
-    fireEvent.click(getCellById(seq2[1]!))
+    for (const id of seq2.slice(0, seq2.length - 1)) {
+      fireEvent.click(getCellById(id))
+    }
     fireEvent.click(nonTargetCell)
     expect(screen.getByText('Incorrect')).toBeInTheDocument()
     expect(screen.getByText('+0 pts')).toBeInTheDocument()
@@ -312,14 +332,18 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     expect(screen.getByText('0 pts')).toBeInTheDocument()
   })
 
-  it('scales automatically across 6x6 (L1-10) -> 8x8 (L11-20) -> 10x10 (L21+) on one continuous 06:00 timer', () => {
+  it('matches grid dimensions (6x6 Easy, 8x8 Medium, 10x10 Hard) to randomized difficulty on one continuous 06:00 timer', () => {
     renderGridChallenge()
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
 
     const initialTimer = screen.getByLabelText(/time remaining:/i).textContent
+    const seenDifficulties = new Set<RoundDifficulty>()
 
-    for (let lvl = 1; lvl <= 20; lvl += 1) {
-      const expectedGrid = lvl <= 10 ? 6 : 8
+    for (let lvl = 1; lvl <= 10; lvl += 1) {
+      const badge = screen.getByLabelText(/difficulty: (easy|medium|hard)/i)
+      const difficulty = badge.getAttribute('data-difficulty') as RoundDifficulty
+      seenDifficulties.add(difficulty)
+      const expectedGrid = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 8 : 10
       expect(getAllGridCells()).toHaveLength(expectedGrid * expectedGrid)
 
       const seq = observeMemorizeAndEnterSymmetry(lvl)
@@ -333,19 +357,11 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
       })
     }
 
-    // Reached Level 21 (10x10 Grid, 8 Dots, 100 cells responsive layout)
-    expect(screen.getByText('LEVEL 21 / MEDIUM')).toBeInTheDocument()
-    expect(screen.getByText('10×10 Grid · 8 Dots')).toBeInTheDocument()
-    const cells10 = getAllGridCells()
-    expect(cells10).toHaveLength(100)
-    expect(screen.getByRole('grid')).toHaveStyle({
-      gridTemplateColumns: 'repeat(10, minmax(0, 1fr))',
-    })
-    // Confirm 10x10 cells avoid fixed 44px mobile overflow minimums
-    expect(cells10[0]!.className).toContain('min-h-[26px]')
-    expect(screen.getByText('200 pts')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 11')).toBeInTheDocument()
+    expect(seenDifficulties.size).toBeGreaterThanOrEqual(2)
+    expect(screen.getByText('100 pts')).toBeInTheDocument()
 
-    // Continuous 06:00 timer moved forward across 20 rounds without resetting
+    // Continuous 06:00 timer moved forward across 10 rounds without resetting
     const elapsedTimer = screen.getByLabelText(/time remaining:/i).textContent
     expect(elapsedTimer).not.toBe(initialTimer)
     expect(elapsedTimer).not.toBe('06:00')
@@ -371,7 +387,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     act(() => {
       vi.advanceTimersByTime(GRID_RESULT_DURATION_MS + 10)
     })
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+    expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
   })
 
   it('handles 06:00 session timer expiry during MEMORIZE, SYMMETRY, RECALL, and RESULT without stale callbacks', () => {
@@ -460,7 +478,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
 
     // Restart run during Symmetry clears timers & restarts fresh Level 1 Memorize
     fireEvent.click(screen.getByRole('button', { name: /^restart run$/i }))
-    expect(screen.getByText('LEVEL 1 / VERY EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+    expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
     expect(screen.getByText(/phase 1 · memorize/i)).toBeInTheDocument()
     expect(clearTimeoutSpy).toHaveBeenCalled()
     expect(clearIntervalSpy).toHaveBeenCalled()

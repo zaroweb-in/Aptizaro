@@ -1,4 +1,5 @@
-import { Calendar, Flame, Trophy } from 'lucide-react'
+import { ArrowUpRight, Calendar, Flame, Trophy } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Card } from '@/components/ui/Card'
 import type { GameSlug } from '@/features/games/registry'
 import {
@@ -126,13 +127,21 @@ export function ProfileStreaksSection({ profile, overrideTimeZone }: ProfileStre
             )
 
             return (
-              <div
+              <Link
                 key={game.slug}
+                to={`/games/${game.slug}`}
                 data-testid={`profile-game-streak-${game.slug}`}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                aria-label={`Play ${game.name}`}
+                className="group flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors duration-150 hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[var(--text)]">{game.name}</p>
+                  <p className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text)] transition-colors group-hover:text-[var(--accent-text)]">
+                    <span>{game.name}</span>
+                    <ArrowUpRight
+                      className="size-3.5 text-[var(--text-muted)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent-text)]"
+                      aria-hidden="true"
+                    />
+                  </p>
                   <p className="font-mono text-[11px] text-[var(--text-muted)]">
                     Last activity:{' '}
                     {formatStreakActivityDate(gamePresentation.lastActivityDate, activeTz)}
@@ -143,7 +152,7 @@ export function ProfileStreaksSection({ profile, overrideTimeZone }: ProfileStre
                   <span className="inline-flex items-center gap-1.5 text-[var(--text)]">
                     <Flame
                       className={cn(
-                        'size-3.5',
+                        'size-3.5 transition-transform duration-150 group-hover:scale-110',
                         gamePresentation.isActive ? 'text-[#F59E0B]' : 'text-[var(--text-muted)]',
                       )}
                       aria-hidden="true"
@@ -156,7 +165,7 @@ export function ProfileStreaksSection({ profile, overrideTimeZone }: ProfileStre
                     Longest: {formatStreakCountLabel(gamePresentation.longestStreak)}
                   </span>
                 </div>
-              </div>
+              </Link>
             )
           })}
         </div>

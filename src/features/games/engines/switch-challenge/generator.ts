@@ -326,7 +326,7 @@ export function generateSwitchChallengeCandidate(
       fingerprint: getSwitchChallengeFingerprint(basePuzzle),
     }
 
-    const validation = validateSwitchChallengePuzzle(puzzle)
+    const validation = validateSwitchChallengePuzzle(puzzle, scaling)
     if (validation.valid) {
       return puzzle
     }

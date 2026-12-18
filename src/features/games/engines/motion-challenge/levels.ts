@@ -5,23 +5,27 @@ import {
 } from '@/features/games/engines/motion-challenge/generator'
 import type { MotionChallengePuzzle } from '@/features/games/engines/motion-challenge/types'
 import {
-  getMotionChallengeLevelScaling,
+  getMotionChallengeScalingForDifficulty,
+  selectRandomDifficulty,
   type MotionChallengeLevelScaling,
+  type RoundDifficulty,
 } from '@/features/games/services/difficultyScalingEngine'
 import { generateEndlessNextPuzzle } from '@/features/games/services/endlessProgressionController'
 
 export function generateMotionChallengeLevelPuzzle(
   levelNumber: number,
   runFingerprints: readonly string[] = [],
+  difficulty: RoundDifficulty = selectRandomDifficulty(),
 ): {
   puzzle: MotionChallengePuzzle
   scaling: MotionChallengeLevelScaling
+  difficulty: RoundDifficulty
 } {
   const generated = generateEndlessNextPuzzle({
     gameSlug: 'motion-challenge',
     levelNumber,
     runFingerprints,
-    getScaling: getMotionChallengeLevelScaling,
+    getScaling: (lvl) => getMotionChallengeScalingForDifficulty(difficulty, lvl),
     generateCandidate: (seed, puzzleId, scaling) =>
       generateMotionChallengeCandidate(seed, puzzleId, scaling),
     getFingerprint: getMotionChallengeFingerprint,
@@ -31,5 +35,6 @@ export function generateMotionChallengeLevelPuzzle(
   return {
     puzzle: generated.puzzle,
     scaling: generated.scaling,
+    difficulty,
   }
 }

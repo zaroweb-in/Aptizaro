@@ -124,24 +124,6 @@ export function GeoSudokuBoard({ puzzle, lifecycle, selectedChoice }: GeoSudokuB
           }),
         )}
       </div>
-
-      <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-        <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-          Symbols:
-        </span>
-        {puzzle.symbolPool.map((symbolId) => {
-          const meta = GEO_SYMBOL_MAP[symbolId]
-          return (
-            <span
-              key={symbolId}
-              className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--text)]"
-            >
-              <GeoSymbolIcon symbol={symbolId} className="size-3.5" />
-              <span>{meta.label}</span>
-            </span>
-          )
-        })}
-      </div>
     </div>
   )
 }

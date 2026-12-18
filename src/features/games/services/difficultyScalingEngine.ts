@@ -1,5 +1,64 @@
 import type { EndlessDifficultyBandId } from '@/features/games/types'
 
+export type RoundDifficulty = 'easy' | 'medium' | 'hard'
+
+export const ROUND_DIFFICULTIES: readonly RoundDifficulty[] = ['easy', 'medium', 'hard'] as const
+
+export const ROUND_DIFFICULTY_LABELS: Record<RoundDifficulty, string> = {
+  easy: 'Easy',
+  medium: 'Medium',
+  hard: 'Hard',
+}
+
+/**
+ * Selects a difficulty uniformly at random from EASY, MEDIUM, and HARD.
+ * Consecutive repeats are intentionally allowed with no forced progression.
+ */
+export function selectRandomDifficulty(rng: () => number = Math.random): RoundDifficulty {
+  const idx = Math.floor(rng() * ROUND_DIFFICULTIES.length)
+  return ROUND_DIFFICULTIES[Math.max(0, Math.min(idx, ROUND_DIFFICULTIES.length - 1))] ?? 'easy'
+}
+
+export function formatRoundLabel(roundNumber: number): string {
+  const safe = Math.max(1, Math.floor(roundNumber))
+  return `ROUND ${String(safe).padStart(2, '0')}`
+}
+
+export function getRoundDifficultyBand(difficulty: RoundDifficulty): EndlessDifficultyBand {
+  switch (difficulty) {
+    case 'easy':
+      return {
+        id: 'easy',
+        label: 'Easy',
+        shortLabel: 'Easy',
+        minLevel: 1,
+        maxLevel: null,
+        badgeClass:
+          'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]',
+      }
+    case 'medium':
+      return {
+        id: 'medium',
+        label: 'Medium',
+        shortLabel: 'Medium',
+        minLevel: 1,
+        maxLevel: null,
+        badgeClass:
+          'border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning)]',
+      }
+    case 'hard':
+      return {
+        id: 'hard',
+        label: 'Hard',
+        shortLabel: 'Hard',
+        minLevel: 1,
+        maxLevel: null,
+        badgeClass:
+          'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger)]',
+      }
+  }
+}
+
 export interface EndlessDifficultyBand {
   id: EndlessDifficultyBandId
   label: string
@@ -687,6 +746,295 @@ export function getQueensChallengeLevelScaling(
     difficultyLabel,
     levelNumber: safeLevel,
     boardSize: safeLevel <= 2 ? 8 : safeLevel <= 5 ? 9 : 10,
+    hintAllowed: true,
+    pointsPerCorrect: 10,
+  }
+}
+
+export type GeoSudokuDifficulty = 'easy' | 'medium' | 'hard' | 'expert'
+
+export const GEO_SUDOKU_DIFFICULTIES: readonly GeoSudokuDifficulty[] = [
+  'easy',
+  'medium',
+  'hard',
+  'expert',
+] as const
+
+export function selectRandomGeoSudokuDifficulty(
+  rng: () => number = Math.random,
+): GeoSudokuDifficulty {
+  const idx = Math.floor(rng() * GEO_SUDOKU_DIFFICULTIES.length)
+  return (
+    GEO_SUDOKU_DIFFICULTIES[
+      Math.max(0, Math.min(idx, GEO_SUDOKU_DIFFICULTIES.length - 1))
+    ] ?? 'easy'
+  )
+}
+
+export function getGeoSudokuDifficultyBand(difficulty: GeoSudokuDifficulty): EndlessDifficultyBand {
+  if (difficulty === 'expert') {
+    return {
+      id: 'expert',
+      label: 'Expert',
+      shortLabel: 'Expert',
+      minLevel: 1,
+      maxLevel: null,
+      badgeClass:
+        'border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent-text)]',
+    }
+  }
+  return getRoundDifficultyBand(difficulty)
+}
+
+export function getGeoSudokuScalingForDifficulty(
+  difficulty: GeoSudokuDifficulty,
+  rawLevelNumber = 1,
+): GeoSudokuLevelScaling {
+  const levelNumber = Math.max(1, Math.floor(rawLevelNumber))
+  const band = getGeoSudokuDifficultyBand(difficulty)
+
+  if (difficulty === 'easy') {
+    return {
+      levelNumber,
+      band,
+      gridSize: 6,
+      rowCluesCount: 3,
+      extraMaskedCount: 14,
+      choiceCount: 4,
+      hintAllowed: true,
+      pointsPerCorrect: 10,
+    }
+  }
+
+  if (difficulty === 'medium') {
+    return {
+      levelNumber,
+      band,
+      gridSize: 6,
+      rowCluesCount: 2,
+      extraMaskedCount: 19,
+      choiceCount: 4,
+      hintAllowed: true,
+      pointsPerCorrect: 10,
+    }
+  }
+
+  if (difficulty === 'hard') {
+    return {
+      levelNumber,
+      band,
+      gridSize: 6,
+      rowCluesCount: 1,
+      extraMaskedCount: 23,
+      choiceCount: 4,
+      hintAllowed: true,
+      pointsPerCorrect: 10,
+    }
+  }
+
+  return {
+    levelNumber,
+    band,
+    gridSize: 6,
+    rowCluesCount: 1,
+    extraMaskedCount: 26,
+    choiceCount: 4,
+    hintAllowed: true,
+    pointsPerCorrect: 10,
+  }
+}
+
+export function getSwitchChallengeScalingForDifficulty(
+  difficulty: RoundDifficulty,
+  rawLevelNumber = 1,
+): SwitchChallengeLevelScaling {
+  const levelNumber = Math.max(1, Math.floor(rawLevelNumber))
+  const band = getRoundDifficultyBand(difficulty)
+
+  if (difficulty === 'easy') {
+    return {
+      levelNumber,
+      tier: 'easy',
+      band,
+      layerRoles: ['selectable'],
+      choicesPerSelectableLayer: 3,
+      minFixedPointsAllowed: 0,
+      maxFixedPointsAllowed: 1,
+      includeInverseDistractor: true,
+      hintAllowed: true,
+      pointsPerCorrect: 10,
+    }
+  }
+
+  if (difficulty === 'medium') {
+    const fixedOnTop = levelNumber % 2 === 1
+    return {
+      levelNumber,
+      tier: 'medium',
+      band,
+      layerRoles: fixedOnTop ? ['fixed', 'selectable'] : ['selectable', 'fixed'],
+      choicesPerSelectableLayer: 3,
+      minFixedPointsAllowed: 0,
+      maxFixedPointsAllowed: 0,
+      includeInverseDistractor: true,
+      hintAllowed: true,
+      pointsPerCorrect: 10,
+    }
+  }
+
+  return {
+    levelNumber,
+    tier: 'hard',
+    band,
+    layerRoles: ['selectable', 'selectable'],
+    choicesPerSelectableLayer: 3,
+    minFixedPointsAllowed: 0,
+    maxFixedPointsAllowed: 0,
+    includeInverseDistractor: true,
+    hintAllowed: true,
+    pointsPerCorrect: 10,
+  }
+}
+
+export function getMotionChallengeScalingForDifficulty(
+  difficulty: RoundDifficulty,
+  rawLevelNumber = 1,
+): MotionChallengeLevelScaling {
+  const levelNumber = Math.max(1, Math.floor(rawLevelNumber))
+  const band = getRoundDifficultyBand(difficulty)
+
+  if (difficulty === 'easy') {
+    return {
+      levelNumber,
+      band,
+      tierStage: 'easy',
+      targetBlockCount: 5,
+      wallCount: 4,
+      lengthThreeProbability: 0.35,
+      minOptimalMoves: 5,
+      maxOptimalMoves: 8,
+      minBallMoves: 2,
+      minBallTurns: 1,
+      minBlockMoves: 3,
+      minDistinctBlocksMoved: 2,
+      hintAllowed: true,
+    }
+  }
+
+  if (difficulty === 'medium') {
+    return {
+      levelNumber,
+      band,
+      tierStage: 'medium',
+      targetBlockCount: 6,
+      wallCount: 4,
+      lengthThreeProbability: 0.4,
+      minOptimalMoves: 7,
+      maxOptimalMoves: 12,
+      minBallMoves: 3,
+      minBallTurns: 2,
+      minBlockMoves: 3,
+      minDistinctBlocksMoved: 3,
+      hintAllowed: true,
+    }
+  }
+
+  return {
+    levelNumber,
+    band,
+    tierStage: 'hard',
+    targetBlockCount: 8,
+    wallCount: 5,
+    lengthThreeProbability: 0.45,
+    minOptimalMoves: 9,
+    maxOptimalMoves: 15,
+    minBallMoves: 3,
+    minBallTurns: 2,
+    minBlockMoves: 4,
+    minDistinctBlocksMoved: 3,
+    hintAllowed: true,
+  }
+}
+
+export function getGridChallengeScalingForDifficulty(
+  difficulty: RoundDifficulty,
+  rawLevelNumber = 1,
+): GridChallengeLevelScaling {
+  const levelNumber = Math.max(1, Math.floor(rawLevelNumber))
+  const band = getRoundDifficultyBand(difficulty)
+
+  if (difficulty === 'easy') {
+    const sequenceLength = 4
+    const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength)
+    return {
+      levelNumber,
+      band,
+      gridSize: 6,
+      sequenceLength,
+      memorizeDurationMs: 4000,
+      symmetryDurationMs: 3000,
+      recallDurationMs: 10000,
+      resultDurationMs: 3000,
+      stepLitMs,
+      stepGapMs,
+      minTurns: 2,
+      minBoundingSpan: 3,
+      maxAdjacentRun: 3,
+      allowLongJumps: true,
+      symmetryRows: 5,
+      symmetryCols: 6,
+      symmetryMismatchCount: 3,
+      hintAllowed: true,
+      pointsPerCorrect: 10,
+    }
+  }
+
+  if (difficulty === 'medium') {
+    const sequenceLength = 7
+    const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength)
+    return {
+      levelNumber,
+      band,
+      gridSize: 8,
+      sequenceLength,
+      memorizeDurationMs: 4000,
+      symmetryDurationMs: 3000,
+      recallDurationMs: 10000,
+      resultDurationMs: 3000,
+      stepLitMs,
+      stepGapMs,
+      minTurns: 3,
+      minBoundingSpan: 6,
+      maxAdjacentRun: 3,
+      allowLongJumps: true,
+      symmetryRows: 6,
+      symmetryCols: 6,
+      symmetryMismatchCount: 2,
+      hintAllowed: true,
+      pointsPerCorrect: 10,
+    }
+  }
+
+  const sequenceLength = 9
+  const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength)
+  return {
+    levelNumber,
+    band,
+    gridSize: 10,
+    sequenceLength,
+    memorizeDurationMs: 4000,
+    symmetryDurationMs: 3000,
+    recallDurationMs: 10000,
+    resultDurationMs: 3000,
+    stepLitMs,
+    stepGapMs,
+    minTurns: 4,
+    minBoundingSpan: 8,
+    maxAdjacentRun: 2,
+    allowLongJumps: true,
+    symmetryRows: 6,
+    symmetryCols: 8,
+    symmetryMismatchCount: 2,
     hintAllowed: true,
     pointsPerCorrect: 10,
   }

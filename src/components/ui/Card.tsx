@@ -38,7 +38,7 @@ export function Card({
         'rounded-lg border',
         surfaceStyles[surface],
         interactive &&
-          'transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]',
+          'transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] active:translate-y-0 motion-reduce:hover:translate-y-0',
         paddingStyles[padding],
         className,
       )}

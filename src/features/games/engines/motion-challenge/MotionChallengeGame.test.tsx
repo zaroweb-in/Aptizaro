@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { Session, User } from '@supabase/supabase-js'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -149,13 +149,15 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
     expect(screen.getByLabelText(/time remaining: 360 seconds/i)).toHaveTextContent('06:00')
 
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
-    expect(screen.getByText('LEVEL 1 / EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+    expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /choose difficulty|medium|hard|expert/i }),
     ).not.toBeInTheDocument()
     expect(screen.getByTestId('motion-current-moves')).toHaveTextContent('0')
     expect(screen.getByTestId('motion-board-frame').className).toContain('az-motion-tray')
-    expect(screen.getByTestId('motion-current-moves').className).toContain('text-[#4ADE80]')
+    expect(screen.getByTestId('motion-current-moves').className).toContain('text-[var(--success)]')
     expect(screen.getByRole('button', { name: /^undo$/i }).className).toContain('h-10')
     expect(screen.getByRole('button', { name: /solve \(0 pts\)/i }).className).toContain('h-10')
     expect(screen.getByRole('button', { name: /^skip$/i }).className).toContain('h-10')
@@ -200,7 +202,7 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
         vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
       })
 
-      expect(screen.getByText('LEVEL 2 / EASY')).toBeInTheDocument()
+      expect(screen.getByText('ROUND 02')).toBeInTheDocument()
       // Continuous 06:00 timer did not reset (2s elapsed)
       expect(
         screen.getByLabelText(
@@ -223,7 +225,7 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
     act(() => {
       vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
     })
-    expect(screen.getByText('LEVEL 1 / EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByText('0 pts')).toBeInTheDocument()
 
     // Click Solve -> steps through solver solution and awards 0 points
@@ -235,7 +237,7 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
       vi.advanceTimersByTime(10_000)
     })
     expect(screen.getByText('0 pts')).toBeInTheDocument()
-    expect(screen.getByText('LEVEL 1 / EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(initialTarget).toBeDefined()
 
     // Expire remaining 360s clock -> final result screen
@@ -248,9 +250,26 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
     expect(screen.getByLabelText(/time remaining: 0 seconds/i)).toHaveTextContent('00:00')
 
     fireEvent.click(screen.getByRole('button', { name: /play again/i }))
-    expect(screen.getByText('LEVEL 1 / EASY')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByLabelText(/time remaining: 360 seconds/i)).toHaveTextContent('06:00')
     expect(loadEndlessRunStats('motion-challenge').bestScore).toBe(0)
+  })
+
+  it('responds to light and dark themes without hardcoded dark-only HUD/board wrappers', async () => {
+    document.documentElement.setAttribute('data-theme', 'light')
+    renderMotionChallenge()
+    await screen.findByRole('button', { name: /^start game$/i }, { timeout: 8000 })
+
+    fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
+    const hud = screen.getByTestId('motion-hud')
+    expect(hud.className).toContain('bg-[var(--surface)]')
+    expect(hud.className).toContain('border-[var(--border)]')
+    expect(hud.className).not.toContain('bg-[#141414]')
+
+    const boardFrame = screen.getByTestId('motion-board-frame')
+    expect(boardFrame.className).toContain('az-motion-tray')
+
+    document.documentElement.setAttribute('data-theme', 'dark')
   })
 })
 
@@ -1117,6 +1136,7 @@ describe('MotionBoard boundary clamping, empty-path collision & pointer/touch dr
 
     // Invalid rock/blocked attempt invokes onInvalidAttempt callback & reduces session accuracy when solved
     unmount()
+    cleanup()
     const onInvalidAttempt = vi.fn()
     const invBoard: MotionBoardState = {
       ball: { row: 2, col: 1 },

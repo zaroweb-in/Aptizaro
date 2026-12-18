@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/features/auth/useAuth'
-import { resolveAuthenticatedUserIdentity } from '@/features/profile/identity'
-import { getMyProfile } from '@/features/profile/profileService'
+import { parseStoredAvatarId } from '@/features/profile/avatars'
+import {
+  extractGoogleAvatarUrl,
+  resolveAuthenticatedUserIdentity,
+} from '@/features/profile/identity'
+import { getMyProfile, updateMyProfile } from '@/features/profile/profileService'
 import type { Profile } from '@/lib/database.types'
 
 export const PROFILE_UPDATED_EVENT = 'aptizaro:profile-updated'
@@ -14,9 +18,11 @@ export function notifyProfileUpdated(profile: Profile) {
 export function useProfileIdentity() {
   const { user, isConfigured } = useAuth()
   const userId = user?.id
+  const googleAvatarUrl = user ? extractGoogleAvatarUrl(user) : null
   const [profile, setProfile] = useState<Profile | null>(null)
   const [resolvedUserId, setResolvedUserId] = useState<string | null>(null)
   const [profileError, setProfileError] = useState<string | null>(null)
+  const syncedAvatarKeyRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (!userId || !isConfigured) {
@@ -26,10 +32,33 @@ export function useProfileIdentity() {
     let active = true
 
     void getMyProfile(userId)
-      .then((loaded) => {
+      .then(async (loaded) => {
         if (!active) return
         setProfile(loaded)
         setProfileError(null)
+
+        // Automatically sync Google profile photo for existing/new Google users
+        // unless the user has explicitly selected one of the 30 built-in avatars.
+        if (
+          loaded &&
+          googleAvatarUrl &&
+          !parseStoredAvatarId(loaded.avatar_url) &&
+          loaded.avatar_url !== googleAvatarUrl
+        ) {
+          const syncKey = `${userId}:${googleAvatarUrl}`
+          if (syncedAvatarKeyRef.current !== syncKey) {
+            syncedAvatarKeyRef.current = syncKey
+            try {
+              const updated = await updateMyProfile(userId, { avatar_url: googleAvatarUrl })
+              if (active) {
+                setProfile(updated)
+                notifyProfileUpdated(updated)
+              }
+            } catch {
+              // Non-fatal: identity still resolves googleAvatarUrl from auth metadata
+            }
+          }
+        }
       })
       .catch((error: unknown) => {
         if (!active) return
@@ -53,7 +82,7 @@ export function useProfileIdentity() {
       active = false
       window.removeEventListener(PROFILE_UPDATED_EVENT, handleUpdated)
     }
-  }, [isConfigured, userId])
+  }, [googleAvatarUrl, isConfigured, userId])
 
   const activeProfile = userId && profile?.id === userId ? profile : null
   const loading = Boolean(userId && isConfigured && resolvedUserId !== userId)

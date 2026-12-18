@@ -1,8 +1,9 @@
-import { ArrowRight, Award, Clock, Layers, RotateCcw, Star } from 'lucide-react'
+import { ArrowRight, Award, Clock, RotateCcw, Star } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import {
-  QUEENS_DIFFICULTY_LABELS,
-  type QueensDifficulty,
+import { RoundDifficultyBadge } from '@/features/games/components/RoundDifficultyBadge'
+import type {
+  QueensDifficulty,
+  RoundDifficulty,
 } from '@/features/games/services/difficultyScalingEngine'
 import { GameStreakCelebration } from '@/features/streaks/GameStreakCelebration'
 import type { StreakCelebrationSummary } from '@/features/streaks/streakUtils'
@@ -24,10 +25,8 @@ export interface QueensRoundCompletionSummary {
 export interface QueensCompletionModalProps {
   readonly open: boolean
   readonly summary: QueensRoundCompletionSummary | null
-  readonly nextDifficulty: QueensDifficulty | null
   readonly streakCelebration?: StreakCelebrationSummary | null
   readonly onNextLevel: () => void
-  readonly onNextDifficulty: () => void
   readonly onReplayLevel: () => void
   readonly onEndRun: () => void
 }
@@ -35,10 +34,8 @@ export interface QueensCompletionModalProps {
 export function QueensCompletionModal({
   open,
   summary,
-  nextDifficulty,
   streakCelebration,
   onNextLevel,
-  onNextDifficulty,
   onReplayLevel,
   onEndRun,
 }: QueensCompletionModalProps) {
@@ -61,10 +58,14 @@ export function QueensCompletionModal({
       <div className="w-full max-w-lg rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--text)]">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-4">
           <div>
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
-              {QUEENS_DIFFICULTY_LABELS[summary.difficulty]} · Level {summary.levelNumber} ·{' '}
-              {summary.boardSize}×{summary.boardSize}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <RoundDifficultyBadge
+                difficulty={(summary.difficulty === 'expert' ? 'hard' : summary.difficulty) as RoundDifficulty}
+              />
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                Round {summary.levelNumber} · {summary.boardSize}×{summary.boardSize}
+              </p>
+            </div>
             <h2 id="queens-completion-title" className="mt-1 font-display text-3xl font-normal">
               Puzzle Solved
             </h2>
@@ -138,20 +139,9 @@ export function QueensCompletionModal({
             onClick={onNextLevel}
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[var(--accent-ink)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
           >
-            <span>Next Level</span>
+            <span>Next Round</span>
             <ArrowRight className="size-4" aria-hidden="true" />
           </button>
-
-          {nextDifficulty && (
-            <button
-              type="button"
-              onClick={onNextDifficulty}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-            >
-              <Layers className="size-3.5" aria-hidden="true" />
-              <span>Next Difficulty ({QUEENS_DIFFICULTY_LABELS[nextDifficulty]})</span>
-            </button>
-          )}
 
           <button
             type="button"

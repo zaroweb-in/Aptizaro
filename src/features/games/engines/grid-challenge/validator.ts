@@ -12,7 +12,11 @@ import {
   type SymmetryEvaluation,
   type SymmetryPattern,
 } from '@/features/games/engines/grid-challenge/types'
-import { getGridChallengeLevelScaling } from '@/features/games/services/difficultyScalingEngine'
+import {
+  getGridChallengeLevelScaling,
+  getGridChallengeScalingForDifficulty,
+  type GridChallengeLevelScaling,
+} from '@/features/games/services/difficultyScalingEngine'
 import type { PuzzleValidationCheck } from '@/features/games/services/puzzleUniquenessValidator'
 import { POINTS_PER_CORRECT_ANSWER, POINTS_PER_INCORRECT_ANSWER } from '@/features/games/types'
 
@@ -167,12 +171,32 @@ export function validateSymmetryPattern(pattern: SymmetryPattern): PuzzleValidat
   return { valid: true }
 }
 
-export function validateGridPuzzle(puzzle: GridChallengePuzzle): PuzzleValidationCheck {
+export type GridPuzzleValidationScaling = Pick<
+  GridChallengeLevelScaling,
+  'gridSize' | 'sequenceLength' | 'minTurns' | 'minBoundingSpan' | 'maxAdjacentRun' | 'allowLongJumps'
+>
+
+export function validateGridPuzzle(
+  puzzle: GridChallengePuzzle,
+  expectedScalingOverride?: GridPuzzleValidationScaling,
+): PuzzleValidationCheck {
   if (puzzle.gridSize !== 6 && puzzle.gridSize !== 8 && puzzle.gridSize !== 10) {
     return { valid: false, reason: 'Unsupported grid dimension. Expected 6, 8, or 10.' }
   }
 
-  const scaling = getGridChallengeLevelScaling(puzzle.levelNumber)
+  const byDifficulty =
+    puzzle.difficultyBand === 'easy' ||
+    puzzle.difficultyBand === 'medium' ||
+    puzzle.difficultyBand === 'hard'
+      ? getGridChallengeScalingForDifficulty(puzzle.difficultyBand, puzzle.levelNumber)
+      : null
+  const scaling =
+    expectedScalingOverride ??
+    (byDifficulty &&
+    puzzle.gridSize === byDifficulty.gridSize &&
+    puzzle.sequence.length === byDifficulty.sequenceLength
+      ? byDifficulty
+      : getGridChallengeLevelScaling(puzzle.levelNumber))
   if (puzzle.gridSize !== scaling.gridSize) {
     return { valid: false, reason: 'Grid size does not match level difficulty scaling.' }
   }

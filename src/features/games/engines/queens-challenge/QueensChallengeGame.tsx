@@ -5,17 +5,17 @@ import { GameFeedback } from '@/features/games/components/GameFeedback'
 import { GameInstructions } from '@/features/games/components/GameInstructions'
 import { GameResultScreen } from '@/features/games/components/GameResultScreen'
 import { GameScore } from '@/features/games/components/GameScore'
+import { RoundDifficultyBadge } from '@/features/games/components/RoundDifficultyBadge'
 import { GAME_SURFACE_CLASSES } from '@/features/games/components/gameSurfaceStyles'
 import { GAME_VISUAL_CONFIG } from '@/features/games/gameVisualConfig'
 import { useGameAttemptAutosave } from '@/features/games/hooks/useGameAttemptAutosave'
 import { useGameSession } from '@/features/games/hooks/useGameSession'
 import {
-  ENDLESS_DIFFICULTY_BANDS,
+  formatRoundLabel,
   getQueensChallengeLevelScaling,
-  QUEENS_DIFFICULTY_LABELS,
-  QUEENS_DIFFICULTY_ORDER,
-  type EndlessDifficultyBand,
+  selectRandomDifficulty,
   type QueensDifficulty,
+  type RoundDifficulty,
 } from '@/features/games/services/difficultyScalingEngine'
 import {
   finalizeEndlessRun,
@@ -46,49 +46,17 @@ import type { QueensCoordinate, QueensPuzzle } from './types'
 
 const QUEENS_UNTIMED_RUN_LIMIT_SECONDS = 86_400
 
-const DIFFICULTY_META: Record<
-  QueensDifficulty,
-  { readonly boardSummary: string; readonly tagline: string }
-> = {
-  easy: {
-    boardSummary: '4×4 to 5×5 regions',
-    tagline: 'Compact boards with clear irregular zones',
-  },
-  medium: {
-    boardSummary: '5×5 to 6×6 regions',
-    tagline: 'Balanced irregular regions and multi-line logic',
-  },
-  hard: {
-    boardSummary: '7×7 to 8×8 regions',
-    tagline: 'Dense regional intersections and diagonal pruning',
-  },
-  expert: {
-    boardSummary: '8×8 to 10×10 regions',
-    tagline: 'Large boards requiring deep elimination across every zone',
-  },
-}
-
-function getNextDifficulty(current: QueensDifficulty): QueensDifficulty | null {
-  const index = QUEENS_DIFFICULTY_ORDER.indexOf(current)
-  if (index < 0 || index >= QUEENS_DIFFICULTY_ORDER.length - 1) {
-    return null
-  }
-  return QUEENS_DIFFICULTY_ORDER[index + 1] ?? null
-}
-
 type MoveHistoryAction =
   | { readonly kind: 'place-queen'; readonly coord: QueensCoordinate }
   | { readonly kind: 'toggle-mark'; readonly coord: QueensCoordinate }
 
 export function QueensChallengeGame() {
-  const [selectedDifficulty, setSelectedDifficulty] = useState<QueensDifficulty>('easy')
-  const selectedDifficultyRef = useRef<QueensDifficulty>('easy')
   const [instructionsOpen, setInstructionsOpen] = useState(false)
   const [interactionMode, setInteractionMode] = useState<QueensInteractionMode>('queen')
 
   const runFingerprintsRef = useRef<Set<string>>(new Set())
   const [puzzle, setPuzzle] = useState<QueensPuzzle>(() =>
-    generateQueensChallengeLevelPuzzle('easy', 1, new Set()),
+    generateQueensChallengeLevelPuzzle(selectRandomDifficulty(), 1, new Set()),
   )
   const puzzleRef = useRef<QueensPuzzle>(puzzle)
 
@@ -177,7 +145,7 @@ export function QueensChallengeGame() {
         return
       }
 
-      loadRoundPuzzle(selectedDifficultyRef.current, nextLevelNumber)
+      loadRoundPuzzle(selectRandomDifficulty(), nextLevelNumber)
     },
     [loadRoundPuzzle, resetRoundBoardState],
   )
@@ -242,19 +210,8 @@ export function QueensChallengeGame() {
     [playerQueens, puzzle.boardSize, puzzle.regions],
   )
 
-  const handleSelectDifficulty = useCallback(
-    (difficulty: QueensDifficulty) => {
-      selectedDifficultyRef.current = difficulty
-      setSelectedDifficulty(difficulty)
-      if (session.lifecycle === 'READY') {
-        loadRoundPuzzle(difficulty, 1)
-      }
-    },
-    [loadRoundPuzzle, session.lifecycle],
-  )
-
   const startFreshRun = useCallback(
-    (difficulty: QueensDifficulty, targetLifecycle: 'ACTIVE' | 'READY') => {
+    (targetLifecycle: 'ACTIVE' | 'READY') => {
       runFingerprintsRef.current.clear()
       scoredPuzzleIdsRef.current.clear()
       totalRunElapsedRef.current = 0
@@ -264,9 +221,8 @@ export function QueensChallengeGame() {
       setIsNewBestScore(false)
       setInteractionMode('queen')
       pendingNextActionRef.current = 'next-level'
-      selectedDifficultyRef.current = difficulty
-      setSelectedDifficulty(difficulty)
-      loadRoundPuzzle(difficulty, 1)
+      const nextDifficulty = selectRandomDifficulty()
+      loadRoundPuzzle(nextDifficulty, 1)
       if (targetLifecycle === 'READY') {
         session.restartRun(false)
       } else if (session.lifecycle === 'READY') {
@@ -279,16 +235,12 @@ export function QueensChallengeGame() {
   )
 
   const handleStart = useCallback(() => {
-    startFreshRun(selectedDifficulty, 'ACTIVE')
-  }, [selectedDifficulty, startFreshRun])
+    startFreshRun('ACTIVE')
+  }, [startFreshRun])
 
   const handleRestartRun = useCallback(() => {
-    startFreshRun(selectedDifficulty, 'ACTIVE')
-  }, [selectedDifficulty, startFreshRun])
-
-  const handleReturnToDifficultySetup = useCallback(() => {
-    startFreshRun(selectedDifficulty, 'READY')
-  }, [selectedDifficulty, startFreshRun])
+    startFreshRun('ACTIVE')
+  }, [startFreshRun])
 
   const handleAbandon = useCallback(() => {
     setCompletionSummary(null)
@@ -328,6 +280,7 @@ export function QueensChallengeGame() {
         {
           autoScore: true,
           autoAdvance: false,
+          difficultyBand: completedPuzzle.difficulty,
           pointsOverride: roundPoints,
           correctAnswer: completedPuzzle.solution.map(toQueenCellKey).join(';'),
           questionSnapshot: {
@@ -590,6 +543,7 @@ export function QueensChallengeGame() {
       {
         autoScore: true,
         autoAdvance: true,
+        difficultyBand: puzzle.difficulty,
         pointsOverride: 0,
         correctAnswer: puzzle.solution.map(toQueenCellKey).join(';'),
         questionSnapshot: {
@@ -612,15 +566,6 @@ export function QueensChallengeGame() {
     session.advanceToNextRound(puzzle.levelNumber + 1, 'correct')
   }, [puzzle.levelNumber, session])
 
-  const handleNextDifficultyFromModal = useCallback(() => {
-    const nextDiff = getNextDifficulty(selectedDifficultyRef.current)
-    if (!nextDiff) return
-    pendingNextActionRef.current = 'next-difficulty'
-    selectedDifficultyRef.current = nextDiff
-    setSelectedDifficulty(nextDiff)
-    session.advanceToNextRound(1, 'correct')
-  }, [session])
-
   const handleReplayLevelFromModal = useCallback(() => {
     pendingNextActionRef.current = 'replay'
     session.advanceToNextRound(puzzle.levelNumber, 'correct')
@@ -631,19 +576,8 @@ export function QueensChallengeGame() {
     [puzzle.difficulty, session.currentLevelNumber],
   )
 
-  const resultDifficultyBands = useMemo<readonly EndlessDifficultyBand[]>(() => {
-    const baseBand = ENDLESS_DIFFICULTY_BANDS[0]
-    if (!baseBand) return ENDLESS_DIFFICULTY_BANDS
-    return [
-      {
-        ...baseBand,
-        label: QUEENS_DIFFICULTY_LABELS[selectedDifficulty],
-        shortLabel: QUEENS_DIFFICULTY_LABELS[selectedDifficulty],
-        minLevel: 1,
-        maxLevel: 9999,
-      },
-    ]
-  }, [selectedDifficulty])
+  const currentRoundDifficulty: RoundDifficulty =
+    puzzle.difficulty === 'expert' ? 'hard' : puzzle.difficulty
 
   const liveTotalAttempts = runCorrectPlacements + runMismatchCount
   const liveRunAccuracy =
@@ -653,28 +587,28 @@ export function QueensChallengeGame() {
   const roundAccuracy =
     roundTotalAttempts === 0 ? 100 : Math.round((roundCorrectPlacements / roundTotalAttempts) * 100)
 
-  const nextDifficulty = getNextDifficulty(selectedDifficulty)
-
   return (
     <div className={cn(GAME_SURFACE_CLASSES.shell, 'space-y-4')}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--bg)]">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--bg)]">
             <Crown className="size-4.5" style={{ color: visual.accent }} aria-hidden="true" />
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 className="font-display text-2xl font-normal text-[var(--text)]">
                 Queens Challenge
               </h2>
-              <span className="rounded border border-[var(--border-strong)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wider text-[var(--text)]">
-                {QUEENS_DIFFICULTY_LABELS[selectedDifficulty]}
+              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text)] tabular-nums">
+                {formatRoundLabel(session.currentLevelNumber)}
               </span>
             </div>
-            <p className="text-xs text-[var(--text-muted)]">
-              Place {puzzle.boardSize} queens: one per row, column, and colored region, with no
-              diagonal attacks.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                Strategic reasoning
+              </span>
+              <RoundDifficultyBadge difficulty={currentRoundDifficulty} />
+            </div>
           </div>
         </div>
 
@@ -717,7 +651,7 @@ export function QueensChallengeGame() {
         <div className="mx-auto max-w-2xl space-y-5 py-4 text-center">
           <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-xs text-[var(--text-muted)]">
             <Sparkles className="size-3.5 text-[var(--accent)]" aria-hidden="true" />
-            <span>Region Queens · Per-round upward stopwatch · Four difficulty modes</span>
+            <span>Region Queens · Per-round upward stopwatch · Random Easy / Medium / Hard</span>
           </div>
 
           <div className="space-y-2">
@@ -726,39 +660,9 @@ export function QueensChallengeGame() {
             </h3>
             <p className="mx-auto max-w-lg text-sm leading-6 text-[var(--text-muted)]">
               Place exactly one queen in each row, column, and colored region so no two queens share
-              any diagonal. Every round starts at 00:00 cleanly with Mark X notes supported.
+              any diagonal. Every round randomly selects Easy (4×4–5×5), Medium (5×5–6×6), or Hard
+              (7×7–8×8) with Mark X notes supported.
             </p>
-          </div>
-
-          <div className="grid gap-2.5 text-left sm:grid-cols-2">
-            {QUEENS_DIFFICULTY_ORDER.map((diffKey) => {
-              const isSelected = selectedDifficulty === diffKey
-              const meta = DIFFICULTY_META[diffKey]
-              return (
-                <button
-                  key={diffKey}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => handleSelectDifficulty(diffKey)}
-                  className={cn(
-                    'rounded-md border p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]',
-                    isSelected
-                      ? 'border-[var(--accent)] bg-[var(--accent-tint)]'
-                      : 'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]',
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text)]">
-                      {QUEENS_DIFFICULTY_LABELS[diffKey]}
-                    </span>
-                    <span className="font-mono text-[11px] text-[var(--accent-text)]">
-                      {meta.boardSummary}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{meta.tagline}</p>
-                </button>
-              )
-            })}
           </div>
 
           {savedStats.totalRuns > 0 && (
@@ -802,11 +706,9 @@ export function QueensChallengeGame() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs tabular-nums">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 font-semibold uppercase tracking-wider text-[var(--text)]">
-                {puzzle.difficultyLabel}
-              </span>
+              <RoundDifficultyBadge difficulty={currentRoundDifficulty} />
               <span className="text-[var(--text)]">
-                Level {session.currentLevelNumber} · {puzzle.boardSize}×{puzzle.boardSize}
+                Round {session.currentLevelNumber} · {puzzle.boardSize}×{puzzle.boardSize}
               </span>
               <span className="text-[var(--text-muted)]">
                 Completed: {session.metrics.levelsCompleted}
@@ -928,38 +830,23 @@ export function QueensChallengeGame() {
       <QueensCompletionModal
         open={session.lifecycle === 'SCORED' && completionSummary !== null}
         summary={completionSummary}
-        nextDifficulty={nextDifficulty}
         streakCelebration={streakCelebration}
         onNextLevel={handleNextLevelFromModal}
-        onNextDifficulty={handleNextDifficultyFromModal}
         onReplayLevel={handleReplayLevelFromModal}
         onEndRun={handleAbandon}
       />
 
       {(session.lifecycle === 'ABANDONED' || session.lifecycle === 'EXPIRED') && (
-        <div className="space-y-4">
-          <GameResultScreen
-            open
-            gameTitle="Queens Challenge"
-            lifecycle={session.lifecycle}
-            metrics={session.metrics}
-            isNewBestScore={isNewBestScore}
-            savedBestScore={savedStats.bestScore}
-            savedHighestLevel={savedStats.highestLevelReached}
-            difficultyBands={resultDifficultyBands}
-            onPlayAgain={handleRestartRun}
-          />
-
-          <div className="flex justify-center">
-            <button
-              type="button"
-              onClick={handleReturnToDifficultySetup}
-              className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-            >
-              Change difficulty ({QUEENS_DIFFICULTY_LABELS[selectedDifficulty]})
-            </button>
-          </div>
-        </div>
+        <GameResultScreen
+          open
+          gameTitle="Queens Challenge"
+          lifecycle={session.lifecycle}
+          metrics={session.metrics}
+          isNewBestScore={isNewBestScore}
+          savedBestScore={savedStats.bestScore}
+          savedHighestLevel={savedStats.highestLevelReached}
+          onPlayAgain={handleRestartRun}
+        />
       )}
 
       <GameInstructions
