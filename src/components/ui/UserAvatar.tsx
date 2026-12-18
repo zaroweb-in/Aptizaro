@@ -11,9 +11,12 @@ export type UserAvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 export interface UserAvatarProps {
   avatar: AptiAvatarDefinition | ResolvedUserAvatar
   photoUrl?: string | null
+  photoRetryKey?: number
   size?: UserAvatarSize
   label?: string
   className?: string
+  onPhotoLoad?: (url: string) => void
+  onPhotoError?: (url: string) => void
 }
 
 const sizeClasses: Record<UserAvatarSize, string> = {
@@ -27,18 +30,22 @@ const sizeClasses: Record<UserAvatarSize, string> = {
 export function UserAvatar({
   avatar,
   photoUrl,
+  photoRetryKey = 0,
   size = 'md',
   label,
   className,
+  onPhotoLoad,
+  onPhotoError,
 }: UserAvatarProps) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const [failedKey, setFailedKey] = useState<string | null>(null)
   const resolvedPhotoUrl =
     photoUrl !== undefined
       ? photoUrl
       : 'photoUrl' in avatar
         ? (avatar.photoUrl ?? null)
         : null
-  const showPhoto = Boolean(resolvedPhotoUrl && failedUrl !== resolvedPhotoUrl)
+  const currentPhotoKey = resolvedPhotoUrl ? `${resolvedPhotoUrl}::${photoRetryKey}` : null
+  const showPhoto = Boolean(resolvedPhotoUrl && failedKey !== currentPhotoKey)
 
   return (
     <span
@@ -55,11 +62,22 @@ export function UserAvatar({
     >
       {showPhoto ? (
         <img
+          key={currentPhotoKey ?? undefined}
           src={resolvedPhotoUrl!}
           alt=""
           aria-hidden="true"
           referrerPolicy="no-referrer"
-          onError={() => setFailedUrl(resolvedPhotoUrl)}
+          onLoad={() => {
+            if (resolvedPhotoUrl) {
+              onPhotoLoad?.(resolvedPhotoUrl)
+            }
+          }}
+          onError={() => {
+            setFailedKey(currentPhotoKey)
+            if (resolvedPhotoUrl) {
+              onPhotoError?.(resolvedPhotoUrl)
+            }
+          }}
           className="size-full object-cover"
         />
       ) : (

@@ -31,6 +31,8 @@ const testAuthValue: AuthContextValue = {
   signInWithEmail: vi.fn().mockResolvedValue({ error: null }),
   signUpWithEmail: vi.fn().mockResolvedValue({ error: null, needsEmailConfirmation: true }),
   signInWithGoogle: vi.fn().mockResolvedValue({ error: null }),
+  switchGoogleAccount: vi.fn().mockResolvedValue({ error: null }),
+  refreshUser: vi.fn().mockResolvedValue(testUser),
   sendPasswordResetEmail: vi.fn().mockResolvedValue({ error: null }),
   updatePassword: vi.fn().mockResolvedValue({ error: null }),
   signOut: vi.fn().mockResolvedValue({ error: null }),

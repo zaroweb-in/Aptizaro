@@ -104,6 +104,114 @@ function getSixBySixDifficultySpec(difficultyBand: string): ClueDifficultySpec |
   }
 }
 
+export interface ClueRefinementResult {
+  clueCount: number
+  withinBounds: boolean
+}
+
+function assertValidClueBounds(minClues: number, targetClues: number, maxClues: number): void {
+  if (
+    !Number.isInteger(minClues) ||
+    !Number.isInteger(targetClues) ||
+    !Number.isInteger(maxClues) ||
+    minClues < 0 ||
+    minClues > targetClues ||
+    targetClues > maxClues
+  ) {
+    throw new Error(
+      `Invalid Geo Sudoku clue bounds: minClues=${minClues}, targetClues=${targetClues}, maxClues=${maxClues}. Expected 0 <= minClues <= targetClues <= maxClues.`,
+    )
+  }
+}
+
+export function refineGridToMaxClues(
+  grid: GeoGridCell[][],
+  solutionGrid: readonly (readonly GeoSymbolId[])[],
+  symbolPool: readonly GeoSymbolId[],
+  targetRow: number,
+  targetCol: number,
+  minClues: number,
+  maxClues: number,
+  targetClues: number,
+  rng: () => number,
+  maxSteps = 24,
+): ClueRefinementResult {
+  assertValidClueBounds(minClues, targetClues, maxClues)
+  if (!Number.isInteger(maxSteps) || maxSteps < 0) {
+    throw new Error(`Invalid maxSteps=${maxSteps}. Expected a non-negative integer.`)
+  }
+
+  const gridSize = grid.length
+  const originalSnapshot = grid.map((row) => [...row])
+  let clueCount = 0
+  for (let r = 0; r < gridSize; r += 1) {
+    for (let c = 0; c < gridSize; c += 1) {
+      if (grid[r]![c] !== null) clueCount += 1
+    }
+  }
+  const originalClueCount = clueCount
+
+  for (let step = 0; step < maxSteps && clueCount > maxClues; step += 1) {
+    const emptyCells: [number, number][] = []
+    const filledCells: [number, number][] = []
+    for (let r = 0; r < gridSize; r += 1) {
+      for (let c = 0; c < gridSize; c += 1) {
+        if (r === targetRow && c === targetCol) continue
+        if (grid[r]![c] === null) emptyCells.push([r, c])
+        else filledCells.push([r, c])
+      }
+    }
+    if (emptyCells.length === 0) break
+
+    const pickIndex = Math.min(
+      emptyCells.length - 1,
+      Math.max(0, Math.floor(rng() * emptyCells.length)),
+    )
+    const [addR, addC] = emptyCells[pickIndex]!
+    const restoredSymbol = solutionGrid[addR]?.[addC] ?? null
+    if (!restoredSymbol) continue
+
+    const snapshot = grid.map((row) => [...row])
+    grid[addR]![addC] = restoredSymbol
+    let nextClues = clueCount + 1
+
+    for (const [remR, remC] of shuffleWithRng(filledCells, rng)) {
+      if (nextClues <= minClues || nextClues <= targetClues) break
+      const saved = grid[remR]![remC]
+      grid[remR]![remC] = null
+      if (countGeoSudokuSolutions(grid, symbolPool, 2).solutionCount === 1) {
+        nextClues -= 1
+      } else {
+        grid[remR]![remC] = saved ?? null
+      }
+    }
+
+    if (nextClues < clueCount) {
+      clueCount = nextClues
+    } else {
+      for (let r = 0; r < gridSize; r += 1) {
+        grid[r] = snapshot[r]!
+      }
+    }
+  }
+
+  const withinBounds = clueCount >= minClues && clueCount <= maxClues
+  if (!withinBounds) {
+    for (let r = 0; r < gridSize; r += 1) {
+      grid[r] = originalSnapshot[r]!
+    }
+    return {
+      clueCount: originalClueCount,
+      withinBounds: false,
+    }
+  }
+
+  return {
+    clueCount,
+    withinBounds: true,
+  }
+}
+
 function buildDifficultyAwareSixBySixGrid(
   solutionGrid: readonly (readonly GeoSymbolId[])[],
   symbolPool: readonly GeoSymbolId[],
@@ -114,8 +222,9 @@ function buildDifficultyAwareSixBySixGrid(
   spec: ClueDifficultySpec,
   rng: () => number,
 ): GeoGridCell[][] {
+  assertValidClueBounds(spec.minClues, spec.targetClues, spec.maxClues)
   const gridSize = 6
-  const maxAttempts = 24
+  const maxAttempts = 64
 
   let bestGrid: GeoGridCell[][] | null = null
   let bestScore = -1
@@ -175,7 +284,8 @@ function buildDifficultyAwareSixBySixGrid(
       }
 
       const shuffledIntersecting = shuffleWithRng(intersectingCoords, rng)
-      const targetIntersectingRemovals = spec.minInitialCandidates >= 3 ? 6 : 4
+      const targetIntersectingRemovals =
+        spec.minInitialCandidates >= 3 ? (attempt < 32 ? 6 : attempt < 48 ? 5 : 4) : 4
       let removedIntersecting = 0
       for (const [r, c] of shuffledIntersecting) {
         if (removedIntersecting >= targetIntersectingRemovals) break
@@ -200,7 +310,14 @@ function buildDifficultyAwareSixBySixGrid(
       }
 
       for (const [r, c] of shuffleWithRng(remainingCoords, rng)) {
-        if (clueCount <= spec.targetClues) break
+        if (clueCount <= spec.minClues) break
+        if (
+          clueCount <= spec.targetClues &&
+          analyzeGeoSudokuComplexity(grid, symbolPool, targetRow, targetCol).deductionSteps >=
+            spec.minDeductionSteps
+        ) {
+          break
+        }
         const saved = grid[r]![c]
         grid[r]![c] = null
         if (countGeoSudokuSolutions(grid, symbolPool, 2).solutionCount === 1) {
@@ -209,23 +326,46 @@ function buildDifficultyAwareSixBySixGrid(
           grid[r]![c] = saved ?? null
         }
       }
+
+      let withinClueBounds = clueCount >= spec.minClues && clueCount <= spec.maxClues
+      if (clueCount > spec.maxClues) {
+        const refined = refineGridToMaxClues(
+          grid,
+          solutionGrid,
+          symbolPool,
+          targetRow,
+          targetCol,
+          spec.minClues,
+          spec.maxClues,
+          spec.targetClues,
+          rng,
+        )
+        withinClueBounds = refined.withinBounds
+      }
+
+      if (!withinClueBounds) {
+        continue
+      }
     }
 
     const metrics = analyzeGeoSudokuComplexity(grid, symbolPool, targetRow, targetCol)
     const meetsClues = metrics.clueCount >= spec.minClues && metrics.clueCount <= spec.maxClues
+    if (!meetsClues) {
+      continue
+    }
     const meetsCandidates =
       metrics.initialTargetCandidates >= spec.minInitialCandidates &&
       metrics.initialTargetCandidates <= spec.maxInitialCandidates
     const meetsComplexity =
       metrics.deductionSteps >= spec.minDeductionSteps || !metrics.targetResolvedBySingles
 
-    if (meetsClues && meetsCandidates && meetsComplexity) {
+    if (meetsCandidates && meetsComplexity) {
       return grid
     }
 
-    // Track closest valid grid as fallback if exact bounds are tight on this seed
+    // Track closest valid grid within clue bounds as fallback if secondary complexity bounds are tight
     const closeness =
-      (meetsCandidates ? 100 : 0) +
+      (meetsCandidates ? 200 : 0) +
       (meetsComplexity ? 50 : 0) -
       Math.abs(metrics.clueCount - spec.targetClues) * 5 +
       Math.min(metrics.deductionSteps, 12)
@@ -239,11 +379,10 @@ function buildDifficultyAwareSixBySixGrid(
     return bestGrid
   }
 
-  // Guaranteed safe fallback
-  const fallback: GeoGridCell[][] = solutionGrid.map((row) => [...row])
-  fallback[targetRow]![targetCol] = null
   void correctAnswer
-  return fallback
+  throw new Error(
+    `Unable to generate a uniquely solvable 6x6 Geo Sudoku grid within [${spec.minClues}, ${spec.maxClues}] clues.`,
+  )
 }
 
 export function generateGeoSudokuPuzzle(config: GeoSudokuLevelConfig): GeoSudokuPuzzle {

@@ -66,6 +66,8 @@ function makeAuthValue(user: User | null): AuthContextValue {
     signInWithEmail: vi.fn().mockResolvedValue({ error: null }),
     signUpWithEmail: vi.fn().mockResolvedValue({ error: null, needsEmailConfirmation: false }),
     signInWithGoogle: vi.fn().mockResolvedValue({ error: null }),
+    switchGoogleAccount: vi.fn().mockResolvedValue({ error: null }),
+    refreshUser: vi.fn().mockResolvedValue(user),
     sendPasswordResetEmail: vi.fn().mockResolvedValue({ error: null }),
     updatePassword: vi.fn().mockResolvedValue({ error: null }),
     signOut: vi.fn().mockResolvedValue({ error: null }),
@@ -328,7 +330,7 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
       true,
     )
 
-    // Broken image falls back cleanly to built-in SVG
+    // Broken image falls back cleanly to built-in SVG without falsely reporting Google photo as active
     const profileImg = screen
       .getByRole('img', { name: /google player avatar/i })
       .querySelector('img')!
@@ -336,13 +338,14 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
     expect(
       screen.getByRole('img', { name: /google player avatar/i }).getAttribute('data-avatar-source'),
     ).toBe('builtin')
+    expect(screen.getByText(/google photo unavailable — using fallback/i)).toBeInTheDocument()
 
     // Switch manually to a built-in avatar
     await user.click(screen.getByRole('button', { name: /edit profile/i }))
-    expect(screen.getByRole('button', { name: /using google photo/i })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    expect(screen.getByRole('button', { name: /retry google photo/i })).toBeInTheDocument()
+    expect(
+      screen.getByText(/google photo could not be loaded\. showing your geometric fallback avatar/i),
+    ).toBeInTheDocument()
     const avatarGroup = screen.getByRole('radiogroup', { name: /choose profile avatar/i })
     await user.click(within(avatarGroup).getAllByRole('radio')[0]!)
     await user.click(screen.getByRole('button', { name: /save profile/i }))
@@ -371,18 +374,24 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
     await screen.findByText(/avatar: apex prism/i)
     expect(hoisted.updateMyProfile).not.toHaveBeenCalled()
 
-    // User can restore Google photo anytime from Edit profile
+    // User can restore Google photo anytime from Edit profile and refresh it even when active
     await user.click(screen.getByRole('button', { name: /edit profile/i }))
     await user.click(screen.getByRole('button', { name: /use google photo/i }))
-    await user.click(screen.getByRole('button', { name: /save profile/i }))
 
     await waitFor(() => {
       expect(hoisted.updateMyProfile).toHaveBeenCalledWith('user-google-1', {
-        display_name: 'Google Player',
         avatar_url: googlePhotoUrl,
         avatar_source: 'google',
       })
     })
+    expect(await screen.findByText(/google profile photo refreshed\./i)).toBeInTheDocument()
+    const refreshButton = screen.getByRole('button', { name: /refresh google photo/i })
+    expect(refreshButton).toHaveAttribute('aria-pressed', 'true')
+    hoisted.updateMyProfile.mockClear()
+    await user.click(refreshButton)
+    expect(await screen.findByText(/google profile photo refreshed\./i)).toBeInTheDocument()
+    // No unnecessary DB write when URL and avatar_source are unchanged
+    expect(hoisted.updateMyProfile).not.toHaveBeenCalled()
 
     // URL sanitization rejects non-HTTPS URLs
     expect(sanitizeExternalAvatarUrl('javascript:alert(1)')).toBeNull()
@@ -543,6 +552,189 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
     const emailAvatar = screen.getByRole('img', { name: /email player avatar/i })
     expect(emailAvatar).toHaveAttribute('data-avatar-id', 'az-avatar-04')
     expect(emailAvatar).toHaveAttribute('data-avatar-source', 'builtin')
+    expect(screen.queryByRole('button', { name: /switch google account/i })).not.toBeInTheDocument()
     expect(hoisted.updateMyProfile).not.toHaveBeenCalled()
+  })
+
+  it('supports switching Google accounts with account chooser prompt, updates identity, and explains missing Google photo URLs', async () => {
+    const user = userEvent.setup()
+    const firstGooglePhoto = 'https://lh3.googleusercontent.com/a/account-one=s96-c'
+    const secondGooglePhoto = 'https://lh3.googleusercontent.com/a/account-two=s96-c'
+
+    const firstGoogleUser = {
+      id: 'user-switch-1',
+      email: 'first-google@example.com',
+      user_metadata: { full_name: 'First Account', avatar_url: firstGooglePhoto },
+      app_metadata: { provider: 'google', providers: ['google'] },
+    } as unknown as User
+
+    const secondGoogleUser = {
+      id: 'user-switch-2',
+      email: 'second-google@example.com',
+      user_metadata: { full_name: 'Second Account', avatar_url: secondGooglePhoto },
+      app_metadata: { provider: 'google', providers: ['google'] },
+    } as unknown as User
+
+    hoisted.profile = {
+      id: firstGoogleUser.id,
+      display_name: 'First Account',
+      avatar_url: firstGooglePhoto,
+      avatar_source: 'google',
+      created_at: '2026-12-01T10:00:00.000Z',
+      updated_at: '2026-12-01T10:00:00.000Z',
+      current_streak: 3,
+      longest_streak: 5,
+      last_activity_date: '2026-12-16',
+      streak_timezone: 'Asia/Kolkata',
+    }
+
+    const authValue = makeAuthValue(firstGoogleUser)
+    const switchGoogleAccountMock = vi.fn().mockResolvedValue({ error: null })
+    authValue.switchGoogleAccount = switchGoogleAccountMock
+
+    const { rerender, unmount } = render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <AuthContext.Provider value={authValue}>
+            <ProfilePage />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    const switchButton = await screen.findByRole('button', { name: /switch google account/i })
+    await user.click(switchButton)
+
+    await waitFor(() => {
+      expect(switchGoogleAccountMock).toHaveBeenCalledWith('/profile')
+    })
+
+    // Simulate returning from OAuth as the second Google account
+    hoisted.profile = {
+      id: secondGoogleUser.id,
+      display_name: 'Second Account',
+      avatar_url: secondGooglePhoto,
+      avatar_source: 'google',
+      created_at: '2026-12-02T10:00:00.000Z',
+      updated_at: '2026-12-02T10:00:00.000Z',
+      current_streak: 1,
+      longest_streak: 1,
+      last_activity_date: '2026-12-17',
+      streak_timezone: 'Asia/Kolkata',
+    }
+
+    rerender(
+      <ThemeProvider>
+        <MemoryRouter>
+          <AuthContext.Provider value={makeAuthValue(secondGoogleUser)}>
+            <ProfilePage />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    expect(await screen.findByText('second-google@example.com')).toBeInTheDocument()
+    const secondAvatarImg = screen
+      .getByRole('img', { name: /second account avatar/i })
+      .querySelector('img')
+    expect(secondAvatarImg?.getAttribute('src')).toBe(secondGooglePhoto)
+
+    // Google user without a valid photo URL sees a clear explanation when clicking Use Google photo
+    const noPhotoGoogleUser = {
+      id: 'user-switch-no-photo',
+      email: 'no-photo@example.com',
+      user_metadata: { full_name: 'No Photo Account' },
+      app_metadata: { provider: 'google', providers: ['google'] },
+    } as unknown as User
+
+    hoisted.profile = {
+      id: noPhotoGoogleUser.id,
+      display_name: 'No Photo Account',
+      avatar_url: null,
+      avatar_source: 'default',
+      created_at: '2026-12-03T10:00:00.000Z',
+      updated_at: '2026-12-03T10:00:00.000Z',
+      current_streak: 0,
+      longest_streak: 0,
+      last_activity_date: null,
+      streak_timezone: 'Asia/Kolkata',
+    }
+
+    rerender(
+      <ThemeProvider>
+        <MemoryRouter>
+          <AuthContext.Provider value={makeAuthValue(noPhotoGoogleUser)}>
+            <ProfilePage />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: /edit profile/i }))
+    await user.click(screen.getByRole('button', { name: /use google photo/i }))
+    expect(
+      await screen.findByText(/no valid https google profile photo url is available/i),
+    ).toBeInTheDocument()
+
+    // When refreshUser returns null, show an error and never write to the database
+    unmount()
+    hoisted.updateMyProfile.mockClear()
+    const failingRefreshAuth = makeAuthValue(firstGoogleUser)
+    failingRefreshAuth.refreshUser = vi.fn().mockResolvedValue(null)
+    hoisted.profile = {
+      id: firstGoogleUser.id,
+      display_name: 'First Account',
+      avatar_url: firstGooglePhoto,
+      avatar_source: 'google',
+      created_at: '2026-12-01T10:00:00.000Z',
+      updated_at: '2026-12-01T10:00:00.000Z',
+      current_streak: 3,
+      longest_streak: 5,
+      last_activity_date: '2026-12-16',
+      streak_timezone: 'Asia/Kolkata',
+    }
+
+    const refreshRender = render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <AuthContext.Provider value={failingRefreshAuth}>
+            <ProfilePage />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: /edit profile/i }))
+    await user.click(await screen.findByRole('button', { name: /refresh google photo/i }))
+    expect(
+      await screen.findByText(/unable to refresh your google account right now/i),
+    ).toBeInTheDocument()
+    expect(hoisted.updateMyProfile).not.toHaveBeenCalled()
+
+    // Retry after image-load failure re-renders the photo <img>
+    const failedImg = screen
+      .getByRole('img', { name: /first account avatar/i })
+      .querySelector('img')!
+    fireEvent.error(failedImg)
+    expect(
+      screen.getByRole('img', { name: /first account avatar/i }),
+    ).toHaveAttribute('data-avatar-source', 'builtin')
+
+    const workingRefreshAuth = makeAuthValue(firstGoogleUser)
+    refreshRender.rerender(
+      <ThemeProvider>
+        <MemoryRouter>
+          <AuthContext.Provider value={workingRefreshAuth}>
+            <ProfilePage />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    await user.click(screen.getByRole('button', { name: /retry google photo/i }))
+    expect(await screen.findByText(/google profile photo refreshed\./i)).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: /first account avatar/i }),
+    ).toHaveAttribute('data-avatar-source', 'photo')
   })
 })

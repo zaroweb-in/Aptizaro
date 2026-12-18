@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appRoutes } from '@/app/router'
 import { AuthContext, type AuthContextValue } from '@/features/auth/authContext'
 import { GEO_SYMBOL_MAP } from '@/features/games/engines/geo-sudoku/symbols'
+import * as geoSudokuLevels from '@/features/games/engines/geo-sudoku/levels'
 import type { GeoSymbolId } from '@/features/games/engines/geo-sudoku/types'
 import { countGeoSudokuSolutions } from '@/features/games/engines/geo-sudoku/validator'
 import {
@@ -31,6 +32,8 @@ const testAuthValue: AuthContextValue = {
   signInWithEmail: vi.fn().mockResolvedValue({ error: null }),
   signUpWithEmail: vi.fn().mockResolvedValue({ error: null, needsEmailConfirmation: true }),
   signInWithGoogle: vi.fn().mockResolvedValue({ error: null }),
+  switchGoogleAccount: vi.fn().mockResolvedValue({ error: null }),
+  refreshUser: vi.fn().mockResolvedValue(testUser),
   sendPasswordResetEmail: vi.fn().mockResolvedValue({ error: null }),
   updatePassword: vi.fn().mockResolvedValue({ error: null }),
   signOut: vi.fn().mockResolvedValue({ error: null }),
@@ -268,4 +271,124 @@ describe('GeoSudokuGame automatic endless progression & 6-minute timed run', () 
 
     recordSpy.mockRestore()
   }, 20_000)
+
+  it('recovers cleanly from deterministic initial, next-level, and Play Again puzzle-generation failures', async () => {
+    const originalGenerate = geoSudokuLevels.generateGeoSudokuLevelPuzzle
+    const genSpy = vi.spyOn(geoSudokuLevels, 'generateGeoSudokuLevelPuzzle')
+
+    // 1. Initial generation failure -> page renders cleanly with Retry
+    genSpy.mockImplementationOnce(() => {
+      throw new Error('Initial generator unavailable')
+    })
+
+    const { unmount } = renderGeoSudoku()
+    expect(
+      await screen.findByRole('alert', {}, { timeout: 8000 }),
+    ).toHaveTextContent(/initial generator unavailable/i)
+    expect(screen.getByRole('button', { name: /^start game$/i })).toBeInTheDocument()
+
+    // Retry initial generation -> clears alert and stays on READY
+    fireEvent.click(screen.getByRole('button', { name: /^retry$/i }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
+
+    // Advance 5s so timer is at 05:55 (355s remaining)
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(screen.getByLabelText(/time remaining: 355 seconds/i)).toHaveTextContent('05:55')
+
+    // 2. Next-level generation failure during automatic advancement
+    const round1 = deduceCorrectSymbolFromDomBoard()
+    const seenRound2Fingerprints: string[][] = []
+    genSpy.mockImplementation((levelNumber, runFingerprints = [], difficulty) => {
+      if (levelNumber === 2) {
+        seenRound2Fingerprints.push([...runFingerprints])
+        throw new Error('Round 2 generation failed')
+      }
+      return originalGenerate(levelNumber, runFingerprints, difficulty)
+    })
+
+    fireEvent.click(
+      screen.getByRole('button', { name: new RegExp(`choice \\d+: ${round1.label}`, 'i') }),
+    )
+    expect(screen.getByText('10 pts')).toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(AUTO_ADVANCE_DELAY_MS)
+    })
+
+    expect(screen.getByText('ROUND 02')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(/could not load round 2 puzzle/i)
+    // Last valid puzzle stays displayed rather than being replaced by an invalid puzzle
+    expect(
+      deduceCorrectSymbolFromDomBoard().boardSignature.replace(
+        /, selected [^|]+/,
+        ', missing symbol',
+      ),
+    ).toBe(round1.boardSignature)
+    // Choices must be disabled and score/timer preserved while generation error is active
+    const choiceBtnsDuringError = screen.getAllByRole('button', { name: /^choice \d+:/i })
+    expect(choiceBtnsDuringError.every((btn) => btn.hasAttribute('disabled'))).toBe(true)
+    expect(screen.getByText('10 pts')).toBeInTheDocument()
+
+    // Timer remains paused during failure
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+    expect(screen.getByLabelText(/time remaining: 355 seconds/i)).toHaveTextContent('05:55')
+
+    // Retry Round 2 -> succeeds without resetting timer, duplicating score, or committing invalid fingerprints
+    genSpy.mockImplementation((levelNumber, runFingerprints = [], difficulty) => {
+      if (levelNumber === 2) {
+        seenRound2Fingerprints.push([...runFingerprints])
+      }
+      return originalGenerate(levelNumber, runFingerprints, difficulty)
+    })
+    fireEvent.click(screen.getByRole('button', { name: /^retry$/i }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByText('ROUND 02')).toBeInTheDocument()
+    expect(screen.getByText('10 pts')).toBeInTheDocument()
+    // Failed attempt must not have added a second fingerprint before Retry
+    expect(seenRound2Fingerprints).toHaveLength(2)
+    expect(seenRound2Fingerprints[1]).toEqual(seenRound2Fingerprints[0])
+    // Timer resumes from 05:55 after successful retry
+    expect(screen.getByLabelText(/time remaining: 355 seconds/i)).toHaveTextContent('05:55')
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(screen.getByLabelText(/time remaining: 353 seconds/i)).toHaveTextContent('05:53')
+
+    // 3. Play Again generation failure -> preserves existing run summary, stats, and timer until Retry succeeds
+    fireEvent.click(screen.getByRole('button', { name: /end run/i }))
+    expect(screen.getByRole('button', { name: /play again/i })).toBeInTheDocument()
+    const statsBeforePlayAgain = loadEndlessRunStats('geo-sudoku')
+    expect(statsBeforePlayAgain.totalRuns).toBeGreaterThanOrEqual(1)
+    expect(statsBeforePlayAgain.bestScore).toBeGreaterThanOrEqual(10)
+
+    genSpy.mockImplementationOnce(() => {
+      throw new Error('Play again generation failed')
+    })
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/play again generation failed/i)
+    expect(screen.getByText('10 pts')).toBeInTheDocument()
+    expect(screen.getByLabelText(/time remaining: 353 seconds/i)).toHaveTextContent('05:53')
+
+    const callsBeforeRetry = genSpy.mock.calls.length
+    fireEvent.click(screen.getByRole('button', { name: /^retry$/i }))
+    expect(genSpy.mock.calls.length).toBe(callsBeforeRetry + 1)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByText('ROUND 01')).toBeInTheDocument()
+    expect(screen.getByText('0 pts')).toBeInTheDocument()
+    expect(screen.getByLabelText(/time remaining: 360 seconds/i)).toHaveTextContent('06:00')
+
+    // Unmounting does not trigger any extra generation attempts
+    const callsBeforeUnmount = genSpy.mock.calls.length
+    unmount()
+    expect(genSpy.mock.calls.length).toBe(callsBeforeUnmount)
+    genSpy.mockRestore()
+  })
 })

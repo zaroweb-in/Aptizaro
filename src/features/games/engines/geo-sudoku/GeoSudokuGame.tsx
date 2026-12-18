@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { Lightbulb, Play, Sparkles, Trophy } from 'lucide-react'
+import { AlertTriangle, Lightbulb, Play, RotateCw, Sparkles, Trophy } from 'lucide-react'
 import { AuthContext } from '@/features/auth/authContext'
 import { GameFeedback } from '@/features/games/components/GameFeedback'
 import { GameShell } from '@/features/games/components/GameShell'
@@ -31,6 +31,26 @@ import {
 } from '@/features/games/types'
 import { cn } from '@/lib/utils/cn'
 
+interface GeoSudokuLevelBundle {
+  puzzle: GeoSudokuPuzzle
+  scaling: GeoSudokuLevelScaling
+  difficulty: GeoSudokuDifficulty
+}
+
+interface PendingGenerationFailure {
+  levelNumber: number
+  resetRunHistory: boolean
+  context: 'initial' | 'start' | 'restart' | 'advance'
+  message: string
+}
+
+function formatGenerationError(error: unknown): string {
+  if (error instanceof Error && error.message.trim().length > 0) {
+    return error.message
+  }
+  return 'Unable to generate a validated Geo Sudoku puzzle right now.'
+}
+
 export function GeoSudokuGame() {
   const [savedStats, setSavedStats] = useState<EndlessRunStats>(() =>
     getSavedEndlessStats('geo-sudoku'),
@@ -40,35 +60,85 @@ export function GeoSudokuGame() {
     useCompletionStreakCelebration()
 
   const runFingerprintsRef = useRef<string[]>([])
-  const [levelBundle, setLevelBundle] = useState<{
-    puzzle: GeoSudokuPuzzle
-    scaling: GeoSudokuLevelScaling
-    difficulty: GeoSudokuDifficulty
-  }>(() => generateGeoSudokuLevelPuzzle(1, []))
+  const generationLockRef = useRef(false)
+  const [initialGeneration] = useState<{
+    bundle: GeoSudokuLevelBundle | null
+    failure: PendingGenerationFailure | null
+  }>(() => {
+    try {
+      const bundle = generateGeoSudokuLevelPuzzle(1, [])
+      return { bundle, failure: null }
+    } catch (error: unknown) {
+      return {
+        bundle: null,
+        failure: {
+          levelNumber: 1,
+          resetRunHistory: true,
+          context: 'initial',
+          message: formatGenerationError(error),
+        },
+      }
+    }
+  })
+  const [levelBundle, setLevelBundle] = useState<GeoSudokuLevelBundle | null>(
+    initialGeneration.bundle,
+  )
+  const [generationFailure, setGenerationFailure] = useState<PendingGenerationFailure | null>(
+    initialGeneration.failure,
+  )
+  const [isRetryingGeneration, setIsRetryingGeneration] = useState(false)
 
   const [selectedChoice, setSelectedChoice] = useState<GeoSymbolId | null>(null)
   const [choicePuzzleId, setChoicePuzzleId] = useState<string>('')
   const [instructionsOpen, setInstructionsOpen] = useState(false)
 
   const loadPuzzleForLevel = useCallback(
-    (nextLevelNumber: number, resetRunHistory = false) => {
-      const excludeFingerprints = resetRunHistory
-        ? [levelBundle.puzzle.fingerprint]
-        : [...runFingerprintsRef.current, levelBundle.puzzle.fingerprint]
-      const next = generateGeoSudokuLevelPuzzle(nextLevelNumber, excludeFingerprints)
-      runFingerprintsRef.current = resetRunHistory
-        ? [next.puzzle.fingerprint]
-        : [...runFingerprintsRef.current, next.puzzle.fingerprint]
-      setLevelBundle(next)
-      setSelectedChoice(null)
-      setChoicePuzzleId('')
+    (
+      nextLevelNumber: number,
+      resetRunHistory = false,
+      context: PendingGenerationFailure['context'] = 'advance',
+    ): boolean => {
+      if (generationLockRef.current) {
+        return false
+      }
+      generationLockRef.current = true
+      try {
+        const currentFingerprint = levelBundle?.puzzle.fingerprint
+        const excludeFingerprints = resetRunHistory
+          ? currentFingerprint
+            ? [currentFingerprint]
+            : []
+          : [
+              ...runFingerprintsRef.current,
+              ...(currentFingerprint ? [currentFingerprint] : []),
+            ]
+        const next = generateGeoSudokuLevelPuzzle(nextLevelNumber, excludeFingerprints)
+        runFingerprintsRef.current = resetRunHistory
+          ? [next.puzzle.fingerprint]
+          : [...runFingerprintsRef.current, next.puzzle.fingerprint]
+        setLevelBundle(next)
+        setGenerationFailure(null)
+        setSelectedChoice(null)
+        setChoicePuzzleId('')
+        return true
+      } catch (error: unknown) {
+        setGenerationFailure({
+          levelNumber: nextLevelNumber,
+          resetRunHistory,
+          context,
+          message: formatGenerationError(error),
+        })
+        return false
+      } finally {
+        generationLockRef.current = false
+      }
     },
-    [levelBundle.puzzle.fingerprint],
+    [levelBundle],
   )
 
   const handleAdvanceLevel = useCallback(
     (nextLevelNumber: number) => {
-      loadPuzzleForLevel(nextLevelNumber)
+      loadPuzzleForLevel(nextLevelNumber, false, 'advance')
     },
     [loadPuzzleForLevel],
   )
@@ -112,27 +182,32 @@ export function GeoSudokuGame() {
     onRunFinished: handleRunFinished,
   })
 
-  const currentPuzzle = levelBundle.puzzle
-  const currentScaling = levelBundle.scaling
+  const currentPuzzle = levelBundle?.puzzle ?? null
+  const currentScaling = levelBundle?.scaling ?? null
   const questionSnapshot = useMemo(
-    () => ({
-      game: 'geo-sudoku',
-      gridSize: currentPuzzle.gridSize,
-      symbolPool: currentPuzzle.symbolPool,
-      solutionGrid: currentPuzzle.solutionGrid,
-      puzzleGrid: currentPuzzle.puzzleGrid,
-      targetRow: currentPuzzle.targetRow,
-      targetCol: currentPuzzle.targetCol,
-      choices: currentPuzzle.choices,
-      rowEliminatedSymbols: currentPuzzle.rowEliminatedSymbols,
-      colEliminatedSymbols: currentPuzzle.colEliminatedSymbols,
-      explanation: currentPuzzle.explanation,
-    }),
+    () =>
+      currentPuzzle
+        ? {
+            game: 'geo-sudoku',
+            gridSize: currentPuzzle.gridSize,
+            symbolPool: currentPuzzle.symbolPool,
+            solutionGrid: currentPuzzle.solutionGrid,
+            puzzleGrid: currentPuzzle.puzzleGrid,
+            targetRow: currentPuzzle.targetRow,
+            targetCol: currentPuzzle.targetCol,
+            choices: currentPuzzle.choices,
+            rowEliminatedSymbols: currentPuzzle.rowEliminatedSymbols,
+            colEliminatedSymbols: currentPuzzle.colEliminatedSymbols,
+            explanation: currentPuzzle.explanation,
+          }
+        : undefined,
     [currentPuzzle],
   )
-  const displayedChoice = choicePuzzleId === currentPuzzle.puzzleId ? selectedChoice : null
+  const displayedChoice =
+    currentPuzzle && choicePuzzleId === currentPuzzle.puzzleId ? selectedChoice : null
 
   const isTimerRunning =
+    !generationFailure &&
     !session.isRunComplete &&
     !instructionsOpen &&
     (session.lifecycle === 'ACTIVE' ||
@@ -154,25 +229,66 @@ export function GeoSudokuGame() {
   })
 
   const handleStartGame = useCallback(() => {
+    if (isRetryingGeneration) return
     clearStreakCelebration()
     setIsNewBestScore(false)
-    loadPuzzleForLevel(1, true)
+    if (!loadPuzzleForLevel(1, true, 'start')) {
+      return
+    }
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.startRun()
-  }, [clearStreakCelebration, loadPuzzleForLevel, session, timer])
+  }, [clearStreakCelebration, isRetryingGeneration, loadPuzzleForLevel, session, timer])
 
   const handlePlayAgain = useCallback(() => {
+    if (isRetryingGeneration) return
     flushInterruptedBeforeRestart()
     clearStreakCelebration()
     setIsNewBestScore(false)
-    loadPuzzleForLevel(1, true)
+    if (!loadPuzzleForLevel(1, true, 'restart')) {
+      return
+    }
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.restartRun(true)
-  }, [clearStreakCelebration, flushInterruptedBeforeRestart, loadPuzzleForLevel, session, timer])
+  }, [
+    clearStreakCelebration,
+    flushInterruptedBeforeRestart,
+    isRetryingGeneration,
+    loadPuzzleForLevel,
+    session,
+    timer,
+  ])
+
+  const handleRetryGeneration = useCallback(() => {
+    if (!generationFailure || isRetryingGeneration || generationLockRef.current) return
+    setIsRetryingGeneration(true)
+    try {
+      const { levelNumber, resetRunHistory, context } = generationFailure
+      const loaded = loadPuzzleForLevel(levelNumber, resetRunHistory, context)
+      if (!loaded) return
+
+      if (context === 'start') {
+        timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
+        session.startRun()
+      } else if (context === 'restart') {
+        timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
+        session.restartRun(true)
+      }
+    } finally {
+      setIsRetryingGeneration(false)
+    }
+  }, [generationFailure, isRetryingGeneration, loadPuzzleForLevel, session, timer])
 
   const handleSelectChoice = useCallback(
     (symbolId: GeoSymbolId) => {
-      if (session.lifecycle !== 'ACTIVE') return
+      if (
+        session.lifecycle !== 'ACTIVE' ||
+        generationFailure ||
+        !currentPuzzle ||
+        !levelBundle ||
+        !questionSnapshot
+      ) {
+        return
+      }
       setSelectedChoice(symbolId)
       setChoicePuzzleId(currentPuzzle.puzzleId)
       const isCorrect = symbolId === currentPuzzle.correctAnswer
@@ -192,9 +308,9 @@ export function GeoSudokuGame() {
       })
     },
     [
-      currentPuzzle.correctAnswer,
-      currentPuzzle.puzzleId,
-      levelBundle.difficulty,
+      currentPuzzle,
+      generationFailure,
+      levelBundle,
       questionSnapshot,
       session,
       timer.elapsedSeconds,
@@ -202,14 +318,27 @@ export function GeoSudokuGame() {
   )
 
   const handleHint = useCallback(() => {
-    if (session.lifecycle !== 'ACTIVE' || session.usedHintInRound || !currentScaling.hintAllowed) {
+    if (
+      session.lifecycle !== 'ACTIVE' ||
+      generationFailure ||
+      session.usedHintInRound ||
+      !currentScaling?.hintAllowed
+    ) {
       return
     }
     session.markHintUsed()
-  }, [currentScaling.hintAllowed, session])
+  }, [currentScaling, generationFailure, session])
 
   const handleSkip = useCallback(() => {
-    if (session.lifecycle !== 'ACTIVE') return
+    if (
+      session.lifecycle !== 'ACTIVE' ||
+      generationFailure ||
+      !currentPuzzle ||
+      !levelBundle ||
+      !questionSnapshot
+    ) {
+      return
+    }
     setSelectedChoice(null)
     setChoicePuzzleId(currentPuzzle.puzzleId)
     session.submitAnswer(currentPuzzle.puzzleId, null, 'skipped', timer.elapsedSeconds, {
@@ -226,9 +355,9 @@ export function GeoSudokuGame() {
       }),
     })
   }, [
-    currentPuzzle.correctAnswer,
-    currentPuzzle.puzzleId,
-    levelBundle.difficulty,
+    currentPuzzle,
+    generationFailure,
+    levelBundle,
     questionSnapshot,
     session,
     timer.elapsedSeconds,
@@ -239,7 +368,12 @@ export function GeoSudokuGame() {
   }, [session, timer.elapsedSeconds])
 
   useEffect(() => {
-    if (session.lifecycle !== 'ACTIVE' || instructionsOpen) {
+    if (
+      session.lifecycle !== 'ACTIVE' ||
+      instructionsOpen ||
+      generationFailure ||
+      !currentPuzzle
+    ) {
       return
     }
 
@@ -260,21 +394,23 @@ export function GeoSudokuGame() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [currentPuzzle.choices, handleSelectChoice, instructionsOpen, session.lifecycle])
+  }, [currentPuzzle, generationFailure, handleSelectChoice, instructionsOpen, session.lifecycle])
 
   const showFeedback = session.lifecycle === 'SUBMITTED' || session.lifecycle === 'SCORED'
   const lastResult = session.lastResult
 
-  const canUseHint = !session.usedHintInRound && currentScaling.hintAllowed
+  const canUseHint = Boolean(
+    !generationFailure && !session.usedHintInRound && currentScaling?.hintAllowed,
+  )
   const firstEliminatedSymbol =
-    currentPuzzle.rowEliminatedSymbols[0] ?? currentPuzzle.colEliminatedSymbols[0]
+    currentPuzzle?.rowEliminatedSymbols[0] ?? currentPuzzle?.colEliminatedSymbols[0]
 
   return (
     <GameShell
       title="Geo Sudoku"
       category="Quantitative aptitude"
       levelNumber={session.currentLevelNumber}
-      difficulty={levelBundle.difficulty}
+      difficulty={levelBundle?.difficulty ?? 'easy'}
       highestLevelSaved={savedStats.highestLevelReached}
       secondsRemaining={timer.secondsRemaining}
       totalDurationSeconds={STANDARD_RUN_DURATION_SECONDS}
@@ -285,7 +421,7 @@ export function GeoSudokuGame() {
       savedHighestLevel={savedStats.highestLevelReached}
       streakCelebration={streakCelebration}
       canUseHint={canUseHint}
-      isSessionComplete={session.isRunComplete}
+      isSessionComplete={session.isRunComplete && generationFailure?.context !== 'restart'}
       instructionsOpen={instructionsOpen}
       onOpenInstructions={() => setInstructionsOpen(true)}
       onCloseInstructions={() => setInstructionsOpen(false)}
@@ -324,6 +460,38 @@ export function GeoSudokuGame() {
         </>
       }
     >
+      {generationFailure && (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-xs text-[var(--danger)]"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <div>
+              <p className="font-medium">
+                {generationFailure.context === 'advance'
+                  ? `Could not load Round ${generationFailure.levelNumber} puzzle.`
+                  : 'Could not generate a Geo Sudoku puzzle.'}
+              </p>
+              <p className="mt-0.5 opacity-90">{generationFailure.message}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={isRetryingGeneration}
+            aria-busy={isRetryingGeneration}
+            onClick={handleRetryGeneration}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-55"
+          >
+            <RotateCw
+              className={cn('size-3.5', isRetryingGeneration && 'animate-spin')}
+              aria-hidden="true"
+            />
+            <span>{isRetryingGeneration ? 'Retrying...' : 'Retry'}</span>
+          </button>
+        </div>
+      )}
+
       {session.lifecycle === 'READY' ? (
         <div className="mx-auto max-w-2xl rounded-lg border border-[var(--border)] bg-[var(--bg)] p-6 text-center sm:p-8">
           <span className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
@@ -387,7 +555,7 @@ export function GeoSudokuGame() {
             </button>
           </div>
         </div>
-      ) : (
+      ) : currentPuzzle && currentScaling ? (
         <div className="grid gap-6 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
           <GeoSudokuBoard
             puzzle={currentPuzzle}
@@ -429,10 +597,10 @@ export function GeoSudokuGame() {
                 const showWrong = showFeedback && isSelected && !isCorrectChoice
 
                 return (
-                  <button
+                    <button
                     key={symbolId}
                     type="button"
-                    disabled={session.lifecycle !== 'ACTIVE'}
+                    disabled={session.lifecycle !== 'ACTIVE' || Boolean(generationFailure)}
                     aria-pressed={isSelected}
                     aria-label={`Choice ${index + 1}: ${meta.label}`}
                     onClick={() => handleSelectChoice(symbolId)}
@@ -501,7 +669,7 @@ export function GeoSudokuGame() {
             )}
           </div>
         </div>
-      )}
+      ) : null}
     </GameShell>
   )
 }

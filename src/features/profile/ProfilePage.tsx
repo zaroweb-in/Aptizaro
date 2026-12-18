@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { CheckCircle2, Loader2, LogOut, Pencil, ShieldCheck, X } from 'lucide-react'
+import { CheckCircle2, Loader2, LogOut, Pencil, RefreshCw, ShieldCheck, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { Badge } from '@/components/ui/Badge'
@@ -10,7 +10,13 @@ import { FormInput } from '@/components/ui/FormInput'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { useAuth } from '@/features/auth/useAuth'
-import { APTI_AVATARS, toStoredAvatarUrl, type AptiAvatarId } from '@/features/profile/avatars'
+import {
+  APTI_AVATARS,
+  sanitizeExternalAvatarUrl,
+  toStoredAvatarUrl,
+  type AptiAvatarId,
+} from '@/features/profile/avatars'
+import { extractGoogleAvatarUrl, isGoogleAccount } from '@/features/profile/identity'
 import { updateMyProfile } from '@/features/profile/profileService'
 import { notifyProfileUpdated, useProfileIdentity } from '@/features/profile/useProfileIdentity'
 import { ProfileStreaksSection } from '@/features/streaks/ProfileStreaksSection'
@@ -18,7 +24,7 @@ import { SeoHead } from '@/features/seo/SeoHead'
 import { cn } from '@/lib/utils/cn'
 
 export function ProfilePage() {
-  const { user, signOut } = useAuth()
+  const { user, signOut, switchGoogleAccount, refreshUser } = useAuth()
   const {
     profile,
     setProfile,
@@ -35,6 +41,11 @@ export function ProfilePage() {
   const [draftAvatarId, setDraftAvatarId] = useState<AptiAvatarId | null>(null)
   const [draftUseGooglePhoto, setDraftUseGooglePhoto] = useState<boolean | null>(null)
   const [saving, setSaving] = useState(false)
+  const [refreshingGooglePhoto, setRefreshingGooglePhoto] = useState(false)
+  const [switchingAccount, setSwitchingAccount] = useState(false)
+  const [photoLoadedUrl, setPhotoLoadedUrl] = useState<string | null>(null)
+  const [photoErrorUrl, setPhotoErrorUrl] = useState<string | null>(null)
+  const [photoRetryKey, setPhotoRetryKey] = useState(0)
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [signingOut, setSigningOut] = useState(false)
@@ -43,6 +54,7 @@ export function ProfilePage() {
     return null
   }
 
+  const isGoogleUser = isGoogleAccount(user)
   const displayNameInput =
     draftNameState && draftNameState.userId === user.id
       ? draftNameState.value
@@ -54,6 +66,13 @@ export function ProfilePage() {
   const effectiveUseGooglePhoto = isEditingProfile
     ? Boolean(draftUseGooglePhoto && identity.googleAvatarUrl)
     : identity.avatarSource === 'google'
+  const activeGooglePhotoUrl = effectiveUseGooglePhoto
+    ? (identity.googleAvatarUrl ?? identity.avatar.photoUrl ?? null)
+    : null
+  const isPhotoLoadFailed = Boolean(activeGooglePhotoUrl && photoErrorUrl === activeGooglePhotoUrl)
+  const isPhotoLoaded = Boolean(
+    activeGooglePhotoUrl && photoLoadedUrl === activeGooglePhotoUrl && !isPhotoLoadFailed,
+  )
 
   function handleStartEdit() {
     if (!user || !identity) return
@@ -131,6 +150,70 @@ export function ProfilePage() {
     navigate('/login', { replace: true })
   }
 
+  async function handleSwitchGoogleAccount() {
+    setSaveError(null)
+    setSaveSuccess(null)
+    setSwitchingAccount(true)
+    try {
+      const result = await switchGoogleAccount('/profile')
+      if (result.error) {
+        setSaveError(result.error)
+        setSwitchingAccount(false)
+      }
+    } catch (error: unknown) {
+      setSaveError(
+        error instanceof Error ? error.message : 'Unable to switch Google account right now.',
+      )
+      setSwitchingAccount(false)
+    }
+  }
+
+  async function handleUseOrRefreshGooglePhoto() {
+    if (!user || !identity) return
+    setSaveError(null)
+    setSaveSuccess(null)
+    setRefreshingGooglePhoto(true)
+    try {
+      const latestUser = await refreshUser()
+      if (!latestUser) {
+        setSaveError('Unable to refresh your Google account right now. Please try again.')
+        return
+      }
+
+      const latestGoogleUrl = sanitizeExternalAvatarUrl(extractGoogleAvatarUrl(latestUser))
+      if (!latestGoogleUrl) {
+        setSaveError(
+          'No valid HTTPS Google profile photo URL is available for this Google account.',
+        )
+        return
+      }
+
+      const alreadyPersisted =
+        profile?.avatar_url === latestGoogleUrl && profile?.avatar_source === 'google'
+
+      if (!alreadyPersisted) {
+        const updated = await updateMyProfile(user.id, {
+          avatar_url: latestGoogleUrl,
+          avatar_source: 'google',
+        })
+        setProfile(updated)
+        notifyProfileUpdated(updated)
+      }
+
+      setDraftUseGooglePhoto(true)
+      setPhotoErrorUrl(null)
+      setPhotoLoadedUrl(null)
+      setPhotoRetryKey((prev) => prev + 1)
+      setSaveSuccess('Google profile photo refreshed.')
+    } catch (error: unknown) {
+      setSaveError(
+        error instanceof Error ? error.message : 'Could not refresh your Google profile photo.',
+      )
+    } finally {
+      setRefreshingGooglePhoto(false)
+    }
+  }
+
   return (
     <>
       <SeoHead
@@ -147,14 +230,38 @@ export function ProfilePage() {
             title="Your AptiZaro account"
             description="View your account identity, daily streaks, and edit your display name or geometric emblem."
             action={
-              <Button variant="outline" size="sm" onClick={handleSignOut} disabled={signingOut}>
-                {signingOut ? (
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <LogOut className="size-3.5" aria-hidden="true" />
+              <div className="flex flex-wrap items-center gap-2">
+                {isGoogleUser && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSwitchGoogleAccount}
+                    disabled={switchingAccount || signingOut}
+                  >
+                    {switchingAccount ? (
+                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <RefreshCw className="size-3.5" aria-hidden="true" />
+                    )}
+                    <span>
+                      {switchingAccount ? 'Switching account...' : 'Switch Google account'}
+                    </span>
+                  </Button>
                 )}
-                <span>{signingOut ? 'Signing out...' : 'Sign out'}</span>
-              </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSignOut}
+                  disabled={signingOut || switchingAccount}
+                >
+                  {signingOut ? (
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <LogOut className="size-3.5" aria-hidden="true" />
+                  )}
+                  <span>{signingOut ? 'Signing out...' : 'Sign out'}</span>
+                </Button>
+              </div>
             }
           />
 
@@ -168,9 +275,18 @@ export function ProfilePage() {
                   <div className="flex items-center gap-4">
                     <UserAvatar
                       avatar={displayedAvatar}
-                      photoUrl={effectiveUseGooglePhoto ? identity.googleAvatarUrl : null}
+                      photoUrl={activeGooglePhotoUrl}
+                      photoRetryKey={photoRetryKey}
                       size="xl"
                       label={`${identity.displayName} avatar`}
+                      onPhotoLoad={(url) => {
+                        setPhotoErrorUrl((prev) => (prev === url ? null : prev))
+                        setPhotoLoadedUrl(url)
+                      }}
+                      onPhotoError={(url) => {
+                        setPhotoLoadedUrl((prev) => (prev === url ? null : prev))
+                        setPhotoErrorUrl(url)
+                      }}
                     />
                     <div>
                       <h2 className="font-display text-2xl font-normal text-[var(--text)]">
@@ -183,7 +299,11 @@ export function ProfilePage() {
                       )}
                       <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
                         Avatar:{' '}
-                        {effectiveUseGooglePhoto ? 'Google profile photo' : displayedAvatar.name}
+                        {effectiveUseGooglePhoto
+                          ? isPhotoLoadFailed
+                            ? `${displayedAvatar.name} (Google photo unavailable — using fallback)`
+                            : 'Google profile photo'
+                          : displayedAvatar.name}
                       </p>
                     </div>
                   </div>
@@ -258,12 +378,13 @@ export function ProfilePage() {
                         </Badge>
                       </div>
 
-                      {identity.googleAvatarUrl && (
+                      {(isGoogleUser || identity.googleAvatarUrl) && (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--bg)] p-3">
                           <div className="flex items-center gap-3">
                             <UserAvatar
                               avatar={identity.avatar}
                               photoUrl={identity.googleAvatarUrl}
+                              photoRetryKey={photoRetryKey}
                               size="sm"
                               label="Google profile photo"
                             />
@@ -272,25 +393,42 @@ export function ProfilePage() {
                                 Google profile photo
                               </p>
                               <p className="text-[11px] text-[var(--text-muted)]">
-                                {effectiveUseGooglePhoto
-                                  ? 'Currently active from your Google account.'
-                                  : 'Switch back to your Google account picture.'}
+                                {!identity.googleAvatarUrl
+                                  ? 'No Google profile photo URL is currently available from your Google account.'
+                                  : isPhotoLoadFailed
+                                    ? 'Google photo could not be loaded. Showing your geometric fallback avatar.'
+                                    : effectiveUseGooglePhoto && isPhotoLoaded
+                                      ? 'Currently active from your Google account.'
+                                      : effectiveUseGooglePhoto
+                                        ? 'Selected from your Google account. Click refresh to reload.'
+                                        : 'Switch back to your Google account picture.'}
                               </p>
                             </div>
                           </div>
                           <button
                             type="button"
-                            aria-pressed={effectiveUseGooglePhoto}
-                            disabled={saving}
-                            onClick={() => setDraftUseGooglePhoto(true)}
+                            aria-pressed={effectiveUseGooglePhoto && !isPhotoLoadFailed}
+                            disabled={saving || refreshingGooglePhoto}
+                            onClick={handleUseOrRefreshGooglePhoto}
                             className={cn(
-                              'rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-55',
-                              effectiveUseGooglePhoto
-                                ? 'border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--accent-text)]'
+                              'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-55',
+                              effectiveUseGooglePhoto && !isPhotoLoadFailed
+                                ? 'border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--accent-text)] hover:opacity-90'
                                 : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]',
                             )}
                           >
-                            {effectiveUseGooglePhoto ? 'Using Google photo' : 'Use Google photo'}
+                            {refreshingGooglePhoto && (
+                              <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                            )}
+                            <span>
+                              {refreshingGooglePhoto
+                                ? 'Refreshing Google photo...'
+                                : isPhotoLoadFailed
+                                  ? 'Retry Google photo'
+                                  : effectiveUseGooglePhoto
+                                    ? 'Refresh Google photo'
+                                    : 'Use Google photo'}
+                            </span>
                           </button>
                         </div>
                       )}

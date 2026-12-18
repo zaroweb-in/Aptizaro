@@ -32,6 +32,17 @@ function getMetadataDisplayName(user: User): string | null {
   return null
 }
 
+export function isGoogleAccount(user: User): boolean {
+  if (user.app_metadata?.provider === 'google') return true
+  if (
+    Array.isArray(user.app_metadata?.providers) &&
+    user.app_metadata.providers.includes('google')
+  ) {
+    return true
+  }
+  return Boolean(user.identities?.some((identity) => identity?.provider === 'google'))
+}
+
 export function extractGoogleAvatarUrl(user: User): string | null {
   const meta = user.user_metadata
   if (meta && typeof meta === 'object') {

@@ -40,6 +40,8 @@ const testAuthValue: AuthContextValue = {
   signInWithEmail: vi.fn().mockResolvedValue({ error: null }),
   signUpWithEmail: vi.fn().mockResolvedValue({ error: null, needsEmailConfirmation: true }),
   signInWithGoogle: vi.fn().mockResolvedValue({ error: null }),
+  switchGoogleAccount: vi.fn().mockResolvedValue({ error: null }),
+  refreshUser: vi.fn().mockResolvedValue(testUser),
   sendPasswordResetEmail: vi.fn().mockResolvedValue({ error: null }),
   updatePassword: vi.fn().mockResolvedValue({ error: null }),
   signOut: vi.fn().mockResolvedValue({ error: null }),
@@ -163,7 +165,9 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
     expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
 
     // Verify 4-column CSS grid digit layout on first selectable choice card (zero overlap / non-absolute)
-    const firstChoiceGrid = screen.getByTestId(/choice-digits-L\d+-1/)
+    const choiceGrids = screen.getAllByTestId(/^choice-digits-L\d+-1$/)
+    expect(choiceGrids.length).toBeGreaterThanOrEqual(1)
+    const firstChoiceGrid = choiceGrids[0]!
     expect(firstChoiceGrid.className).toContain('grid-cols-4')
     expect(firstChoiceGrid.querySelectorAll('span')).toHaveLength(4)
 

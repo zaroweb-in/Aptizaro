@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import type { Session, User } from '@supabase/supabase-js'
 import {
   AuthContext,
   formatAuthError,
@@ -109,16 +109,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
   )
 
   const signInWithGoogle = useCallback(
-    async (redirectPath = '/profile'): Promise<AuthActionResult> => {
+    async (
+      redirectPath = '/profile',
+      options?: { promptSelectAccount?: boolean },
+    ): Promise<AuthActionResult> => {
       if (!supabase) {
         return { error: supabaseConfigError ?? 'Supabase is not configured.' }
       }
 
       const safeTarget = redirectPath.startsWith('/') ? redirectPath : '/profile'
+      const promptSelectAccount = options?.promptSelectAccount ?? false
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: `${window.location.origin}${safeTarget}`,
+          ...(promptSelectAccount ? { queryParams: { prompt: 'select_account' } } : {}),
         },
       })
 
@@ -126,6 +131,37 @@ export function AuthProvider({ children }: AuthProviderProps) {
     },
     [],
   )
+
+  const switchGoogleAccount = useCallback(
+    async (redirectPath = '/profile'): Promise<AuthActionResult> => {
+      if (!supabase) {
+        return { error: supabaseConfigError ?? 'Supabase is not configured.' }
+      }
+
+      const { error: signOutError } = await supabase.auth.signOut()
+      if (signOutError) {
+        return { error: formatAuthError(signOutError) }
+      }
+
+      return signInWithGoogle(redirectPath, { promptSelectAccount: true })
+    },
+    [signInWithGoogle],
+  )
+
+  const refreshUser = useCallback(async (): Promise<User | null> => {
+    if (!supabase) {
+      return null
+    }
+
+    const { data, error } = await supabase.auth.getUser()
+    if (error || !data.user) {
+      return null
+    }
+
+    const refreshedUser = data.user
+    setSession((prev) => (prev ? { ...prev, user: refreshedUser } : prev))
+    return refreshedUser
+  }, [])
 
   const sendPasswordResetEmail = useCallback(async (email: string): Promise<AuthActionResult> => {
     if (!supabase) {
@@ -172,6 +208,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       signInWithEmail,
       signUpWithEmail,
       signInWithGoogle,
+      switchGoogleAccount,
+      refreshUser,
       sendPasswordResetEmail,
       updatePassword,
       signOut,
@@ -183,6 +221,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       signInWithEmail,
       signUpWithEmail,
       signInWithGoogle,
+      switchGoogleAccount,
+      refreshUser,
       sendPasswordResetEmail,
       updatePassword,
       signOut,

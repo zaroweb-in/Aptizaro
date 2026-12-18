@@ -24,7 +24,12 @@ export interface AuthContextValue {
   configError: string | null
   signInWithEmail: (email: string, password: string) => Promise<AuthActionResult>
   signUpWithEmail: (payload: SignUpPayload) => Promise<SignUpResult>
-  signInWithGoogle: (redirectPath?: string) => Promise<AuthActionResult>
+  signInWithGoogle: (
+    redirectPath?: string,
+    options?: { promptSelectAccount?: boolean },
+  ) => Promise<AuthActionResult>
+  switchGoogleAccount: (redirectPath?: string) => Promise<AuthActionResult>
+  refreshUser: () => Promise<User | null>
   sendPasswordResetEmail: (email: string) => Promise<AuthActionResult>
   updatePassword: (newPassword: string) => Promise<AuthActionResult>
   signOut: () => Promise<AuthActionResult>
