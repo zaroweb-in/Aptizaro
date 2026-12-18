@@ -1,5 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import {
+  getDefaultAvatarForUser,
   parseStoredAvatarId,
   resolveUserAvatar,
   sanitizeExternalAvatarUrl,
@@ -68,6 +69,17 @@ function computeInitials(name: string): string {
   return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase()
 }
 
+export function isCustomAvatarSelection(
+  userId: string,
+  profile: Pick<Profile, 'avatar_url' | 'avatar_source'> | null | undefined,
+): boolean {
+  if (!profile) return false
+  if (profile.avatar_source === 'custom') return true
+  if (profile.avatar_source === 'google' || profile.avatar_source === 'default') return false
+  const storedId = parseStoredAvatarId(profile.avatar_url)
+  return storedId !== null && storedId !== getDefaultAvatarForUser(userId).id
+}
+
 export function resolveAuthenticatedUserIdentity(
   user: User,
   profile: Profile | null | undefined,
@@ -85,9 +97,15 @@ export function resolveAuthenticatedUserIdentity(
 
   const googleAvatarUrl = extractGoogleAvatarUrl(user)
   const storedCustomId = parseStoredAvatarId(profile?.avatar_url)
-  const avatar = resolveUserAvatar(user.id, profile?.avatar_url, googleAvatarUrl)
+  const isCustom = isCustomAvatarSelection(user.id, profile)
+  const effectiveProfileAvatarUrl = !isCustom && storedCustomId !== null ? null : profile?.avatar_url
+  const avatar = resolveUserAvatar(
+    user.id,
+    effectiveProfileAvatarUrl,
+    isCustom ? null : googleAvatarUrl,
+  )
 
-  const avatarSource: UserAvatarSource = storedCustomId
+  const avatarSource: UserAvatarSource = isCustom
     ? 'custom'
     : avatar.photoUrl
       ? 'google'

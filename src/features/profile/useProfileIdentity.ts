@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/features/auth/useAuth'
-import { parseStoredAvatarId } from '@/features/profile/avatars'
 import {
   extractGoogleAvatarUrl,
+  isCustomAvatarSelection,
   resolveAuthenticatedUserIdentity,
 } from '@/features/profile/identity'
 import { getMyProfile, updateMyProfile } from '@/features/profile/profileService'
@@ -42,14 +42,17 @@ export function useProfileIdentity() {
         if (
           loaded &&
           googleAvatarUrl &&
-          !parseStoredAvatarId(loaded.avatar_url) &&
-          loaded.avatar_url !== googleAvatarUrl
+          !isCustomAvatarSelection(userId, loaded) &&
+          (loaded.avatar_url !== googleAvatarUrl || loaded.avatar_source !== 'google')
         ) {
           const syncKey = `${userId}:${googleAvatarUrl}`
           if (syncedAvatarKeyRef.current !== syncKey) {
             syncedAvatarKeyRef.current = syncKey
             try {
-              const updated = await updateMyProfile(userId, { avatar_url: googleAvatarUrl })
+              const updated = await updateMyProfile(userId, {
+                avatar_url: googleAvatarUrl,
+                avatar_source: 'google',
+              })
               if (active) {
                 setProfile(updated)
                 notifyProfileUpdated(updated)

@@ -8,7 +8,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Navbar } from '@/components/layout/Navbar'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import { AuthContext, type AuthContextValue } from '@/features/auth/authContext'
-import { APTI_AVATARS, sanitizeExternalAvatarUrl } from '@/features/profile/avatars'
+import {
+  APTI_AVATARS,
+  getDefaultAvatarForUser,
+  sanitizeExternalAvatarUrl,
+  toStoredAvatarUrl,
+} from '@/features/profile/avatars'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { ThemeProvider } from '@/features/theme/ThemeContext'
 import { THEME_STORAGE_KEY } from '@/features/theme/themeState'
@@ -89,13 +94,21 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
     hoisted.updateMyProfile.mockImplementation(
       async (
         _userId: string,
-        updates: { display_name?: string | null; avatar_url?: string | null },
+        updates: {
+          display_name?: string | null
+          avatar_url?: string | null
+          avatar_source?: 'default' | 'custom' | 'google'
+        },
       ) => {
         hoisted.profile = {
           ...hoisted.profile,
           display_name: updates.display_name ?? hoisted.profile.display_name,
           avatar_url:
             updates.avatar_url !== undefined ? updates.avatar_url : hoisted.profile.avatar_url,
+          avatar_source:
+            updates.avatar_source !== undefined
+              ? updates.avatar_source
+              : hoisted.profile.avatar_source,
           updated_at: '2026-12-16T11:00:00.000Z',
         }
         return hoisted.profile
@@ -251,6 +264,7 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
       expect(hoisted.updateMyProfile).toHaveBeenCalledWith('user-profile-1', {
         display_name: 'AaravUpdated',
         avatar_url: 'aptizaro:avatar:az-avatar-05',
+        avatar_source: 'custom',
       })
     })
 
@@ -304,6 +318,7 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
     await waitFor(() => {
       expect(hoisted.updateMyProfile).toHaveBeenCalledWith('user-google-1', {
         avatar_url: googlePhotoUrl,
+        avatar_source: 'google',
       })
     })
 
@@ -336,6 +351,7 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
       expect(hoisted.updateMyProfile).toHaveBeenCalledWith('user-google-1', {
         display_name: 'Google Player',
         avatar_url: 'aptizaro:avatar:az-avatar-01',
+        avatar_source: 'custom',
       })
     })
     unmount()
@@ -364,6 +380,7 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
       expect(hoisted.updateMyProfile).toHaveBeenCalledWith('user-google-1', {
         display_name: 'Google Player',
         avatar_url: googlePhotoUrl,
+        avatar_source: 'google',
       })
     })
 
@@ -378,5 +395,154 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
       'data-avatar-source',
       'builtin',
     )
+  })
+
+  it('syncs existing Google users who have an auto-assigned default built-in avatar, while preserving custom selections and email/password users', async () => {
+    const googlePhotoUrl = 'https://lh3.googleusercontent.com/a/existing-google=s96-c'
+    const existingGoogleUser = {
+      id: 'user-existing-google-1',
+      email: 'existing-google@example.com',
+      user_metadata: {
+        full_name: 'Existing Google',
+        avatar_url: googlePhotoUrl,
+      },
+      app_metadata: { provider: 'google', providers: ['google'] },
+    } as unknown as User
+
+    const deterministicDefaultId = getDefaultAvatarForUser(existingGoogleUser.id).id
+
+    // Case 1: Existing Google user with auto-assigned default built-in avatar and avatar_source='default'
+    hoisted.profile = {
+      id: existingGoogleUser.id,
+      display_name: 'Existing Google',
+      avatar_url: toStoredAvatarUrl(deterministicDefaultId),
+      avatar_source: 'default',
+      created_at: '2026-12-01T10:00:00.000Z',
+      updated_at: '2026-12-01T10:00:00.000Z',
+      current_streak: 2,
+      longest_streak: 5,
+      last_activity_date: '2026-12-16',
+      streak_timezone: 'Asia/Kolkata',
+    }
+
+    const firstRender = render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <AuthContext.Provider value={makeAuthValue(existingGoogleUser)}>
+            <Navbar />
+            <ProfilePage />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    await screen.findByText(/avatar: google profile photo/i)
+    await waitFor(() => {
+      expect(hoisted.updateMyProfile).toHaveBeenCalledWith(existingGoogleUser.id, {
+        avatar_url: googlePhotoUrl,
+        avatar_source: 'google',
+      })
+    })
+    firstRender.unmount()
+
+    // Case 2: Pre-migration DB row (avatar_source undefined) with auto-assigned deterministic default avatar
+    hoisted.updateMyProfile.mockClear()
+    hoisted.profile = {
+      id: existingGoogleUser.id,
+      display_name: 'Existing Google',
+      avatar_url: toStoredAvatarUrl(deterministicDefaultId),
+      created_at: '2026-12-01T10:00:00.000Z',
+      updated_at: '2026-12-01T10:00:00.000Z',
+      current_streak: 2,
+      longest_streak: 5,
+      last_activity_date: '2026-12-16',
+      streak_timezone: 'Asia/Kolkata',
+    }
+
+    const secondRender = render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <AuthContext.Provider value={makeAuthValue(existingGoogleUser)}>
+            <ProfilePage />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    await screen.findByText(/avatar: google profile photo/i)
+    await waitFor(() => {
+      expect(hoisted.updateMyProfile).toHaveBeenCalledWith(existingGoogleUser.id, {
+        avatar_url: googlePhotoUrl,
+        avatar_source: 'google',
+      })
+    })
+    secondRender.unmount()
+
+    // Case 3: Existing Google user who intentionally selected a built-in avatar (avatar_source='custom')
+    hoisted.updateMyProfile.mockClear()
+    hoisted.profile = {
+      id: existingGoogleUser.id,
+      display_name: 'Existing Google',
+      avatar_url: toStoredAvatarUrl(deterministicDefaultId),
+      avatar_source: 'custom',
+      created_at: '2026-12-01T10:00:00.000Z',
+      updated_at: '2026-12-01T10:00:00.000Z',
+      current_streak: 2,
+      longest_streak: 5,
+      last_activity_date: '2026-12-16',
+      streak_timezone: 'Asia/Kolkata',
+    }
+
+    const thirdRender = render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <AuthContext.Provider value={makeAuthValue(existingGoogleUser)}>
+            <ProfilePage />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    await screen.findByText(/avatar:/i)
+    expect(screen.queryByText(/avatar: google profile photo/i)).not.toBeInTheDocument()
+    expect(hoisted.updateMyProfile).not.toHaveBeenCalled()
+    thirdRender.unmount()
+
+    // Case 4: Email/password user keeps built-in avatar without syncing any external URL
+    hoisted.updateMyProfile.mockClear()
+    const emailUser = {
+      id: 'user-email-1',
+      email: 'email-player@example.com',
+      user_metadata: { display_name: 'Email Player' },
+      app_metadata: { provider: 'email', providers: ['email'] },
+    } as unknown as User
+    hoisted.profile = {
+      id: emailUser.id,
+      display_name: 'Email Player',
+      avatar_url: 'aptizaro:avatar:az-avatar-04',
+      avatar_source: 'custom',
+      created_at: '2026-12-01T10:00:00.000Z',
+      updated_at: '2026-12-01T10:00:00.000Z',
+      current_streak: 0,
+      longest_streak: 0,
+      last_activity_date: null,
+      streak_timezone: 'Asia/Kolkata',
+    }
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <AuthContext.Provider value={makeAuthValue(emailUser)}>
+            <ProfilePage />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+
+    await screen.findByText(/email-player@example.com/i)
+    const emailAvatar = screen.getByRole('img', { name: /email player avatar/i })
+    expect(emailAvatar).toHaveAttribute('data-avatar-id', 'az-avatar-04')
+    expect(emailAvatar).toHaveAttribute('data-avatar-source', 'builtin')
+    expect(hoisted.updateMyProfile).not.toHaveBeenCalled()
   })
 })

@@ -8,6 +8,7 @@ export interface Database {
           id: string
           display_name: string | null
           avatar_url: string | null
+          avatar_source?: 'default' | 'custom' | 'google'
           current_streak: number
           longest_streak: number
           last_activity_date: string | null
@@ -19,6 +20,7 @@ export interface Database {
           id: string
           display_name?: string | null
           avatar_url?: string | null
+          avatar_source?: 'default' | 'custom' | 'google'
           current_streak?: number
           longest_streak?: number
           last_activity_date?: string | null
@@ -30,6 +32,7 @@ export interface Database {
           id?: string
           display_name?: string | null
           avatar_url?: string | null
+          avatar_source?: 'default' | 'custom' | 'google'
           created_at?: string
           updated_at?: string
         }

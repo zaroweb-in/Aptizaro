@@ -93,6 +93,8 @@ export function ProfilePage() {
       draftUseGooglePhoto && identity.googleAvatarUrl
         ? identity.googleAvatarUrl
         : toStoredAvatarUrl(selectedAvatarId)
+    const nextAvatarSource =
+      draftUseGooglePhoto && identity.googleAvatarUrl ? ('google' as const) : ('custom' as const)
 
     const avatarChanged = draftUseGooglePhoto
       ? identity.avatarSource !== 'google' || profile?.avatar_url !== identity.googleAvatarUrl
@@ -102,7 +104,9 @@ export function ProfilePage() {
     try {
       const updated = await updateMyProfile(user.id, {
         display_name: trimmed.length > 0 ? trimmed : null,
-        ...(avatarChanged ? { avatar_url: nextAvatarUrl } : {}),
+        ...(avatarChanged
+          ? { avatar_url: nextAvatarUrl, avatar_source: nextAvatarSource }
+          : {}),
       })
       setProfile(updated)
       notifyProfileUpdated(updated)

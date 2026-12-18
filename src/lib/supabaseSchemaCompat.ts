@@ -35,6 +35,22 @@ export function isMissingStreakColumnError(error: unknown): boolean {
   )
 }
 
+export function isMissingAvatarSourceColumnError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const err = error as SupabaseErrorShape
+  const code = typeof err.code === 'string' ? err.code : ''
+  const combined = `${err.message ?? ''} ${err.details ?? ''} ${err.hint ?? ''}`.toLowerCase()
+
+  if (!combined.includes('avatar_source')) return false
+
+  return (
+    code === '42703' ||
+    code === 'PGRST204' ||
+    combined.includes('does not exist') ||
+    combined.includes('could not find')
+  )
+}
+
 /**
  * Returns true ONLY when PostgREST / PostgreSQL rejects an RPC call specifically because
  * a new RPC function or overloaded signature has not yet been applied in Supabase
