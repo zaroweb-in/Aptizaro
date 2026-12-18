@@ -739,7 +739,8 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
         'supabase/migrations/20261217000001_update_daily_leaderboard_ranking_priority.sql',
       ),
       'utf8',
-    )
+    ).replace(/\r\n/g, '\n')
+    const normalizedMigration3Sql = migration3Sql.replace(/\s+/g, ' ')
 
     // Executable SQL in all three migrations must NEVER delete/truncate user data, tokens, game_attempts, or attempt_answers
     for (const sql of [migration1Sql, migration2Sql, migration3Sql]) {
@@ -777,15 +778,15 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
     expect(migration3Sql).toContain(
       "v_leaderboard_date := (clock_timestamp() AT TIME ZONE 'Asia/Kolkata')::DATE;",
     )
-    expect(migration3Sql).toContain(
-      'ORDER BY\n        d.total_points DESC,\n        d.last_completed_at ASC,\n        d.user_id ASC',
+    expect(normalizedMigration3Sql).toMatch(
+      /ROW_NUMBER\(\)\s+OVER\s+\(\s*ORDER BY\s+d\.total_points DESC,\s+d\.last_completed_at ASC,\s+d\.user_id ASC\s*\)/i,
     )
-    expect(migration3Sql).toContain(
-      'ORDER BY\n    d.total_points DESC,\n    d.last_completed_at ASC,\n    d.user_id ASC',
+    expect(normalizedMigration3Sql).toMatch(
+      /ORDER BY\s+d\.total_points DESC,\s+d\.last_completed_at ASC,\s+d\.user_id ASC\s+LIMIT/i,
     )
     expect(migration3Sql).not.toMatch(/ORDER BY[^;)]*games_completed/i)
-    expect(migration3Sql).toContain(
-      'CREATE INDEX IF NOT EXISTS daily_leaderboard_date_rank_idx\n  ON public.daily_leaderboard_entries (\n    activity_date,\n    total_points DESC,\n    last_completed_at ASC,\n    user_id ASC\n  );',
+    expect(normalizedMigration3Sql).toContain(
+      'CREATE INDEX IF NOT EXISTS daily_leaderboard_date_rank_idx ON public.daily_leaderboard_entries ( activity_date, total_points DESC, last_completed_at ASC, user_id ASC );',
     )
     expect(migration3Sql).toContain('d.games_completed,')
     expect(migration3Sql).toContain(
