@@ -62,11 +62,12 @@ export const GAMES_CATALOGUE: readonly GameDefinition[] = [
     area: 'Abstract reasoning',
     skillGroup: 'reasoning',
     difficulty: 'advanced',
-    description: 'Discover the rule behind visual patterns.',
+    description: 'Find the shared rule and identify the two matching grids.',
     overview:
-      'Compare symbol grids and sequences to infer the underlying transformation rule and select the matching continuation.',
+      'Study two example symbol grids and select the exact two answer grids among A, B, C, and D that obey the same underlying rule across 90 Easy (3×3), Medium (5×5), and Hard (6×6) puzzles.',
     focusSkills: ['Rule induction', 'Visual transformation', 'Hypothesis testing'],
-    sessionFormat: 'Multi-pattern visual comparison rounds',
+    sessionFormat: '6-minute session across Easy (3×3), Medium (5×5), and Hard (6×6) modes · 1 hint per run',
+    playable: true,
   },
   {
     number: '04',

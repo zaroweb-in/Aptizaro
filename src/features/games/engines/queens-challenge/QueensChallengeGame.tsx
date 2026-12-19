@@ -13,7 +13,6 @@ import { useGameSession } from '@/features/games/hooks/useGameSession'
 import {
   formatRoundLabel,
   getQueensChallengeLevelScaling,
-  selectRandomDifficulty,
   type QueensDifficulty,
   type RoundDifficulty,
 } from '@/features/games/services/difficultyScalingEngine'
@@ -37,14 +36,48 @@ import { generateQueensChallengeLevelPuzzle } from './levels'
 import { QueensBoard, type QueensInteractionMode } from './QueensBoard'
 import { QueensCompletionModal, type QueensRoundCompletionSummary } from './QueensCompletionModal'
 import {
+  analyzeQueensHint,
   computeQueensStarRating,
   countConflictsForCandidate,
   evaluateQueensBoard,
   toQueenCellKey,
+  type QueensHintKind,
 } from './solver'
 import type { QueensCoordinate, QueensPuzzle } from './types'
 
 const QUEENS_UNTIMED_RUN_LIMIT_SECONDS = 86_400
+
+const QUEENS_MODE_OPTIONS: readonly {
+  readonly id: RoundDifficulty
+  readonly label: string
+  readonly audience: string
+  readonly summary: string
+  readonly meta: string
+  readonly badge?: string
+}[] = [
+  {
+    id: 'easy',
+    label: 'Easy',
+    audience: 'Recommended for beginners',
+    summary: 'Start on 4×4 boards and grow progressively to 5×5 and 6×6 as you advance.',
+    meta: '4×4 → 5×5 → 6×6',
+    badge: 'Recommended',
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    audience: 'For players with some experience',
+    summary: 'Start on 5×5 boards with tighter region layouts, scaling up to 6×6 and 7×7.',
+    meta: '5×5 → 6×6 → 7×7',
+  },
+  {
+    id: 'hard',
+    label: 'Hard',
+    audience: 'For experienced players',
+    summary: 'Start on 7×7 boards and progress to demanding 8×8 and 9×9 region puzzles.',
+    meta: '7×7 → 8×8 → 9×9',
+  },
+]
 
 type MoveHistoryAction =
   | { readonly kind: 'place-queen'; readonly coord: QueensCoordinate }
@@ -54,9 +87,15 @@ export function QueensChallengeGame() {
   const [instructionsOpen, setInstructionsOpen] = useState(false)
   const [interactionMode, setInteractionMode] = useState<QueensInteractionMode>('queen')
 
+  const [selectedDifficulty, setSelectedDifficulty] = useState<RoundDifficulty>('easy')
+  const selectedDifficultyRef = useRef<RoundDifficulty>('easy')
+  useEffect(() => {
+    selectedDifficultyRef.current = selectedDifficulty
+  }, [selectedDifficulty])
+
   const runFingerprintsRef = useRef<Set<string>>(new Set())
   const [puzzle, setPuzzle] = useState<QueensPuzzle>(() =>
-    generateQueensChallengeLevelPuzzle(selectRandomDifficulty(), 1, new Set()),
+    generateQueensChallengeLevelPuzzle('easy', 1, new Set()),
   )
   const puzzleRef = useRef<QueensPuzzle>(puzzle)
 
@@ -71,6 +110,7 @@ export function QueensChallengeGame() {
   const markedCellsRef = useRef<QueensCoordinate[]>([])
   const [moveHistory, setMoveHistory] = useState<MoveHistoryAction[]>([])
   const [hintedCellKey, setHintedCellKey] = useState<string | null>(null)
+  const [hintKind, setHintKind] = useState<QueensHintKind | null>(null)
   const [hintMessage, setHintMessage] = useState<string | null>(null)
   const [conflictAlert, setConflictAlert] = useState<string | null>(null)
 
@@ -110,6 +150,7 @@ export function QueensChallengeGame() {
     setMarkedCells([])
     setMoveHistory([])
     setHintedCellKey(null)
+    setHintKind(null)
     setHintMessage(null)
     setConflictAlert(null)
     setCompletionSummary(null)
@@ -145,7 +186,7 @@ export function QueensChallengeGame() {
         return
       }
 
-      loadRoundPuzzle(selectRandomDifficulty(), nextLevelNumber)
+      loadRoundPuzzle(selectedDifficultyRef.current, nextLevelNumber)
     },
     [loadRoundPuzzle, resetRoundBoardState],
   )
@@ -221,8 +262,7 @@ export function QueensChallengeGame() {
       setIsNewBestScore(false)
       setInteractionMode('queen')
       pendingNextActionRef.current = 'next-level'
-      const nextDifficulty = selectRandomDifficulty()
-      loadRoundPuzzle(nextDifficulty, 1)
+      loadRoundPuzzle(selectedDifficultyRef.current, 1)
       if (targetLifecycle === 'READY') {
         session.restartRun(false)
       } else if (session.lifecycle === 'READY') {
@@ -232,6 +272,17 @@ export function QueensChallengeGame() {
       }
     },
     [loadRoundPuzzle, session],
+  )
+
+  const handleSelectDifficulty = useCallback(
+    (mode: RoundDifficulty) => {
+      if (session.lifecycle !== 'READY') return
+      selectedDifficultyRef.current = mode
+      setSelectedDifficulty(mode)
+      runFingerprintsRef.current.clear()
+      loadRoundPuzzle(mode, 1)
+    },
+    [loadRoundPuzzle, session.lifecycle],
   )
 
   const handleStart = useCallback(() => {
@@ -391,6 +442,9 @@ export function QueensChallengeGame() {
           ),
         )
         setConflictAlert(null)
+        setHintedCellKey(null)
+        setHintKind(null)
+        setHintMessage(null)
         return
       }
 
@@ -406,7 +460,9 @@ export function QueensChallengeGame() {
       playerQueensRef.current = nextPlayerQueens
       setPlayerQueens(nextPlayerQueens)
       setMoveHistory((prev) => [...prev, { kind: 'place-queen', coord }])
-      setHintedCellKey((prev) => (prev === key ? null : prev))
+      setHintedCellKey(null)
+      setHintKind(null)
+      setHintMessage(null)
 
       if (newConflictCount > 0) {
         // Count once per conflicting placement attempt regardless of how many rules are violated.
@@ -460,6 +516,9 @@ export function QueensChallengeGame() {
       playerQueensRef.current = nextPlayerQueens
       setPlayerQueens(nextPlayerQueens)
       setConflictAlert(null)
+      setHintedCellKey(null)
+      setHintKind(null)
+      setHintMessage(null)
     } else {
       const exists = markedCellsRef.current.some((m) => toQueenCellKey(m) === targetKey)
       const nextMarks = exists
@@ -483,6 +542,7 @@ export function QueensChallengeGame() {
     setMarkedCells([])
     setMoveHistory([])
     setHintedCellKey(null)
+    setHintKind(null)
     setHintMessage(null)
     setConflictAlert(null)
   }, [session.lifecycle])
@@ -491,30 +551,21 @@ export function QueensChallengeGame() {
     if (session.lifecycle !== 'ACTIVE' || roundCompletedRef.current) {
       return
     }
-    const activeQueens = playerQueensRef.current
-    const activeSet = new Set(activeQueens.map(toQueenCellKey))
-
-    const candidate = puzzle.solution.find((solCoord) => {
-      const solKey = toQueenCellKey(solCoord)
-      return (
-        !activeSet.has(solKey) &&
-        countConflictsForCandidate(solCoord, activeQueens, puzzle.regions) === 0
-      )
+    const hint = analyzeQueensHint({
+      boardSize: puzzle.boardSize,
+      regions: puzzle.regions,
+      playerQueens: playerQueensRef.current,
+      referenceSolution: puzzle.solution,
     })
 
-    session.markHintUsed()
-
-    if (!candidate) {
-      setHintMessage('Remove a conflicting queen first, then ask for a safe placement hint.')
-      return
+    if (hint.kind !== 'complete') {
+      session.markHintUsed()
     }
 
-    const key = toQueenCellKey(candidate)
-    setHintedCellKey(key)
-    setHintMessage(
-      `Safe square suggested at Row ${candidate.row + 1}, Column ${candidate.col + 1}.`,
-    )
-  }, [puzzle.regions, puzzle.solution, session])
+    setHintedCellKey(hint.cellKey)
+    setHintKind(hint.kind)
+    setHintMessage(hint.message)
+  }, [puzzle.boardSize, puzzle.regions, puzzle.solution, session])
 
   const handleSkip = useCallback(() => {
     if (session.lifecycle !== 'ACTIVE' || roundCompletedRef.current) {
@@ -651,7 +702,7 @@ export function QueensChallengeGame() {
         <div className="mx-auto max-w-2xl space-y-5 py-4 text-center">
           <div className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-xs text-[var(--text-muted)]">
             <Sparkles className="size-3.5 text-[var(--accent)]" aria-hidden="true" />
-            <span>Region Queens · Per-round upward stopwatch · Random Easy / Medium / Hard</span>
+            <span>Region Queens · Per-round upward stopwatch · Choose your mode</span>
           </div>
 
           <div className="space-y-2">
@@ -660,9 +711,58 @@ export function QueensChallengeGame() {
             </h3>
             <p className="mx-auto max-w-lg text-sm leading-6 text-[var(--text-muted)]">
               Place exactly one queen in each row, column, and colored region so no two queens share
-              any diagonal. Every round randomly selects Easy (4×4–5×5), Medium (5×5–6×6), or Hard
-              (7×7–8×8) with Mark X notes supported.
+              any diagonal. Select Easy, Medium, or Hard before starting — your chosen mode stays
+              locked as board sizes scale progressively each round.
             </p>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Select difficulty mode"
+            className="mx-auto grid max-w-2xl grid-cols-1 gap-3 text-left sm:grid-cols-3"
+          >
+            {QUEENS_MODE_OPTIONS.map((mode) => {
+              const isSelected = selectedDifficulty === mode.id
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  data-mode-option={mode.id}
+                  onClick={() => handleSelectDifficulty(mode.id)}
+                  className={cn(
+                    'flex flex-col justify-between rounded-md border p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]',
+                    isSelected
+                      ? 'border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--text)]'
+                      : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]',
+                  )}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-lg font-normal">{mode.label}</span>
+                      {isSelected ? (
+                        <span className="rounded border border-[var(--accent)] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+                          Selected
+                        </span>
+                      ) : mode.badge ? (
+                        <span className="rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                          {mode.badge}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1 text-[11px] font-medium text-[var(--text)]/90">
+                      {mode.audience}
+                    </p>
+                    <p className="mt-1.5 text-xs leading-5 text-[var(--text-muted)]">
+                      {mode.summary}
+                    </p>
+                  </div>
+                  <p className="mt-3 border-t border-[var(--border)]/70 pt-2 font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                    {mode.meta}
+                  </p>
+                </button>
+              )
+            })}
           </div>
 
           {savedStats.totalRuns > 0 && (
@@ -781,6 +881,7 @@ export function QueensChallengeGame() {
             conflictingKeys={evaluation.conflictingKeys}
             threatenedKeys={evaluation.threatenedKeys}
             hintedCellKey={hintedCellKey}
+            hintKind={hintKind}
             interactionMode={interactionMode}
             disabled={session.lifecycle !== 'ACTIVE'}
             onCellActivate={handleCellActivate}
@@ -796,8 +897,21 @@ export function QueensChallengeGame() {
             </div>
           )}
 
-          {hintMessage && session.lifecycle === 'ACTIVE' && !conflictAlert && (
-            <div className="rounded-md border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 py-2 text-xs text-[var(--text)]">
+          {hintMessage && session.lifecycle === 'ACTIVE' && (hintKind === 'conflict' || !conflictAlert) && (
+            <div
+              role="status"
+              data-hint-kind={hintKind ?? 'suggestion'}
+              className={cn(
+                'rounded-md border px-3.5 py-2 text-xs font-medium',
+                hintKind === 'suggestion' || hintKind === 'complete'
+                  ? 'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]'
+                  : hintKind === 'dead-end'
+                    ? 'border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning)]'
+                    : hintKind === 'conflict'
+                      ? 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger)]'
+                      : 'border-[var(--border-strong)] bg-[var(--bg)] text-[var(--text)]',
+              )}
+            >
               {hintMessage}
             </div>
           )}
@@ -861,6 +975,11 @@ export function QueensChallengeGame() {
         <ul className="list-disc space-y-1.5 pl-5">
           <li>Exactly one queen in every row, column, and colored irregular region.</li>
           <li>No two queens may share any diagonal.</li>
+          <li>
+            Choose <strong>Easy</strong> (4×4 → 5×5 → 6×6), <strong>Medium</strong> (5×5 → 6×6 →
+            7×7), or <strong>Hard</strong> (7×7 → 8×8 → 9×9) before starting. Your selected mode
+            stays locked throughout the run while board sizes scale progressively.
+          </li>
           <li>
             Every board starts empty and every placed queen can be clicked to remove or undone.
           </li>

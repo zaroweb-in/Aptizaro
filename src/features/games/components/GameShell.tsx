@@ -6,11 +6,14 @@ import { GameInstructions } from '@/features/games/components/GameInstructions'
 import { GameResultScreen } from '@/features/games/components/GameResultScreen'
 import { GAME_SURFACE_CLASSES } from '@/features/games/components/gameSurfaceStyles'
 import type { DisplayDifficulty } from '@/features/games/components/RoundDifficultyBadge'
+import { getGameAccentStyle } from '@/features/games/gameVisualConfig'
+import type { GameSlug } from '@/features/games/registry'
 import type { EndlessDifficultyBand } from '@/features/games/services/difficultyScalingEngine'
 import type { GameLifecycleState, GameRunMetrics } from '@/features/games/types'
 import type { StreakCelebrationSummary } from '@/features/streaks/streakUtils'
 
 export interface GameShellProps {
+  gameSlug?: GameSlug
   title: string
   category: string
   levelNumber: number
@@ -46,7 +49,17 @@ export interface GameShellProps {
   children: ReactNode
 }
 
+const TITLE_TO_SLUG: Record<string, GameSlug> = {
+  'Motion Challenge': 'motion-challenge',
+  'Geo Sudoku': 'geo-sudoku',
+  'Inductive Challenge': 'inductive-challenge',
+  'Grid Challenge': 'grid-challenge',
+  'Switch Challenge': 'switch-challenge',
+  'Queens Challenge': 'queens-challenge',
+}
+
 export function GameShell({
+  gameSlug,
   title,
   category,
   levelNumber,
@@ -80,8 +93,12 @@ export function GameShell({
   onRestart,
   children,
 }: GameShellProps) {
+  const resolvedSlug = gameSlug ?? TITLE_TO_SLUG[title]
   return (
-    <div className={GAME_SURFACE_CLASSES.shell}>
+    <div
+      style={resolvedSlug ? getGameAccentStyle(resolvedSlug) : undefined}
+      className={GAME_SURFACE_CLASSES.shell}
+    >
       <div className="space-y-4">
         <GameHeader
           title={title}

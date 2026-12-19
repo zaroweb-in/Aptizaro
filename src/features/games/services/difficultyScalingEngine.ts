@@ -1,3 +1,7 @@
+import {
+  getGridMemorizeDurationMs,
+  GRID_MEMORIZE_DURATION_MS,
+} from '@/features/games/engines/grid-challenge/types'
 import type { EndlessDifficultyBandId } from '@/features/games/types'
 
 export type RoundDifficulty = 'easy' | 'medium' | 'hard'
@@ -556,7 +560,7 @@ export interface GridChallengeLevelScaling {
   band: EndlessDifficultyBand
   gridSize: 6 | 8 | 10
   sequenceLength: number
-  memorizeDurationMs: 4000
+  memorizeDurationMs: number
   symmetryDurationMs: 3000
   recallDurationMs: 10000
   resultDurationMs: 3000
@@ -573,12 +577,15 @@ export interface GridChallengeLevelScaling {
   pointsPerCorrect: number
 }
 
-function buildGridMemorizeCadence(sequenceLength: number): {
+function buildGridMemorizeCadence(
+  sequenceLength: number,
+  memorizeDurationMs: number = GRID_MEMORIZE_DURATION_MS,
+): {
   stepLitMs: number
   stepGapMs: number
 } {
   const leadInMs = 60
-  const totalBudgetMs = 4000 - leadInMs
+  const totalBudgetMs = memorizeDurationMs - leadInMs
   const stepGapMs = sequenceLength <= 5 ? 80 : sequenceLength <= 8 ? 65 : 55
   const stepLitMs = Math.max(
     180,
@@ -589,10 +596,10 @@ function buildGridMemorizeCadence(sequenceLength: number): {
 
 /**
  * Endless scaling for the four-phase Grid Challenge (Levels 1..71+):
- * - Levels 1-10:  6x6 grid (3 to 6 target dots)
- * - Levels 11-20: 8x8 grid (6 to 8 target dots)
- * - Levels 21+:   10x10 grid (8 to 11 target dots)
- * Phase durations stay fixed at 4s Memorize, 3s Symmetry, 10s Recall, 3s Result.
+ * - Levels 1-10:  6x6 grid (3 to 6 target dots, 4s Memorize)
+ * - Levels 11-20: 8x8 grid (6 to 8 target dots, 1s per dot Memorize)
+ * - Levels 21+:   10x10 grid (8 to 11 target dots, 1s per dot Memorize)
+ * Symmetry (3s), Recall (10s), and Result (3s) durations stay fixed.
  */
 export function getGridChallengeLevelScaling(rawLevelNumber: number): GridChallengeLevelScaling {
   const levelNumber = Math.max(1, Math.floor(rawLevelNumber))
@@ -600,13 +607,14 @@ export function getGridChallengeLevelScaling(rawLevelNumber: number): GridChalle
 
   if (levelNumber <= 10) {
     const sequenceLength = levelNumber <= 2 ? 3 : levelNumber <= 5 ? 4 : levelNumber <= 8 ? 5 : 6
-    const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength)
+    const memorizeDurationMs = getGridMemorizeDurationMs(6, sequenceLength)
+    const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength, memorizeDurationMs)
     return {
       levelNumber,
       band,
       gridSize: 6,
       sequenceLength,
-      memorizeDurationMs: 4000,
+      memorizeDurationMs,
       symmetryDurationMs: 3000,
       recallDurationMs: 10000,
       resultDurationMs: 3000,
@@ -626,13 +634,14 @@ export function getGridChallengeLevelScaling(rawLevelNumber: number): GridChalle
 
   if (levelNumber <= 20) {
     const sequenceLength = levelNumber <= 14 ? 6 : levelNumber <= 18 ? 7 : 8
-    const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength)
+    const memorizeDurationMs = getGridMemorizeDurationMs(8, sequenceLength)
+    const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength, memorizeDurationMs)
     return {
       levelNumber,
       band,
       gridSize: 8,
       sequenceLength,
-      memorizeDurationMs: 4000,
+      memorizeDurationMs,
       symmetryDurationMs: 3000,
       recallDurationMs: 10000,
       resultDurationMs: 3000,
@@ -651,14 +660,15 @@ export function getGridChallengeLevelScaling(rawLevelNumber: number): GridChalle
   }
 
   const sequenceLength = levelNumber <= 28 ? 8 : levelNumber <= 40 ? 9 : levelNumber <= 60 ? 10 : 11
-  const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength)
+  const memorizeDurationMs = getGridMemorizeDurationMs(10, sequenceLength)
+  const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength, memorizeDurationMs)
 
   return {
     levelNumber,
     band,
     gridSize: 10,
     sequenceLength,
-    memorizeDurationMs: 4000,
+    memorizeDurationMs,
     symmetryDurationMs: 3000,
     recallDurationMs: 10000,
     resultDurationMs: 3000,
@@ -713,7 +723,7 @@ export function getQueensChallengeLevelScaling(
       difficulty,
       difficultyLabel,
       levelNumber: safeLevel,
-      boardSize: safeLevel <= 3 ? 4 : 5,
+      boardSize: safeLevel <= 3 ? 4 : safeLevel <= 6 ? 5 : 6,
       hintAllowed: true,
       pointsPerCorrect: 10,
     }
@@ -724,7 +734,7 @@ export function getQueensChallengeLevelScaling(
       difficulty,
       difficultyLabel,
       levelNumber: safeLevel,
-      boardSize: safeLevel <= 2 ? 5 : 6,
+      boardSize: safeLevel <= 2 ? 5 : safeLevel <= 5 ? 6 : 7,
       hintAllowed: true,
       pointsPerCorrect: 10,
     }
@@ -735,7 +745,7 @@ export function getQueensChallengeLevelScaling(
       difficulty,
       difficultyLabel,
       levelNumber: safeLevel,
-      boardSize: safeLevel <= 3 ? 7 : 8,
+      boardSize: safeLevel <= 3 ? 7 : safeLevel <= 6 ? 8 : 9,
       hintAllowed: true,
       pointsPerCorrect: 10,
     }
@@ -964,77 +974,83 @@ export function getGridChallengeScalingForDifficulty(
   const band = getRoundDifficultyBand(difficulty)
 
   if (difficulty === 'easy') {
-    const sequenceLength = 4
-    const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength)
+    // Easy (6×6): beginner-friendly start, progressive round-by-round complexity
+    const sequenceLength = levelNumber <= 2 ? 3 : levelNumber <= 5 ? 4 : levelNumber <= 8 ? 5 : 6
+    const memorizeDurationMs = getGridMemorizeDurationMs(6, sequenceLength)
+    const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength, memorizeDurationMs)
     return {
       levelNumber,
       band,
       gridSize: 6,
       sequenceLength,
-      memorizeDurationMs: 4000,
+      memorizeDurationMs,
       symmetryDurationMs: 3000,
       recallDurationMs: 10000,
       resultDurationMs: 3000,
       stepLitMs,
       stepGapMs,
-      minTurns: 2,
-      minBoundingSpan: 3,
-      maxAdjacentRun: 3,
-      allowLongJumps: true,
-      symmetryRows: 5,
+      minTurns: levelNumber <= 2 ? 1 : levelNumber <= 8 ? 2 : 3,
+      minBoundingSpan: levelNumber <= 5 ? 3 : levelNumber <= 8 ? 4 : 5,
+      maxAdjacentRun: levelNumber <= 8 ? 3 : 2,
+      allowLongJumps: levelNumber >= 3,
+      symmetryRows: levelNumber <= 8 ? 5 : 6,
       symmetryCols: 6,
-      symmetryMismatchCount: 3,
+      symmetryMismatchCount: levelNumber <= 5 ? 3 : 2,
       hintAllowed: true,
       pointsPerCorrect: 10,
     }
   }
 
   if (difficulty === 'medium') {
-    const sequenceLength = 7
-    const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength)
+    // Medium (8×8): moderate start, progressive round-by-round complexity (~1s/dot memorize)
+    const sequenceLength = levelNumber <= 3 ? 6 : levelNumber <= 6 ? 7 : levelNumber <= 9 ? 8 : 9
+    const memorizeDurationMs = getGridMemorizeDurationMs(8, sequenceLength)
+    const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength, memorizeDurationMs)
     return {
       levelNumber,
       band,
       gridSize: 8,
       sequenceLength,
-      memorizeDurationMs: 4000,
+      memorizeDurationMs,
       symmetryDurationMs: 3000,
       recallDurationMs: 10000,
       resultDurationMs: 3000,
       stepLitMs,
       stepGapMs,
-      minTurns: 3,
-      minBoundingSpan: 6,
-      maxAdjacentRun: 3,
+      minTurns: levelNumber <= 6 ? 3 : levelNumber <= 9 ? 4 : 5,
+      minBoundingSpan: levelNumber <= 3 ? 5 : levelNumber <= 6 ? 6 : levelNumber <= 9 ? 7 : 8,
+      maxAdjacentRun: levelNumber <= 6 ? 3 : 2,
       allowLongJumps: true,
       symmetryRows: 6,
-      symmetryCols: 6,
-      symmetryMismatchCount: 2,
+      symmetryCols: levelNumber <= 9 ? 6 : 8,
+      symmetryMismatchCount: levelNumber <= 3 ? 3 : levelNumber <= 9 ? 2 : 1,
       hintAllowed: true,
       pointsPerCorrect: 10,
     }
   }
 
-  const sequenceLength = 9
-  const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength)
+  // Hard (10×10): challenging start, progressive round-by-round complexity (~1s/dot memorize)
+  const sequenceLength = levelNumber <= 3 ? 8 : levelNumber <= 6 ? 9 : levelNumber <= 9 ? 10 : 11
+  const memorizeDurationMs = getGridMemorizeDurationMs(10, sequenceLength)
+  const { stepLitMs, stepGapMs } = buildGridMemorizeCadence(sequenceLength, memorizeDurationMs)
   return {
     levelNumber,
     band,
     gridSize: 10,
     sequenceLength,
-    memorizeDurationMs: 4000,
+    memorizeDurationMs,
     symmetryDurationMs: 3000,
     recallDurationMs: 10000,
     resultDurationMs: 3000,
     stepLitMs,
     stepGapMs,
-    minTurns: 4,
-    minBoundingSpan: 8,
+    minTurns: levelNumber <= 6 ? 4 : levelNumber <= 9 ? 5 : 6,
+    minBoundingSpan: levelNumber <= 3 ? 7 : levelNumber <= 6 ? 8 : levelNumber <= 9 ? 9 : 10,
     maxAdjacentRun: 2,
     allowLongJumps: true,
     symmetryRows: 6,
     symmetryCols: 8,
-    symmetryMismatchCount: 2,
+    symmetryMismatchCount: levelNumber <= 6 ? 2 : 1,
     hintAllowed: true,
     pointsPerCorrect: 10,
   }

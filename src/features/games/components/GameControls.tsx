@@ -1,5 +1,6 @@
-import { Flag, Lightbulb, RotateCcw, SkipForward, Undo2, Wand2 } from 'lucide-react'
+import { Flag, RotateCcw, SkipForward, Undo2, Wand2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { HintCooldownButton } from '@/features/games/components/HintCooldownButton'
 import type { GameLifecycleState } from '@/features/games/types'
 
 export interface GameControlsProps {
@@ -15,7 +16,7 @@ export interface GameControlsProps {
   onSolve?: () => void
   onSkip: () => void
   onAbandon: () => void
-  onRestart: () => void
+  onRestart?: () => void
 }
 
 export function GameControls({
@@ -30,7 +31,6 @@ export function GameControls({
   onSolve,
   onSkip,
   onAbandon,
-  onRestart,
 }: GameControlsProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
@@ -62,15 +62,10 @@ export function GameControls({
             )}
 
             {onHint && (
-              <button
-                type="button"
+              <HintCooldownButton
                 onClick={onHint}
                 disabled={!canUseHint || isSolving}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--warning-border)] hover:text-[var(--warning)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
-              >
-                <Lightbulb className="size-3.5" aria-hidden="true" />
-                <span>Hint</span>
-              </button>
+              />
             )}
 
             {onSolve && (
@@ -87,16 +82,6 @@ export function GameControls({
 
             <button
               type="button"
-              onClick={onSkip}
-              disabled={isSolving}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
-            >
-              <SkipForward className="size-3.5" aria-hidden="true" />
-              <span>Skip</span>
-            </button>
-
-            <button
-              type="button"
               onClick={onAbandon}
               className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-bg)] hover:text-[var(--danger)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
@@ -108,14 +93,15 @@ export function GameControls({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {lifecycle !== 'READY' && (
+        {lifecycle === 'ACTIVE' && (
           <button
             type="button"
-            onClick={onRestart}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            onClick={onSkip}
+            disabled={isSolving}
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
           >
-            <RotateCcw className="size-3.5" aria-hidden="true" />
-            <span>Restart run</span>
+            <SkipForward className="size-3.5" aria-hidden="true" />
+            <span>Skip</span>
           </button>
         )}
 

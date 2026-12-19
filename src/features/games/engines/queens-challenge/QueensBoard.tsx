@@ -1,7 +1,7 @@
 import { Crown, Sparkles, X } from 'lucide-react'
 import { useRef, type CSSProperties, type KeyboardEvent } from 'react'
 import { cn } from '@/lib/utils/cn'
-import { toQueenCellKey } from './solver'
+import { toQueenCellKey, type QueensHintKind } from './solver'
 import type { QueensCoordinate } from './types'
 
 export type QueensInteractionMode = 'queen' | 'mark'
@@ -34,6 +34,7 @@ export interface QueensBoardProps {
   readonly conflictingKeys: readonly string[]
   readonly threatenedKeys: readonly string[]
   readonly hintedCellKey?: string | null
+  readonly hintKind?: QueensHintKind | null
   readonly interactionMode?: QueensInteractionMode
   readonly disabled?: boolean
   readonly onCellActivate: (coord: QueensCoordinate) => void
@@ -48,6 +49,7 @@ export function QueensBoard({
   conflictingKeys,
   threatenedKeys,
   hintedCellKey = null,
+  hintKind = null,
   interactionMode = 'queen',
   disabled = false,
   onCellActivate,
@@ -113,7 +115,11 @@ export function QueensBoard({
             const isMarked = !isPlayerQueen && markedSet.has(key)
             const isConflicting = conflictingSet.has(key)
             const isThreatened = threatenedSet.has(key)
-            const isHinted = hintedCellKey === key && !isPlayerQueen
+            const isHintTarget = hintedCellKey === key
+            const isHintSuggestion = isHintTarget && hintKind === 'suggestion' && !isPlayerQueen
+            const isHintDeadEnd = isHintTarget && hintKind === 'dead-end' && isPlayerQueen
+            const isHinted =
+              isHintSuggestion || (isHintTarget && hintKind === null && !isPlayerQueen)
 
             // Distinguish region outer boundary edges from thin neutral inner cell dividers.
             const diffTop = row === 0 || regions[row - 1]?.[col] !== regionId
@@ -138,12 +144,16 @@ export function QueensBoard({
             const ariaLabel = isPlayerQueen
               ? isConflicting
                 ? `Row ${row + 1} Column ${col + 1}, Region ${palette.name}, conflicting queen, click to remove`
-                : `Row ${row + 1} Column ${col + 1}, Region ${palette.name}, placed queen, click to remove`
-              : isMarked
-                ? `Row ${row + 1} Column ${col + 1}, Region ${palette.name}, marked X`
-                : isThreatened
-                  ? `Row ${row + 1} Column ${col + 1}, Region ${palette.name}, highlighted conflict square`
-                  : `Row ${row + 1} Column ${col + 1}, Region ${palette.name}, empty square`
+                : isHintDeadEnd
+                  ? `Row ${row + 1} Column ${col + 1}, Region ${palette.name}, conflict-free queen blocking completion, click to move`
+                  : `Row ${row + 1} Column ${col + 1}, Region ${palette.name}, placed queen, click to remove`
+              : isHintSuggestion
+                ? `Row ${row + 1} Column ${col + 1}, Region ${palette.name}, suggested valid placement`
+                : isMarked
+                  ? `Row ${row + 1} Column ${col + 1}, Region ${palette.name}, marked X`
+                  : isThreatened
+                    ? `Row ${row + 1} Column ${col + 1}, Region ${palette.name}, highlighted conflict square`
+                    : `Row ${row + 1} Column ${col + 1}, Region ${palette.name}, empty square`
 
             return (
               <button
@@ -156,13 +166,18 @@ export function QueensBoard({
                   isPlayerQueen
                     ? isConflicting
                       ? 'queen-conflict'
-                      : 'queen'
-                    : isMarked
-                      ? 'marked-x'
-                      : isThreatened
-                        ? 'conflict-square'
-                        : 'empty'
+                      : isHintDeadEnd
+                        ? 'queen-blocked'
+                        : 'queen'
+                    : isHintSuggestion
+                      ? 'hint-suggestion'
+                      : isMarked
+                        ? 'marked-x'
+                        : isThreatened
+                          ? 'conflict-square'
+                          : 'empty'
                 }
+                data-hint={isHintTarget ? (hintKind ?? 'suggestion') : undefined}
                 aria-label={ariaLabel}
                 aria-pressed={interactionMode === 'mark' ? isMarked : isPlayerQueen}
                 disabled={cellDisabled}
@@ -181,7 +196,13 @@ export function QueensBoard({
                 onKeyDown={(event) => handleKeyDown(event, row, col)}
                 className={cn(
                   'relative grid aspect-square min-h-[26px] w-full cursor-pointer place-items-center text-[#111827] transition-[filter,box-shadow] duration-150 hover:brightness-95 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0B0B0B] sm:min-h-[36px]',
-                  isHinted && 'ring-2 ring-inset ring-dashed ring-[#0B0B0B]',
+                  isHintSuggestion &&
+                    'z-10 ring-[3px] ring-inset ring-emerald-700 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.6)]',
+                  isHintDeadEnd && 'z-10 ring-[3px] ring-inset ring-amber-600',
+                  !isHintSuggestion &&
+                    !isHintDeadEnd &&
+                    isHinted &&
+                    'ring-2 ring-inset ring-dashed ring-[#0B0B0B]',
                   disabled && 'pointer-events-none opacity-85',
                 )}
               >
@@ -206,7 +227,15 @@ export function QueensBoard({
                 )}
 
                 {isHinted && !isMarked && (
-                  <Sparkles className="size-3.5 text-[#0F172A]" aria-hidden="true" />
+                  <span
+                    className={cn(
+                      'flex size-6 items-center justify-center rounded-full shadow-sm sm:size-7',
+                      isHintSuggestion ? 'bg-emerald-700 text-white' : 'bg-[#0F172A] text-white',
+                    )}
+                    aria-hidden="true"
+                  >
+                    <Sparkles className="size-3.5" aria-hidden="true" />
+                  </span>
                 )}
               </button>
             )

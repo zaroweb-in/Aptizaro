@@ -33,6 +33,7 @@ const FIXED_TIMED_GAMES = new Set<GameSlug>([
   'motion-challenge',
   'geo-sudoku',
   'grid-challenge',
+  'inductive-challenge',
   'switch-challenge',
 ])
 

@@ -5,7 +5,6 @@ import {
   Flag,
   FlipHorizontal2,
   HelpCircle,
-  Lightbulb,
   MousePointerClick,
   Play,
   RotateCcw,
@@ -20,6 +19,7 @@ import { AuthContext } from '@/features/auth/authContext'
 import { GameInstructions } from '@/features/games/components/GameInstructions'
 import { GameResultScreen } from '@/features/games/components/GameResultScreen'
 import { GameScore } from '@/features/games/components/GameScore'
+import { HintCooldownButton } from '@/features/games/components/HintCooldownButton'
 import { GameTimer } from '@/features/games/components/GameTimer'
 import { RoundDifficultyBadge } from '@/features/games/components/RoundDifficultyBadge'
 import { GAME_SURFACE_CLASSES } from '@/features/games/components/gameSurfaceStyles'
@@ -27,7 +27,6 @@ import { GridChallengeBoard } from '@/features/games/engines/grid-challenge/Grid
 import { SymmetryChallengeCard } from '@/features/games/engines/grid-challenge/SymmetryChallengeCard'
 import { generateGridChallengeLevelPuzzle } from '@/features/games/engines/grid-challenge/levels'
 import {
-  GRID_MEMORIZE_DURATION_MS,
   GRID_RECALL_DURATION_MS,
   GRID_RESULT_DURATION_MS,
   GRID_SYMMETRY_DURATION_MS,
@@ -79,6 +78,38 @@ const PHASE_STEPS: readonly { id: GridRoundPhase; label: string; seconds: number
   { id: 'RESULT', label: 'Result', seconds: 3 },
 ]
 
+const GRID_MODE_OPTIONS: readonly {
+  id: RoundDifficulty
+  label: string
+  audience: string
+  summary: string
+  meta: string
+  badge?: string
+}[] = [
+  {
+    id: 'easy',
+    label: 'Easy',
+    audience: 'Recommended for beginners',
+    summary: '6×6 board starting at 3 dots, growing progressively up to 6 dots across rounds.',
+    meta: '6×6 · 3→6 dots · 4s memorize',
+    badge: 'Recommended',
+  },
+  {
+    id: 'medium',
+    label: 'Medium',
+    audience: 'For players with some experience',
+    summary: '8×8 board starting at 6 dots, scaling up to 9 dots with ~1s per target.',
+    meta: '8×8 · 6→9 dots · ~1s/dot',
+  },
+  {
+    id: 'hard',
+    label: 'Hard',
+    audience: 'For experienced players',
+    summary: '10×10 board starting at 8 dots, scaling up to 11 dots with ~1s per target.',
+    meta: '10×10 · 8→11 dots · ~1s/dot',
+  },
+]
+
 export function GridChallengeGame() {
   const [savedStats, setSavedStats] = useState<EndlessRunStats>(() =>
     getSavedEndlessStats('grid-challenge'),
@@ -93,16 +124,26 @@ export function GridChallengeGame() {
   const phaseGenerationRef = useRef(0)
   const pausedPhaseRef = useRef<{ phase: GridRoundPhase; remainingMs: number } | null>(null)
 
+  const [selectedDifficulty, setSelectedDifficulty] = useState<RoundDifficulty>('easy')
+  const selectedDifficultyRef = useRef<RoundDifficulty>('easy')
+  useEffect(() => {
+    selectedDifficultyRef.current = selectedDifficulty
+  }, [selectedDifficulty])
+
   const [levelBundle, setLevelBundle] = useState<{
     puzzle: GridChallengePuzzle
     scaling: GridChallengeLevelScaling
     difficulty: RoundDifficulty
-  }>(() => generateGridChallengeLevelPuzzle(1, []))
+  }>(() => generateGridChallengeLevelPuzzle(1, [], 'easy'))
 
   const [roundPhase, setRoundPhase] = useState<GridRoundPhase>('MEMORIZE')
-  const [phaseTotalMs, setPhaseTotalMs] = useState<number>(GRID_MEMORIZE_DURATION_MS)
-  const [phaseMsRemaining, setPhaseMsRemaining] = useState<number>(GRID_MEMORIZE_DURATION_MS)
-  const phaseMsRemainingRef = useRef<number>(GRID_MEMORIZE_DURATION_MS)
+  const [phaseTotalMs, setPhaseTotalMs] = useState<number>(
+    () => levelBundle.puzzle.memorizeDurationMs,
+  )
+  const [phaseMsRemaining, setPhaseMsRemaining] = useState<number>(
+    () => levelBundle.puzzle.memorizeDurationMs,
+  )
+  const phaseMsRemainingRef = useRef<number>(levelBundle.puzzle.memorizeDurationMs)
 
   const [activeFlashIndex, setActiveFlashIndex] = useState<number | null>(null)
   const [symmetryEvaluation, setSymmetryEvaluation] = useState<SymmetryEvaluation | null>(null)
@@ -170,11 +211,16 @@ export function GridChallengeGame() {
   >(() => undefined)
 
   const loadPuzzleForLevel = useCallback(
-    (nextLevelNumber: number, resetRunHistory = false): GridChallengePuzzle => {
+    (
+      nextLevelNumber: number,
+      resetRunHistory = false,
+      difficultyOverride?: RoundDifficulty,
+    ): GridChallengePuzzle => {
+      const mode = difficultyOverride ?? selectedDifficultyRef.current
       const excludeFingerprints = resetRunHistory
         ? [puzzleRef.current.fingerprint]
         : [...runFingerprintsRef.current, puzzleRef.current.fingerprint]
-      const next = generateGridChallengeLevelPuzzle(nextLevelNumber, excludeFingerprints)
+      const next = generateGridChallengeLevelPuzzle(nextLevelNumber, excludeFingerprints, mode)
       runFingerprintsRef.current = resetRunHistory
         ? [next.puzzle.fingerprint]
         : [...runFingerprintsRef.current, next.puzzle.fingerprint]
@@ -207,16 +253,17 @@ export function GridChallengeGame() {
       setRoundEvaluation(null)
       setHintCell(null)
 
-      startPhaseCountdown(GRID_MEMORIZE_DURATION_MS, generation)
+      const memorizeDurationMs = targetPuzzle.memorizeDurationMs
+      startPhaseCountdown(memorizeDurationMs, generation)
 
       const { sequence, stepLitMs, stepGapMs } = targetPuzzle
       const strideMs = stepLitMs + stepGapMs
 
       for (let i = 0; i < sequence.length; i += 1) {
         const onDelay = PLAYBACK_LEAD_IN_MS + i * strideMs
-        const offDelay = Math.min(GRID_MEMORIZE_DURATION_MS - 20, onDelay + stepLitMs)
+        const offDelay = Math.min(memorizeDurationMs - 20, onDelay + stepLitMs)
 
-        if (onDelay >= GRID_MEMORIZE_DURATION_MS) continue
+        if (onDelay >= memorizeDurationMs) continue
 
         const onTimer = window.setTimeout(() => {
           if (phaseGenerationRef.current !== generation) return
@@ -235,7 +282,7 @@ export function GridChallengeGame() {
         if (phaseGenerationRef.current !== generation) return
         setActiveFlashIndex(null)
         startSymmetryPhaseRef.current(targetPuzzle)
-      }, GRID_MEMORIZE_DURATION_MS)
+      }, memorizeDurationMs)
 
       phaseTimersRef.current.push(endMemorizeTimer)
     },
@@ -476,11 +523,21 @@ export function GridChallengeGame() {
     startSymmetryPhaseRef.current = startSymmetryPhase
   }, [startSymmetryPhase])
 
+  const handleSelectDifficulty = useCallback(
+    (mode: RoundDifficulty) => {
+      if (session.lifecycle !== 'READY') return
+      selectedDifficultyRef.current = mode
+      setSelectedDifficulty(mode)
+      loadPuzzleForLevel(1, true, mode)
+    },
+    [loadPuzzleForLevel, session.lifecycle],
+  )
+
   const handleStartGame = useCallback(() => {
     clearStreakCelebration()
     setIsNewBestScore(false)
     pausedPhaseRef.current = null
-    const firstPuzzle = loadPuzzleForLevel(1, true)
+    const firstPuzzle = loadPuzzleForLevel(1, true, selectedDifficultyRef.current)
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.startRun()
     startMemorizePhase(firstPuzzle)
@@ -492,7 +549,7 @@ export function GridChallengeGame() {
     clearPhaseTimers()
     pausedPhaseRef.current = null
     setIsNewBestScore(false)
-    const firstPuzzle = loadPuzzleForLevel(1, true)
+    const firstPuzzle = loadPuzzleForLevel(1, true, selectedDifficultyRef.current)
     timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
     session.restartRun(true)
     startMemorizePhase(firstPuzzle)
@@ -721,6 +778,7 @@ export function GridChallengeGame() {
   const canResetBoard = session.lifecycle === 'ACTIVE' && roundPhase === 'RECALL' && !recallTimedOut
 
   const phaseSecondsLeft = Math.ceil(phaseMsRemaining / 1000)
+  const memorizeSecondsTotal = Math.ceil(currentPuzzle.memorizeDurationMs / 1000)
   const phaseProgressPercent =
     phaseTotalMs > 0 ? Math.max(0, Math.min(100, (phaseMsRemaining / phaseTotalMs) * 100)) : 0
 
@@ -732,7 +790,7 @@ export function GridChallengeGame() {
           detail:
             activeFlashIndex !== null
               ? `Spot #${activeFlashIndex + 1} of ${currentPuzzle.sequence.length} illuminated — remember both position and exact order.`
-              : `Watch ${currentPuzzle.sequence.length} target positions illuminate one by one (4s). Input is locked.`,
+              : `Watch ${currentPuzzle.sequence.length} target positions illuminate one by one (${memorizeSecondsTotal}s). Input is locked.`,
         }
       case 'SYMMETRY':
         return {
@@ -758,6 +816,7 @@ export function GridChallengeGame() {
   }, [
     activeFlashIndex,
     currentPuzzle.sequence.length,
+    memorizeSecondsTotal,
     roundPhase,
     session.currentLevelNumber,
     session.lastResult?.outcome,
@@ -820,12 +879,77 @@ export function GridChallengeGame() {
             </h2>
 
             <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
-              Play randomly selected{' '}
+              Choose{' '}
               <strong className="font-medium text-[var(--text)]">Easy (6×6)</strong>,{' '}
-              <strong className="font-medium text-[var(--text)]">Medium (8×8)</strong>, and{' '}
-              <strong className="font-medium text-[var(--text)]">Hard (10×10)</strong> rounds. Each
-              round runs 4s Memorize → 3s Mirror Symmetry → 10s Ordered Recall → 3s Result.
+              <strong className="font-medium text-[var(--text)]">Medium (8×8)</strong>, or{' '}
+              <strong className="font-medium text-[var(--text)]">Hard (10×10)</strong> before
+              starting. Your selected mode stays locked as rounds get progressively more challenging
+              (4s Memorize on 6×6, ~1s per target dot on 8×8 &amp; 10×10 → 3s Symmetry → 10s Recall
+              → 3s Result).
             </p>
+
+            <div
+              role="group"
+              aria-label="Select difficulty mode"
+              className="mx-auto mt-6 grid max-w-2xl grid-cols-1 gap-3 text-left sm:grid-cols-3"
+            >
+              {GRID_MODE_OPTIONS.map((mode) => {
+                const isSelected = selectedDifficulty === mode.id
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    data-mode-option={mode.id}
+                    onClick={() => handleSelectDifficulty(mode.id)}
+                    style={
+                      isSelected
+                        ? {
+                            borderColor: 'var(--game-color)',
+                            backgroundColor: 'var(--game-color-soft)',
+                          }
+                        : undefined
+                    }
+                    className={cn(
+                      'flex flex-col justify-between rounded-md border p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]',
+                      isSelected
+                        ? 'text-[var(--text)]'
+                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]',
+                    )}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display text-lg font-normal">{mode.label}</span>
+                        {isSelected ? (
+                          <span
+                            className="rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider"
+                            style={{
+                              borderColor: 'var(--game-color)',
+                              color: 'var(--game-color)',
+                            }}
+                          >
+                            Selected
+                          </span>
+                        ) : mode.badge ? (
+                          <span className="rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+                            {mode.badge}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 text-[11px] font-medium text-[var(--text)]/90">
+                        {mode.audience}
+                      </p>
+                      <p className="mt-1.5 text-xs leading-5 text-[var(--text-muted)]">
+                        {mode.summary}
+                      </p>
+                    </div>
+                    <p className="mt-3 border-t border-[var(--border)]/70 pt-2 font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                      {mode.meta}
+                    </p>
+                  </button>
+                )
+              })}
+            </div>
 
             {savedStats.totalRuns > 0 && (
               <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-3 font-mono">
@@ -1087,6 +1211,8 @@ export function GridChallengeGame() {
               <div className="grid grid-cols-4 gap-1.5 pt-0.5 font-mono text-[10px]">
                 {PHASE_STEPS.map((step) => {
                   const isCurrent = step.id === roundPhase
+                  const displaySeconds =
+                    step.id === 'MEMORIZE' ? memorizeSecondsTotal : step.seconds
                   return (
                     <div
                       key={step.id}
@@ -1108,7 +1234,7 @@ export function GridChallengeGame() {
                       }
                     >
                       <div>{step.label}</div>
-                      <div className="text-[9px] opacity-80">{step.seconds}s</div>
+                      <div className="text-[9px] opacity-80">{displaySeconds}s</div>
                     </div>
                   )
                 })}
@@ -1185,24 +1311,10 @@ export function GridChallengeGame() {
                     <span>Restart board</span>
                   </button>
 
-                  <button
-                    type="button"
+                  <HintCooldownButton
                     onClick={handleHint}
                     disabled={!canUseHint}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--warning-border)] hover:text-[var(--warning)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
-                  >
-                    <Lightbulb className="size-3.5" aria-hidden="true" />
-                    <span>Hint</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleSkip}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                  >
-                    <SkipForward className="size-3.5" aria-hidden="true" />
-                    <span>Skip</span>
-                  </button>
+                  />
                 </div>
               )}
 
@@ -1228,14 +1340,16 @@ export function GridChallengeGame() {
                     </button>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={handlePlayAgain}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                  >
-                    <RotateCcw className="size-3.5" aria-hidden="true" />
-                    <span>Restart run</span>
-                  </button>
+                  {session.lifecycle === 'ACTIVE' && (
+                    <button
+                      type="button"
+                      onClick={handleSkip}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                    >
+                      <SkipForward className="size-3.5" aria-hidden="true" />
+                      <span>Skip</span>
+                    </button>
+                  )}
                 </div>
 
                 <Link
@@ -1263,9 +1377,10 @@ export function GridChallengeGame() {
           </p>
           <ul className="list-disc space-y-2 pl-5">
             <li>
-              <strong>Phase 1 — Memorize (4 seconds):</strong> Watch target cells illuminate one by
-              one on a 6×6 (Levels 1–10), 8×8 (Levels 11–20), or 10×10 (Levels 21+) board. Remember
-              both positions and exact order.
+              <strong>Three difficulty modes:</strong> Pick <strong>Easy</strong> (6×6, 3→6 dots,
+              4s memorize), <strong>Medium</strong> (8×8, 6→9 dots, ~1s per dot), or{' '}
+              <strong>Hard</strong> (10×10, 8→11 dots, ~1s per dot) before starting. Your chosen
+              mode stays locked for the entire run while difficulty scales round by round.
             </li>
             <li>
               <strong>Phase 2 — Mirror symmetry (3 seconds):</strong> Inspect the separate geometric

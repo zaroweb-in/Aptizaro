@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import { GameControls } from '@/features/games/components/GameControls'
 import { GameFeedback } from '@/features/games/components/GameFeedback'
 import { GameResultScreen } from '@/features/games/components/GameResultScreen'
 import { GameShell } from '@/features/games/components/GameShell'
 import { GameTimer } from '@/features/games/components/GameTimer'
+import { HINT_COOLDOWN_MS } from '@/features/games/components/HintCooldownButton'
 import { RoundDifficultyBadge } from '@/features/games/components/RoundDifficultyBadge'
 import { GeoSymbolIcon } from '@/features/games/engines/geo-sudoku/GeoSymbolIcon'
 import { selectRandomDifficulty } from '@/features/games/services/difficultyScalingEngine'
@@ -171,5 +173,55 @@ describe('Shared game UI components across game types', () => {
     expect(svgs[0]?.getAttribute('class')).toContain('animate-symbol-pop')
     expect(svgs[0]?.getAttribute('class')).toContain('motion-reduce:animate-none')
     expect(container.querySelectorAll('radialGradient, linearGradient')).toHaveLength(0)
+  })
+
+  it('renders Restart (not Restart run) and applies a 3-second red Hint cooldown without showing a countdown number', () => {
+    vi.useFakeTimers()
+    const onHint = vi.fn()
+    const onRestart = vi.fn()
+
+    render(
+      <MemoryRouter>
+        <GameControls
+          lifecycle="ACTIVE"
+          canUseHint={true}
+          onHint={onHint}
+          onSkip={vi.fn()}
+          onAbandon={vi.fn()}
+          onRestart={onRestart}
+        />
+      </MemoryRouter>,
+    )
+
+    // Restart is removed and Skip takes its place on the right side
+    expect(screen.queryByRole('button', { name: /^restart$/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^restart run$/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^skip$/i })).toBeInTheDocument()
+
+    // Click Hint -> starts 3s red fill cooldown with no countdown digit
+    const hintButton = screen.getByRole('button', { name: /^hint$/i })
+    fireEvent.click(hintButton)
+    expect(onHint).toHaveBeenCalledTimes(1)
+    expect(hintButton).toBeDisabled()
+    expect(hintButton).toHaveAttribute('data-hint-cooling', 'true')
+    expect(hintButton).toHaveTextContent(/^Hint$/)
+    expect(screen.getByTestId('hint-cooldown-fill')).toBeInTheDocument()
+
+    // Still cooling down at 2.9s
+    act(() => {
+      vi.advanceTimersByTime(HINT_COOLDOWN_MS - 100)
+    })
+    expect(hintButton).toBeDisabled()
+    expect(hintButton).toHaveAttribute('data-hint-cooling', 'true')
+
+    // Returns to normal enabled box after 3s
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    expect(hintButton).toBeEnabled()
+    expect(hintButton).not.toHaveAttribute('data-hint-cooling')
+    expect(screen.queryByTestId('hint-cooldown-fill')).not.toBeInTheDocument()
+
+    vi.useRealTimers()
   })
 })

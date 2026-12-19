@@ -126,7 +126,7 @@ describe('App & routing', () => {
 
     expect(await screen.findByRole('heading', { name: /the aptizaro arena/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /start your game/i })).toHaveAttribute('href', '/login')
-    expect(screen.getAllByRole('link', { name: /play now/i })).toHaveLength(5)
+    expect(screen.getAllByRole('link', { name: /play now/i })).toHaveLength(6)
     expect(
       screen.getByRole('heading', { name: /your progress\. your growth\./i }),
     ).toBeInTheDocument()

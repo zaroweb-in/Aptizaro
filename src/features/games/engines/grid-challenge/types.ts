@@ -5,10 +5,26 @@ export type GridSize = 6 | 8 | 10
 export type GridRoundPhase = 'MEMORIZE' | 'SYMMETRY' | 'RECALL' | 'RESULT'
 
 export const GRID_MEMORIZE_DURATION_MS = 4000
+export const GRID_MEMORIZE_MS_PER_TARGET_LARGE = 1000
 export const GRID_SYMMETRY_DURATION_MS = 3000
 export const GRID_SYMMETRY_FEEDBACK_MS = 500
 export const GRID_RECALL_DURATION_MS = 10000
 export const GRID_RESULT_DURATION_MS = 3000
+
+/**
+ * Returns the memorization duration for a Grid Challenge board:
+ * - 6×6 (smaller grids): unchanged fixed 4000ms.
+ * - 8×8 and 10×10 (larger grids): dynamic 1 full second per target dot (minimum 4000ms).
+ */
+export function getGridMemorizeDurationMs(gridSize: GridSize, sequenceLength: number): number {
+  if (gridSize === 8 || gridSize === 10) {
+    return Math.max(
+      GRID_MEMORIZE_DURATION_MS,
+      Math.max(1, Math.floor(sequenceLength)) * GRID_MEMORIZE_MS_PER_TARGET_LARGE,
+    )
+  }
+  return GRID_MEMORIZE_DURATION_MS
+}
 
 export type SymmetryChoice = 'YES' | 'NO'
 

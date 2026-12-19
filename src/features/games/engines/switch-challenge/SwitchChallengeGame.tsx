@@ -348,6 +348,7 @@ export function SwitchChallengeGame() {
 
   return (
     <GameShell
+      gameSlug="switch-challenge"
       title="Switch Challenge"
       category="Problem solving"
       levelNumber={session.currentLevelNumber}

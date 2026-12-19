@@ -1,5 +1,5 @@
 import {
-  GRID_MEMORIZE_DURATION_MS,
+  getGridMemorizeDurationMs,
   GRID_RECALL_DURATION_MS,
   GRID_RESULT_DURATION_MS,
   GRID_SYMMETRY_DURATION_MS,
@@ -201,13 +201,20 @@ export function validateGridPuzzle(
     return { valid: false, reason: 'Grid size does not match level difficulty scaling.' }
   }
 
+  const expectedMemorizeDurationMs = getGridMemorizeDurationMs(
+    puzzle.gridSize,
+    puzzle.sequence.length,
+  )
   if (
-    puzzle.memorizeDurationMs !== GRID_MEMORIZE_DURATION_MS ||
+    puzzle.memorizeDurationMs !== expectedMemorizeDurationMs ||
     puzzle.symmetryDurationMs !== GRID_SYMMETRY_DURATION_MS ||
     puzzle.recallDurationMs !== GRID_RECALL_DURATION_MS ||
     puzzle.resultDurationMs !== GRID_RESULT_DURATION_MS
   ) {
-    return { valid: false, reason: 'Phase durations must stay fixed at 4s / 3s / 10s / 3s.' }
+    return {
+      valid: false,
+      reason: `Phase durations must match ${Math.round(expectedMemorizeDurationMs / 1000)}s / 3s / 10s / 3s.`,
+    }
   }
 
   if (puzzle.sequence.length !== scaling.sequenceLength) {

@@ -407,6 +407,7 @@ export function GeoSudokuGame() {
 
   return (
     <GameShell
+      gameSlug="geo-sudoku"
       title="Geo Sudoku"
       category="Quantitative aptitude"
       levelNumber={session.currentLevelNumber}

@@ -162,7 +162,8 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
     expect(screen.getByTestId('motion-current-moves').className).toContain('text-[var(--success)]')
     expect(screen.getByRole('button', { name: /^undo$/i }).className).toContain('h-10')
     expect(screen.getByRole('button', { name: /solve \(0 pts\)/i }).className).toContain('h-10')
-    expect(screen.getByRole('button', { name: /^skip$/i }).className).toContain('h-10')
+    expect(screen.getByRole('button', { name: /^skip$/i }).className).toContain('h-9')
+    expect(screen.queryByRole('button', { name: /^restart$/i })).not.toBeInTheDocument()
 
     const initialBoard = readBoardStateFromDom()
     const solved = solveMotionBoard(initialBoard)

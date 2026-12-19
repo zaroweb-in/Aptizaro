@@ -157,6 +157,8 @@ export function GridChallengeBoard({
                         backgroundColor: 'var(--game-color)',
                         borderColor: 'var(--game-color)',
                         color: '#0B0B0B',
+                        boxShadow:
+                          '0 0 0 2px color-mix(in srgb, var(--game-color) 45%, transparent)',
                       }
                     : isSelectedInRecall && !showFeedback
                       ? {
@@ -166,27 +168,27 @@ export function GridChallengeBoard({
                       : undefined
                 }
                 className={cn(
-                  'relative grid aspect-square w-full place-items-center rounded-md border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--bg)]',
+                  'relative grid aspect-square w-full place-items-center rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--bg)]',
                   CELL_SIZE_CLASS[puzzle.gridSize],
                   isFlashActive
-                    ? 'animate-symbol-pop motion-reduce:animate-none font-mono font-semibold'
+                    ? 'z-10 border-2 font-mono font-bold transition-none ring-2 ring-[var(--text)]/70'
                     : isMatchedAtFeedback
-                      ? 'border-2 border-[var(--success)] bg-[var(--success-bg)] text-[var(--success)] font-mono font-semibold'
+                      ? 'transition-colors duration-150 border-2 border-[var(--success)] bg-[var(--success-bg)] text-[var(--success)] font-mono font-semibold'
                       : isWrongAtFeedback
-                        ? 'border-2 border-[var(--danger)] bg-[var(--danger-bg)] text-[var(--danger)] font-mono font-semibold'
+                        ? 'transition-colors duration-150 border-2 border-[var(--danger)] bg-[var(--danger-bg)] text-[var(--danger)] font-mono font-semibold'
                         : isMissedExpectedAtFeedback
-                          ? 'border-2 border-dashed border-[var(--game-color)] bg-[var(--game-color-soft)] font-mono font-semibold text-[var(--text)]'
+                          ? 'transition-colors duration-150 border-2 border-dashed border-[var(--game-color)] bg-[var(--game-color-soft)] font-mono font-semibold text-[var(--text)]'
                           : isSelectedInRecall
-                            ? 'border-2 font-mono font-semibold text-[var(--text)]'
+                            ? 'transition-colors duration-150 border-2 font-mono font-semibold text-[var(--text)]'
                             : isHintTarget
-                              ? 'border-2 border-dashed border-[var(--warning)] bg-[var(--warning-bg)] font-mono text-[var(--warning)]'
+                              ? 'transition-colors duration-150 border-2 border-dashed border-[var(--warning)] bg-[var(--warning-bg)] font-mono text-[var(--warning)]'
                               : isRecall
-                                ? 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--game-color)] hover:bg-[var(--surface-hover)] cursor-pointer'
-                                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] cursor-default',
+                                ? 'transition-colors duration-150 border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--game-color)] hover:bg-[var(--surface-hover)] cursor-pointer'
+                                : 'transition-colors duration-150 border-[var(--border)] bg-[var(--surface)] text-[var(--text-muted)] cursor-default',
                 )}
               >
                 {isFlashActive && activeFlashIndex !== null ? (
-                  <span className="flex size-[62%] items-center justify-center rounded-full bg-[#0B0B0B]/15 font-mono font-bold tabular-nums">
+                  <span className="flex size-[68%] items-center justify-center rounded-full bg-[#0B0B0B]/20 font-mono font-bold tabular-nums text-[#0B0B0B]">
                     {activeFlashIndex + 1}
                   </span>
                 ) : !isFlashActive && isSelectedInRecall && !showFeedback ? (

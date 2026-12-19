@@ -90,7 +90,7 @@ export function GamePreview({ slug, muted = false, className }: GamePreviewProps
 function MotionChallengePreview() {
   return (
     <svg viewBox="0 0 256 144" className="h-full w-full" role="presentation">
-      {/* Subtle 6x6 board container */}
+      {/* 6x6 board container */}
       <rect
         x="34"
         y="16"
@@ -116,26 +116,11 @@ function MotionChallengePreview() {
         )),
       )}
 
-      {/* Horizontal blocker sliding left to open column 2 */}
-      <g
-        className="az-preview-reduced-static"
-        style={{
-          animation:
-            'az-motion-block-h var(--game-preview-duration, 5.2s) cubic-bezier(0.4, 0, 0.2, 1) infinite',
-        }}
-      >
-        <rect
-          x="74"
-          y="39"
-          width="47"
-          height="13"
-          rx="3"
-          fill="var(--surface-hover)"
-          stroke="var(--border-strong)"
-        />
-      </g>
+      {/* Fixed gray rocks at (1,0) and (3,4) */}
+      <rect x="40" y="39" width="13" height="13" rx="2.5" fill="#64748B" opacity="0.85" />
+      <rect x="108" y="73" width="13" height="13" rx="2.5" fill="#64748B" opacity="0.85" />
 
-      {/* Vertical blocker sliding up to open row 2 */}
+      {/* Vertical blocker at col 2, rows 2-3 sliding DOWN +34px to rows 4-5 */}
       <g
         className="az-preview-reduced-static"
         style={{
@@ -144,43 +129,66 @@ function MotionChallengePreview() {
         }}
       >
         <rect
-          x="108"
+          x="74"
           y="56"
           width="13"
-          height="47"
+          height="30"
           rx="3"
-          fill="var(--surface-hover)"
-          stroke="var(--border-strong)"
+          fill="#38BDF8"
+          fillOpacity="0.82"
+          stroke="#0EA5E9"
+          strokeWidth="0.9"
         />
       </g>
 
-      {/* Target socket at col 5, row 4 (cx=131.5, cy=96.5) */}
+      {/* Horizontal blocker at row 2, cols 3-4 sliding RIGHT +17px to cols 4-5 */}
+      <g
+        className="az-preview-reduced-static"
+        style={{
+          animation:
+            'az-motion-block-h var(--game-preview-duration, 5.2s) cubic-bezier(0.4, 0, 0.2, 1) infinite',
+        }}
+      >
+        <rect
+          x="91"
+          y="56"
+          width="30"
+          height="13"
+          rx="3"
+          fill="#F59E0B"
+          fillOpacity="0.85"
+          stroke="#D97706"
+          strokeWidth="0.9"
+        />
+      </g>
+
+      {/* Goal hole at col 3, row 5 (cx=97.5, cy=113.5) with cyan ring */}
       <g
         style={{
-          transformOrigin: '131.5px 96.5px',
+          transformOrigin: '97.5px 113.5px',
           animation: 'az-motion-target var(--game-preview-duration, 5.2s) ease-in-out infinite',
         }}
       >
         <circle
-          cx="131.5"
-          cy="96.5"
+          cx="97.5"
+          cy="113.5"
           r="6"
-          fill="var(--game-color-soft)"
+          fill="#0B0B0B"
           stroke="var(--game-color)"
-          strokeWidth="1.5"
+          strokeWidth="1.6"
         />
-        <circle cx="131.5" cy="96.5" r="2.2" fill="var(--game-color)" />
+        <circle cx="97.5" cy="113.5" r="2.2" fill="var(--game-color)" opacity="0.7" />
       </g>
 
-      {/* Traveling node starting at col 0, row 0 (cx=46.5, cy=28.5) -> target */}
+      {/* Red ball starting at col 0, row 0 (cx=46.5, cy=28.5) -> goal (97.5, 113.5) */}
       <g
         style={{
           animation:
             'az-motion-ball var(--game-preview-duration, 5.2s) cubic-bezier(0.45, 0, 0.55, 1) infinite',
         }}
       >
-        <circle cx="46.5" cy="28.5" r="7" fill="var(--game-color-soft)" />
-        <circle cx="46.5" cy="28.5" r="4.5" fill="var(--game-color)" />
+        <circle cx="46.5" cy="28.5" r="6.5" fill="rgba(239, 68, 68, 0.22)" />
+        <circle cx="46.5" cy="28.5" r="4.6" fill="#EF4444" stroke="#FEE2E2" strokeWidth="0.7" />
       </g>
 
       {/* Side annotation */}
@@ -193,7 +201,7 @@ function MotionChallengePreview() {
         fill="var(--surface)"
         stroke="var(--border)"
       />
-      <circle cx="174" cy="70" r="3.5" fill="var(--game-color)" />
+      <circle cx="174" cy="70" r="3.5" fill="#EF4444" />
       <rect
         x="184"
         y="67.5"
@@ -252,10 +260,15 @@ function GeoSudokuPreview() {
         }),
       )}
 
-      {/* Given geometric symbols */}
+      {/* Valid 4x4 Latin square:
+          Row 0: C S T D
+          Row 1: T ? D S  -> target (1,1) = C
+          Row 2: D T S C
+          Row 3: S D C T */}
+      {/* Row 0 */}
       <circle cx="50" cy="34" r="4.5" fill="var(--text)" opacity="0.75" />
-      <rect x="70" y="30" width="8" height="8" rx="1" fill="var(--text-muted)" />
-      <polygon points="98,29 103,38 93,38" fill="var(--game-color)" opacity="0.85" />
+      <rect x="70" y="30" width="8" height="8" rx="1" fill="var(--game-color)" opacity="0.88" />
+      <polygon points="98,29 103,38 93,38" fill="var(--text-muted)" />
       <rect
         x="118.5"
         y="30.5"
@@ -265,7 +278,8 @@ function GeoSudokuPreview() {
         fill="var(--text-muted)"
       />
 
-      <polygon points="50,53 55,62 45,62" fill="var(--text-muted)" />
+      {/* Row 1 */}
+      <polygon points="50,53 55,62 45,62" fill="var(--game-color)" opacity="0.88" />
       <rect
         x="94.5"
         y="54.5"
@@ -275,24 +289,34 @@ function GeoSudokuPreview() {
         fill="var(--text)"
         opacity="0.75"
       />
-      <rect x="118" y="54" width="8" height="8" rx="1" fill="var(--game-color)" opacity="0.85" />
+      <rect x="118" y="54" width="8" height="8" rx="1" fill="var(--text-muted)" />
 
-      <rect x="46" y="78" width="8" height="8" rx="1" fill="var(--text-muted)" />
-      <polygon points="74,77 79,86 69,86" fill="var(--text)" opacity="0.7" />
-      <circle cx="98" cy="82" r="4.5" fill="var(--text-muted)" />
-      <circle cx="122" cy="82" r="4.5" fill="var(--text)" opacity="0.7" />
-
+      {/* Row 2 */}
       <rect
         x="46.5"
+        y="78.5"
+        width="7"
+        height="7"
+        transform="rotate(45 50 82)"
+        fill="var(--text-muted)"
+      />
+      <polygon points="74,77 79,86 69,86" fill="var(--text)" opacity="0.72" />
+      <rect x="94" y="78" width="8" height="8" rx="1" fill="var(--text-muted)" />
+      <circle cx="122" cy="82" r="4.5" fill="var(--text)" opacity="0.72" />
+
+      {/* Row 3 */}
+      <rect x="46" y="102" width="8" height="8" rx="1" fill="var(--text-muted)" />
+      <rect
+        x="70.5"
         y="102.5"
         width="7"
         height="7"
-        transform="rotate(45 50 106)"
-        fill="var(--text-muted)"
+        transform="rotate(45 74 106)"
+        fill="var(--game-color)"
+        opacity="0.88"
       />
-      <polygon points="74,101 79,110 69,110" fill="var(--text-muted)" />
-      <rect x="94" y="102" width="8" height="8" rx="1" fill="var(--text)" opacity="0.7" />
-      <polygon points="122,101 127,110 117,110" fill="var(--text-muted)" />
+      <circle cx="98" cy="106" r="4.5" fill="var(--text-muted)" />
+      <polygon points="122,101 127,110 117,110" fill="var(--text)" opacity="0.72" />
 
       {/* Target cell (74, 58): ? -> candidates -> winning circle */}
       <text
@@ -360,93 +384,115 @@ function GeoSudokuPreview() {
   )
 }
 
+function InductiveMiniGrid({ x, y, pattern }: { x: number; y: number; pattern: string }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      {Array.from({ length: 9 }, (_, i) => {
+        const ch = pattern[i] ?? 'S'
+        const cx = (i % 3) * 11
+        const cy = Math.floor(i / 3) * 11
+        return (
+          <g key={i} transform={`translate(${cx} ${cy})`}>
+            <rect width="10" height="10" rx="1" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="0.6" />
+            {ch === 'S' && <rect x="2" y="2" width="6" height="6" fill="#08765C" />}
+            {ch === 'T' && <polygon points="5,1.5 8.5,8.5 1.5,8.5" fill="#214D9F" />}
+            {ch === 'C' && <circle cx="5" cy="5" r="3.2" fill="#963BC1" />}
+            {ch === 'P' && <path d="M3.8 1.5h2.4v2.3h2.3v2.4H6.2v2.3H3.8V6.2H1.5V3.8h2.3Z" fill="#C54515" />}
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
 function InductivePreview() {
+  // Real Inductive Challenge preview: 2 example 3x3 grids (solid top row rule)
+  // + 4 choice grids where A (circles) and C (pluses) highlight green as matches.
+  const choices = [
+    { label: 'A', x: 96, y: 34, pattern: 'CCCTSPCPT', match: true },
+    { label: 'B', x: 146, y: 34, pattern: 'STPCPSPTC', match: false },
+    { label: 'C', x: 96, y: 84, pattern: 'PPPSTCTCS', match: true },
+    { label: 'D', x: 146, y: 84, pattern: 'TCSSPTCTP', match: false },
+  ] as const
+
   return (
     <svg viewBox="0 0 256 144" className="h-full w-full" role="presentation">
-      {/* Sequence frames */}
-      {[22, 74, 126].map((x, idx) => (
-        <g key={x}>
-          <rect
-            x={x}
-            y="48"
-            width="42"
-            height="48"
-            rx="6"
-            fill="var(--surface)"
-            stroke="var(--border)"
-          />
-          <g
-            style={{
-              transformOrigin: `${x + 21}px 72px`,
-              animation:
-                idx === 1
-                  ? 'az-inductive-step-1 var(--game-preview-duration, 4.8s) ease-in-out infinite'
-                  : idx === 2
-                    ? 'az-inductive-step-2 var(--game-preview-duration, 4.8s) ease-in-out infinite'
-                    : undefined,
-            }}
-          >
-            <polygon
-              points={`${x + 21},59 ${x + 31},72 ${x + 21},85 ${x + 11},72`}
-              fill="none"
-              stroke={idx === 2 ? 'var(--game-color)' : 'var(--text-muted)'}
-              strokeWidth="2"
-            />
-            <circle cx={x + 21} cy="64" r="2.2" fill="var(--game-color)" />
-          </g>
-        </g>
-      ))}
+      {/* Left panel: 2 Examples */}
+      <rect
+        x="14"
+        y="30"
+        width="68"
+        height="100"
+        rx="6"
+        fill="var(--surface)"
+        stroke="var(--border)"
+      />
+      <text
+        x="48"
+        y="41"
+        textAnchor="middle"
+        fill="var(--game-color)"
+        fontSize="6.5"
+        fontWeight="600"
+        fontFamily="var(--font-mono)"
+      >
+        EXAMPLES
+      </text>
+      <InductiveMiniGrid x={32} y={46} pattern="TTTCSPSCT" />
+      <InductiveMiniGrid x={32} y={88} pattern="SSSPTCPTC" />
 
-      {/* Arrows */}
-      <path d="M66 72 H72 M118 72 H124 M170 72 H176" stroke="var(--text-muted)" strokeWidth="1.5" />
-
-      {/* Target flip card */}
-      <g style={{ transformOrigin: '201px 72px' }}>
-        <rect
-          x="180"
-          y="48"
-          width="42"
-          height="48"
-          rx="6"
-          fill="var(--game-color-soft)"
-          stroke="var(--game-color)"
-          strokeWidth="1.2"
-        />
-        <text
-          x="201"
-          y="77"
-          textAnchor="middle"
-          fill="var(--game-color)"
-          fontSize="14"
-          fontFamily="var(--font-mono)"
-          className="az-preview-reduced-hide"
-          style={{
-            transformOrigin: '201px 72px',
-            animation:
-              'az-inductive-flip-q var(--game-preview-duration, 4.8s) ease-in-out infinite',
-          }}
-        >
-          ?
-        </text>
+      {/* Right panel: 4 Choices (A & C match the solid top row rule) */}
+      {choices.map((choice) => (
         <g
+          key={choice.label}
           className="az-preview-reduced-static"
           style={{
-            transformOrigin: '201px 72px',
-            animation:
-              'az-inductive-flip-ans var(--game-preview-duration, 4.8s) ease-in-out infinite',
+            transformOrigin: `${choice.x + 22}px ${choice.y + 23}px`,
+            animation: choice.match
+              ? 'az-inductive-match var(--game-preview-duration, 4.8s) ease-in-out infinite'
+              : 'az-inductive-miss var(--game-preview-duration, 4.8s) ease-in-out infinite',
           }}
         >
-          <polygon
-            points="201,58 213,72 201,86 189,72"
-            transform="rotate(45 201 72)"
-            fill="var(--game-color)"
-            opacity="0.24"
-            stroke="var(--game-color)"
-            strokeWidth="2"
+          <rect
+            x={choice.x}
+            y={choice.y}
+            width="44"
+            height="46"
+            rx="5"
+            fill="var(--surface)"
+            stroke="var(--border)"
+            strokeWidth="1"
           />
-          <circle cx="209" cy="64" r="2.4" fill="var(--game-color)" />
+          {choice.match && (
+            <rect
+              x={choice.x}
+              y={choice.y}
+              width="44"
+              height="46"
+              rx="5"
+              fill="rgba(52, 211, 153, 0.14)"
+              stroke="#34D399"
+              strokeWidth="1.6"
+              style={{
+                animation:
+                  'az-inductive-match-border var(--game-preview-duration, 4.8s) ease-in-out infinite',
+              }}
+            />
+          )}
+          <text
+            x={choice.x + 22}
+            y={choice.y + 9}
+            textAnchor="middle"
+            fill={choice.match ? '#34D399' : 'var(--text-muted)'}
+            fontSize="6.5"
+            fontWeight="700"
+            fontFamily="var(--font-mono)"
+          >
+            {choice.label}
+          </text>
+          <InductiveMiniGrid x={choice.x + 6} y={choice.y + 11} pattern={choice.pattern} />
         </g>
-      </g>
+      ))}
     </svg>
   )
 }
@@ -555,6 +601,7 @@ function GridPreview() {
 function SwitchPreview() {
   return (
     <svg viewBox="0 0 256 144" className="h-full w-full" role="presentation">
+      <g transform="translate(-14, 12)">
       {/* Top input container */}
       <rect
         x="46"
@@ -660,7 +707,7 @@ function SwitchPreview() {
         <rect x="110" y="32" width="12" height="12" rx="2" fill="var(--text-muted)" />
       </g>
 
-      {/* Moving Token 3 (Triangle: 160,38 -> 72,82 step delta -88,+44) */}
+      {/* Moving Token 3 (Triangle: 160,38 -> 72,102 step delta -88,+64) */}
       <g
         style={{
           animation:
@@ -668,6 +715,7 @@ function SwitchPreview() {
         }}
       >
         <polygon points="160,31 167,44 153,44" fill="var(--game-color)" />
+      </g>
       </g>
     </svg>
   )

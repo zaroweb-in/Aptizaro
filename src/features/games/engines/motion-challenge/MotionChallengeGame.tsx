@@ -15,6 +15,7 @@ import {
 import { AuthContext } from '@/features/auth/authContext'
 import { GameFeedback } from '@/features/games/components/GameFeedback'
 import { GameShell } from '@/features/games/components/GameShell'
+import { HintCooldownButton } from '@/features/games/components/HintCooldownButton'
 import { MotionBoard } from '@/features/games/engines/motion-challenge/MotionBoard'
 import {
   applyMotionMove,
@@ -568,6 +569,7 @@ export function MotionChallengeGame() {
   return (
     <div className="az-motion-theme">
       <GameShell
+        gameSlug="motion-challenge"
         title="Motion Challenge"
         category="Logical reasoning"
         levelNumber={session.currentLevelNumber}
@@ -753,16 +755,6 @@ export function MotionChallengeGame() {
                     <Wand2 className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>{isSolving ? 'Solving...' : 'Solve (0 pts)'}</span>
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={handleSkip}
-                    disabled={isSolving}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[var(--border)] bg-transparent px-3 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
-                  >
-                    <SkipForward className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span>Skip</span>
-                  </button>
                 </div>
               )}
             </div>
@@ -835,15 +827,11 @@ export function MotionChallengeGame() {
                     </button>
 
                     {canUseHint && (
-                      <button
-                        type="button"
+                      <HintCooldownButton
                         onClick={handleHint}
                         disabled={isSolving}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-border)] hover:text-[var(--accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
-                      >
-                        <Lightbulb className="size-3.5" aria-hidden="true" />
-                        <span>Hint</span>
-                      </button>
+                        className="h-9 rounded-[8px] bg-[var(--surface)]"
+                      />
                     )}
                   </>
                 )}
@@ -861,14 +849,17 @@ export function MotionChallengeGame() {
                   </button>
                 )}
 
-                <button
-                  type="button"
-                  onClick={handlePlayAgain}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                >
-                  <RotateCcw className="size-3.5" aria-hidden="true" />
-                  <span>Restart run</span>
-                </button>
+                {session.lifecycle === 'ACTIVE' && (
+                  <button
+                    type="button"
+                    onClick={handleSkip}
+                    disabled={isSolving}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--text)] transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45"
+                  >
+                    <SkipForward className="size-3.5" aria-hidden="true" />
+                    <span>Skip</span>
+                  </button>
+                )}
               </div>
             </div>
 

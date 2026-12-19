@@ -369,6 +369,205 @@ export function solveRegionQueens(
   }
 }
 
+export type QueensHintKind = 'complete' | 'conflict' | 'suggestion' | 'dead-end'
+
+export interface QueensHintResult {
+  readonly kind: QueensHintKind
+  readonly cell: QueensCoordinate | null
+  readonly cellKey: string | null
+  readonly message: string
+}
+
+/**
+ * Attempts to complete a partial, conflict-free Region Queens board into a full N-queen solution
+ * while keeping all currently placed queens fixed.
+ */
+export function solveRegionQueensWithFixedQueens(
+  boardSize: number,
+  regions: readonly (readonly number[])[],
+  fixedQueens: readonly QueensCoordinate[],
+): readonly QueensCoordinate[] | null {
+  const usedRows = new Array<boolean>(boardSize).fill(false)
+  const usedCols = new Array<boolean>(boardSize).fill(false)
+  const usedRegions = new Array<boolean>(boardSize).fill(false)
+  const usedDiag1 = new Array<boolean>(boardSize * 2 - 1).fill(false)
+  const usedDiag2 = new Array<boolean>(boardSize * 2 - 1).fill(false)
+  const placedColByRow = new Array<number>(boardSize).fill(-1)
+
+  for (const queen of fixedQueens) {
+    if (!isWithinQueensBoard(queen, boardSize)) return null
+    const regId = regions[queen.row]?.[queen.col]
+    const diag1 = queen.row - queen.col + (boardSize - 1)
+    const diag2 = queen.row + queen.col
+    if (
+      usedRows[queen.row] ||
+      usedCols[queen.col] ||
+      usedDiag1[diag1] ||
+      usedDiag2[diag2] ||
+      regId === undefined ||
+      usedRegions[regId]
+    ) {
+      return null
+    }
+    placedColByRow[queen.row] = queen.col
+    usedRows[queen.row] = true
+    usedCols[queen.col] = true
+    usedDiag1[diag1] = true
+    usedDiag2[diag2] = true
+    usedRegions[regId] = true
+  }
+
+  function backtrack(row: number): boolean {
+    if (row === boardSize) return true
+    if (usedRows[row]) return backtrack(row + 1)
+
+    for (let col = 0; col < boardSize; col += 1) {
+      const regId = regions[row]?.[col]
+      const diag1 = row - col + (boardSize - 1)
+      const diag2 = row + col
+      if (
+        !usedCols[col] &&
+        !usedDiag1[diag1] &&
+        !usedDiag2[diag2] &&
+        regId !== undefined &&
+        !usedRegions[regId]
+      ) {
+        placedColByRow[row] = col
+        usedRows[row] = true
+        usedCols[col] = true
+        usedDiag1[diag1] = true
+        usedDiag2[diag2] = true
+        usedRegions[regId] = true
+
+        if (backtrack(row + 1)) return true
+
+        usedRegions[regId] = false
+        usedDiag2[diag2] = false
+        usedDiag1[diag1] = false
+        usedCols[col] = false
+        usedRows[row] = false
+        placedColByRow[row] = -1
+      }
+    }
+
+    return false
+  }
+
+  if (!backtrack(0)) return null
+  return placedColByRow.map((col, row) => ({ row, col }))
+}
+
+/**
+ * Evaluates the current Queens Challenge board state and returns an accurate, non-misleading hint:
+ * - Complete board -> no placement suggested.
+ * - Genuine pairwise conflict -> points only to the actual conflicting queen & violated rule(s).
+ * - Valid partial board with a solvable completion -> suggests a valid empty cell guaranteed to
+ *   stay conflict-free and lead to a complete solution.
+ * - Valid partial board at a dead-end (no conflict yet, but cannot place all N queens) ->
+ *   identifies a specific blocking queen without falsely calling it a pairwise conflict.
+ */
+export function analyzeQueensHint(params: {
+  readonly boardSize: number
+  readonly regions: readonly (readonly number[])[]
+  readonly playerQueens: readonly QueensCoordinate[]
+  readonly referenceSolution: readonly QueensCoordinate[]
+}): QueensHintResult {
+  const { boardSize, regions, playerQueens, referenceSolution } = params
+  const evaluation = evaluateQueensBoard(boardSize, playerQueens, regions)
+
+  if (evaluation.isComplete) {
+    return {
+      kind: 'complete',
+      cell: null,
+      cellKey: null,
+      message: 'Board complete! All queens satisfy row, column, region, and diagonal rules.',
+    }
+  }
+
+  if (evaluation.conflicts.length > 0) {
+    const conflictingKeySet = new Set(evaluation.conflictingKeys)
+    // Prefer highlighting the most recently placed conflicting queen when possible.
+    let targetQueen: QueensCoordinate = evaluation.conflicts[0]!.second
+    for (let i = playerQueens.length - 1; i >= 0; i -= 1) {
+      const candidate = playerQueens[i]!
+      if (conflictingKeySet.has(toQueenCellKey(candidate))) {
+        targetQueen = candidate
+        break
+      }
+    }
+
+    const targetKey = toQueenCellKey(targetQueen)
+    const relevantAxes = new Set<QueensConflictAxis>()
+    let partnerQueen: QueensCoordinate | null = null
+    for (const conflict of evaluation.conflicts) {
+      const firstKey = toQueenCellKey(conflict.first)
+      const secondKey = toQueenCellKey(conflict.second)
+      if (firstKey === targetKey || secondKey === targetKey) {
+        relevantAxes.add(conflict.axis)
+        if (!partnerQueen) {
+          partnerQueen = firstKey === targetKey ? conflict.second : conflict.first
+        }
+      }
+    }
+
+    const axesLabel = [...relevantAxes].join(' & ')
+    const partnerNote = partnerQueen
+      ? ` with Row ${partnerQueen.row + 1}, Column ${partnerQueen.col + 1}`
+      : ''
+
+    return {
+      kind: 'conflict',
+      cell: targetQueen,
+      cellKey: targetKey,
+      message: `Conflict at Row ${targetQueen.row + 1}, Column ${targetQueen.col + 1} (${axesLabel}${partnerNote}). Remove or move it to resolve the conflict.`,
+    }
+  }
+
+  const placedKeys = new Set(playerQueens.map(toQueenCellKey))
+  const refKeys = new Set(referenceSolution.map(toQueenCellKey))
+  const allMatchReference = playerQueens.every((q) => refKeys.has(toQueenCellKey(q)))
+
+  const completion = allMatchReference
+    ? referenceSolution
+    : solveRegionQueensWithFixedQueens(boardSize, regions, playerQueens)
+
+  if (completion) {
+    const sorted = [...completion].sort((a, b) => a.row - b.row || a.col - b.col)
+    const nextCell = sorted.find(
+      (coord) =>
+        !placedKeys.has(toQueenCellKey(coord)) &&
+        countConflictsForCandidate(coord, playerQueens, regions) === 0,
+    )
+
+    if (nextCell) {
+      const nextKey = toQueenCellKey(nextCell)
+      return {
+        kind: 'suggestion',
+        cell: nextCell,
+        cellKey: nextKey,
+        message: `Valid placement suggested at Row ${nextCell.row + 1}, Column ${nextCell.col + 1} — compatible with all current queens.`,
+      }
+    }
+  }
+
+  // Zero pairwise conflicts right now, but the partial configuration cannot reach N queens.
+  let blockingQueen: QueensCoordinate = playerQueens[playerQueens.length - 1]!
+  for (let i = playerQueens.length - 1; i >= 0; i -= 1) {
+    const q = playerQueens[i]!
+    if (!refKeys.has(toQueenCellKey(q))) {
+      blockingQueen = q
+      break
+    }
+  }
+
+  return {
+    kind: 'dead-end',
+    cell: blockingQueen,
+    cellKey: toQueenCellKey(blockingQueen),
+    message: `All placed queens are currently conflict-free, but Row ${blockingQueen.row + 1}, Column ${blockingQueen.col + 1} blocks placing all ${boardSize} queens. Try moving it.`,
+  }
+}
+
 export function computeQueensStarRating(params: {
   readonly accuracyPercent: number
   readonly mismatchCount: number

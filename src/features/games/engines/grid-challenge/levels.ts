@@ -6,7 +6,6 @@ import type { GridChallengePuzzle } from '@/features/games/engines/grid-challeng
 import { validateGridPuzzle } from '@/features/games/engines/grid-challenge/validator'
 import {
   getGridChallengeScalingForDifficulty,
-  selectRandomDifficulty,
   type GridChallengeLevelScaling,
   type RoundDifficulty,
 } from '@/features/games/services/difficultyScalingEngine'
@@ -15,7 +14,7 @@ import { generateEndlessNextPuzzle } from '@/features/games/services/endlessProg
 export function generateGridChallengeLevelPuzzle(
   levelNumber: number,
   runFingerprints: readonly string[] = [],
-  difficulty: RoundDifficulty = selectRandomDifficulty(),
+  difficulty: RoundDifficulty = 'easy',
 ): {
   puzzle: GridChallengePuzzle
   scaling: GridChallengeLevelScaling

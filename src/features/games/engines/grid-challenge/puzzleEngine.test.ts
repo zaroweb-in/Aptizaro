@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { generateGridPuzzle } from '@/features/games/engines/grid-challenge/generator'
 import { generateGridChallengeLevelPuzzle } from '@/features/games/engines/grid-challenge/levels'
 import {
-  GRID_MEMORIZE_DURATION_MS,
+  getGridMemorizeDurationMs,
   GRID_RECALL_DURATION_MS,
   GRID_RESULT_DURATION_MS,
   GRID_SYMMETRY_DURATION_MS,
@@ -20,7 +20,10 @@ import {
   validateGridPuzzle,
   validateSymmetryPattern,
 } from '@/features/games/engines/grid-challenge/validator'
-import { getGridChallengeLevelScaling } from '@/features/games/services/difficultyScalingEngine'
+import {
+  getGridChallengeLevelScaling,
+  getGridChallengeScalingForDifficulty,
+} from '@/features/games/services/difficultyScalingEngine'
 import { clearGameProgress } from '@/features/games/services/gameProgressService'
 import { clearPuzzleHistory } from '@/features/games/services/puzzleHistoryService'
 
@@ -31,19 +34,19 @@ describe('Grid Challenge redesigned engine: 6x6/8x8/10x10 scaling, symmetry & va
     clearPuzzleHistory()
   })
 
-  it('scales board dimensions (6x6 -> 8x8 -> 10x10) and progressive dot counts with fixed phase durations', () => {
+  it('scales board dimensions (6x6 -> 8x8 -> 10x10) and dynamic memorize duration (~1s/dot for 8x8 & 10x10)', () => {
     const samples = [
-      { level: 1, band: 'very-easy', gridSize: 6, seq: 3 },
-      { level: 5, band: 'very-easy', gridSize: 6, seq: 4 },
-      { level: 8, band: 'very-easy', gridSize: 6, seq: 5 },
-      { level: 10, band: 'very-easy', gridSize: 6, seq: 6 },
-      { level: 11, band: 'easy', gridSize: 8, seq: 6 },
-      { level: 16, band: 'easy', gridSize: 8, seq: 7 },
-      { level: 20, band: 'easy', gridSize: 8, seq: 8 },
-      { level: 21, band: 'medium', gridSize: 10, seq: 8 },
-      { level: 30, band: 'medium', gridSize: 10, seq: 9 },
-      { level: 45, band: 'very-hard', gridSize: 10, seq: 10 },
-      { level: 65, band: 'advanced-expert', gridSize: 10, seq: 11 },
+      { level: 1, band: 'very-easy', gridSize: 6, seq: 3, memorizeMs: 4000 },
+      { level: 5, band: 'very-easy', gridSize: 6, seq: 4, memorizeMs: 4000 },
+      { level: 8, band: 'very-easy', gridSize: 6, seq: 5, memorizeMs: 4000 },
+      { level: 10, band: 'very-easy', gridSize: 6, seq: 6, memorizeMs: 4000 },
+      { level: 11, band: 'easy', gridSize: 8, seq: 6, memorizeMs: 6000 },
+      { level: 16, band: 'easy', gridSize: 8, seq: 7, memorizeMs: 7000 },
+      { level: 20, band: 'easy', gridSize: 8, seq: 8, memorizeMs: 8000 },
+      { level: 21, band: 'medium', gridSize: 10, seq: 8, memorizeMs: 8000 },
+      { level: 30, band: 'medium', gridSize: 10, seq: 9, memorizeMs: 9000 },
+      { level: 45, band: 'very-hard', gridSize: 10, seq: 10, memorizeMs: 10000 },
+      { level: 65, band: 'advanced-expert', gridSize: 10, seq: 11, memorizeMs: 11000 },
     ] as const
 
     for (const sample of samples) {
@@ -51,7 +54,10 @@ describe('Grid Challenge redesigned engine: 6x6/8x8/10x10 scaling, symmetry & va
       expect(scaling.band.id).toBe(sample.band)
       expect(scaling.gridSize).toBe(sample.gridSize)
       expect(scaling.sequenceLength).toBe(sample.seq)
-      expect(scaling.memorizeDurationMs).toBe(GRID_MEMORIZE_DURATION_MS)
+      expect(scaling.memorizeDurationMs).toBe(sample.memorizeMs)
+      expect(scaling.memorizeDurationMs).toBe(
+        getGridMemorizeDurationMs(sample.gridSize, sample.seq),
+      )
       expect(scaling.symmetryDurationMs).toBe(GRID_SYMMETRY_DURATION_MS)
       expect(scaling.recallDurationMs).toBe(GRID_RECALL_DURATION_MS)
       expect(scaling.resultDurationMs).toBe(GRID_RESULT_DURATION_MS)
@@ -60,8 +66,103 @@ describe('Grid Challenge redesigned engine: 6x6/8x8/10x10 scaling, symmetry & va
 
       const cadenceMs =
         60 + scaling.sequenceLength * (scaling.stepLitMs + scaling.stepGapMs) - scaling.stepGapMs
-      expect(cadenceMs).toBeLessThanOrEqual(GRID_MEMORIZE_DURATION_MS)
+      expect(cadenceMs).toBeLessThanOrEqual(scaling.memorizeDurationMs)
+
+      if (sample.gridSize === 8 || sample.gridSize === 10) {
+        expect(scaling.stepLitMs).toBeGreaterThanOrEqual(900)
+      }
     }
+
+    // Three-mode progressive difficulty curves:
+    // Easy (6x6): 3 -> 4 -> 5 -> 6 dots, stays 4s memorize
+    const easyR1 = getGridChallengeScalingForDifficulty('easy', 1)
+    const easyR4 = getGridChallengeScalingForDifficulty('easy', 4)
+    const easyR7 = getGridChallengeScalingForDifficulty('easy', 7)
+    const easyR10 = getGridChallengeScalingForDifficulty('easy', 10)
+    expect([easyR1.gridSize, easyR4.gridSize, easyR7.gridSize, easyR10.gridSize]).toEqual([
+      6, 6, 6, 6,
+    ])
+    expect([
+      easyR1.sequenceLength,
+      easyR4.sequenceLength,
+      easyR7.sequenceLength,
+      easyR10.sequenceLength,
+    ]).toEqual([3, 4, 5, 6])
+    expect([
+      easyR1.memorizeDurationMs,
+      easyR4.memorizeDurationMs,
+      easyR7.memorizeDurationMs,
+      easyR10.memorizeDurationMs,
+    ]).toEqual([4000, 4000, 4000, 4000])
+    expect(easyR1.allowLongJumps).toBe(false)
+    expect(easyR10.minTurns).toBeGreaterThan(easyR1.minTurns)
+    expect(easyR10.minBoundingSpan).toBeGreaterThan(easyR1.minBoundingSpan)
+
+    // Medium (8x8): 6 -> 7 -> 8 -> 9 dots, ~1s/dot memorize
+    const medR1 = getGridChallengeScalingForDifficulty('medium', 1)
+    const medR4 = getGridChallengeScalingForDifficulty('medium', 4)
+    const medR7 = getGridChallengeScalingForDifficulty('medium', 7)
+    const medR10 = getGridChallengeScalingForDifficulty('medium', 10)
+    expect([medR1.gridSize, medR4.gridSize, medR7.gridSize, medR10.gridSize]).toEqual([8, 8, 8, 8])
+    expect([
+      medR1.sequenceLength,
+      medR4.sequenceLength,
+      medR7.sequenceLength,
+      medR10.sequenceLength,
+    ]).toEqual([6, 7, 8, 9])
+    expect([
+      medR1.memorizeDurationMs,
+      medR4.memorizeDurationMs,
+      medR7.memorizeDurationMs,
+      medR10.memorizeDurationMs,
+    ]).toEqual([6000, 7000, 8000, 9000])
+    expect(medR10.stepLitMs).toBeGreaterThanOrEqual(900)
+    expect(medR10.minTurns).toBeGreaterThan(medR1.minTurns)
+
+    // Hard (10x10): 8 -> 9 -> 10 -> 11 dots, ~1s/dot memorize
+    const hardR1 = getGridChallengeScalingForDifficulty('hard', 1)
+    const hardR4 = getGridChallengeScalingForDifficulty('hard', 4)
+    const hardR7 = getGridChallengeScalingForDifficulty('hard', 7)
+    const hardR10 = getGridChallengeScalingForDifficulty('hard', 10)
+    expect([hardR1.gridSize, hardR4.gridSize, hardR7.gridSize, hardR10.gridSize]).toEqual([
+      10, 10, 10, 10,
+    ])
+    expect([
+      hardR1.sequenceLength,
+      hardR4.sequenceLength,
+      hardR7.sequenceLength,
+      hardR10.sequenceLength,
+    ]).toEqual([8, 9, 10, 11])
+    expect([
+      hardR1.memorizeDurationMs,
+      hardR4.memorizeDurationMs,
+      hardR7.memorizeDurationMs,
+      hardR10.memorizeDurationMs,
+    ]).toEqual([8000, 9000, 10000, 11000])
+    expect(hardR10.stepLitMs).toBeGreaterThanOrEqual(900)
+    expect(hardR10.minTurns).toBeGreaterThan(hardR1.minTurns)
+  })
+
+  it('generates expanded, varied, unique Easy-mode puzzles across rounds 1 to 24', () => {
+    const fingerprints: string[] = []
+    const uniqueShapes = new Set<string>()
+    for (let round = 1; round <= 24; round += 1) {
+      const { puzzle, scaling, difficulty } = generateGridChallengeLevelPuzzle(
+        round,
+        fingerprints,
+        'easy',
+      )
+      expect(difficulty).toBe('easy')
+      expect(scaling.gridSize).toBe(6)
+      expect(puzzle.gridSize).toBe(6)
+      expect(validateGridPuzzle(puzzle, scaling)).toEqual({ valid: true })
+      expect(fingerprints).not.toContain(puzzle.fingerprint)
+      fingerprints.push(puzzle.fingerprint)
+      uniqueShapes.add(puzzle.sequence.map((cell) => cell.cellId).join('>'))
+    }
+
+    expect(fingerprints).toHaveLength(24)
+    expect(uniqueShapes.size).toBe(24)
   })
 
   it('generates unique valid puzzles across 6x6, 8x8, and 10x10 with deterministic seeds', () => {

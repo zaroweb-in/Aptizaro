@@ -40,7 +40,7 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
     vi.useRealTimers()
   })
 
-  it('uses random Easy/Medium/Hard difficulty without progression selectors and starts completely empty with 00:00 upward stopwatch', () => {
+  it('exposes exactly Easy, Medium, and Hard selectable modes, locks the chosen mode across rounds, and starts empty with 00:00 stopwatch', () => {
     render(
       <MemoryRouter>
         <QueensChallengeGame />
@@ -48,15 +48,27 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
     )
 
     expect(screen.getByText('ROUND 01')).toBeInTheDocument()
-    expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
+    const modeGroup = screen.getByRole('group', { name: /select difficulty mode/i })
+    const modeButtons = within(modeGroup).getAllByRole('button')
+    expect(modeButtons).toHaveLength(3)
+    expect(modeButtons.map((btn) => btn.dataset.modeOption)).toEqual(['easy', 'medium', 'hard'])
     expect(screen.queryByRole('button', { name: /expert/i })).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+
+    // Easy is selected by default
+    expect(modeButtons[0]).toHaveAttribute('aria-pressed', 'true')
+
+    // Choose Medium before starting
+    fireEvent.click(modeButtons[1]!)
+    expect(modeButtons[1]).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText(/difficulty: medium/i)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /start game/i }))
 
     const cells = screen.getAllByRole('gridcell') as HTMLButtonElement[]
     expect(cells.every((cell) => cell.dataset.state === 'empty')).toBe(true)
     const size = Math.sqrt(cells.length)
+    expect(size).toBe(5)
     expect(screen.getByText(`Queens: 0/${size}`)).toBeInTheDocument()
 
     const stopwatch = screen.getByLabelText('Round stopwatch')
@@ -68,6 +80,65 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
 
     expect(screen.getByLabelText('Round stopwatch')).toHaveTextContent('07:00')
     expect(screen.getByRole('grid')).toBeInTheDocument()
+  })
+
+  it('provides accurate safe-suggestion hints on valid partial boards, flags only real conflicts, and clears hint after placing a queen', () => {
+    render(
+      <MemoryRouter>
+        <QueensChallengeGame />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /start game/i }))
+
+    const cells = screen.getAllByRole('gridcell') as HTMLButtonElement[]
+    const { size, regions } = readBoardRegions(cells)
+    const solved = solveRegionQueens(size, regions, { maxSolutions: 1 })
+    const [firstSol] = solved.solutions[0]!
+    expect(firstSol).toBeDefined()
+
+    // Place one valid queen
+    const firstBtn = screen
+      .getAllByRole('gridcell')
+      .find((el) => el.getAttribute('data-cell-id') === `queens-cell-${firstSol!.row}-${firstSol!.col}`)!
+    fireEvent.click(firstBtn)
+    expect(firstBtn.getAttribute('data-state')).toBe('queen')
+
+    // Request hint -> must suggest a valid empty cell and NOT accuse first queen of conflict
+    fireEvent.click(screen.getByRole('button', { name: /^hint$/i }))
+    const hintStatus = screen.getByRole('status')
+    expect(hintStatus).toHaveAttribute('data-hint-kind', 'suggestion')
+    expect(hintStatus.textContent?.toLowerCase()).toContain('valid placement suggested')
+    expect(firstBtn.getAttribute('data-state')).toBe('queen')
+
+    const suggestedCell = screen
+      .getAllByRole('gridcell')
+      .find((el) => el.getAttribute('data-state') === 'hint-suggestion')
+    expect(suggestedCell).toBeDefined()
+
+    // Place on the suggested cell -> hint clears automatically and zero mismatches recorded
+    fireEvent.click(suggestedCell!)
+    expect(screen.getByText('Mismatches: 0')).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    // Place a genuinely conflicting queen in the same row as firstSol
+    const badCol = (firstSol!.col + 1) % size
+    const badBtn = screen
+      .getAllByRole('gridcell')
+      .find((el) => el.getAttribute('data-cell-id') === `queens-cell-${firstSol!.row}-${badCol}`)!
+    fireEvent.click(badBtn)
+    expect(badBtn.getAttribute('data-state')).toBe('queen-conflict')
+
+    // Wait for the 3-second Hint cooldown to finish before requesting the next hint
+    expect(screen.getByRole('button', { name: /hint cooling down/i })).toBeDisabled()
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /^hint$/i }))
+    const conflictHintStatus = screen.getByRole('status')
+    expect(conflictHintStatus).toHaveAttribute('data-hint-kind', 'conflict')
+    expect(conflictHintStatus.textContent).toContain(`Row ${firstSol!.row + 1}, Column ${badCol + 1}`)
   })
 
   it('supports Mark X mode, removable queens, row/region/diagonal conflict tracking without reversing mismatches, and Completion Modal', () => {

@@ -461,26 +461,26 @@
 
 @keyframes az-motion-ball {
   0%,
-  12% {
+  30% {
     transform: translate(0px, 0px);
     opacity: 1;
   }
-  28% {
+  42% {
     transform: translate(34px, 0px);
   }
-  46% {
+  56% {
     transform: translate(34px, 34px);
   }
-  66% {
-    transform: translate(85px, 34px);
+  68% {
+    transform: translate(51px, 34px);
   }
-  78%,
+  80%,
   90% {
-    transform: translate(85px, 68px);
+    transform: translate(51px, 85px);
     opacity: 1;
   }
   96% {
-    transform: translate(85px, 68px);
+    transform: translate(51px, 85px);
     opacity: 0;
   }
   100% {
@@ -491,12 +491,12 @@
 
 @keyframes az-motion-block-h {
   0%,
-  14% {
+  16% {
     transform: translateX(0px);
   }
-  34%,
+  32%,
   88% {
-    transform: translateX(-34px);
+    transform: translateX(17px);
   }
   96%,
   100% {
@@ -506,12 +506,12 @@
 
 @keyframes az-motion-block-v {
   0%,
-  36% {
+  6% {
     transform: translateY(0px);
   }
-  56%,
+  22%,
   88% {
-    transform: translateY(-34px);
+    transform: translateY(34px);
   }
   96%,
   100% {
@@ -616,58 +616,51 @@
   }
 }
 
-@keyframes az-inductive-step-1 {
+@keyframes az-inductive-match {
   0%,
-  100% {
-    transform: rotate(0deg) scale(0.86);
+  34% {
+    opacity: 0.72;
+    transform: scale(0.98);
   }
-  50% {
-    transform: rotate(45deg) scale(0.92);
-  }
-}
-
-@keyframes az-inductive-step-2 {
-  0%,
-  100% {
-    transform: rotate(45deg) scale(0.92);
-  }
-  50% {
-    transform: rotate(90deg) scale(0.98);
-  }
-}
-
-@keyframes az-inductive-flip-q {
-  0%,
-  44% {
+  46%,
+  86% {
     opacity: 1;
-    transform: rotateY(0deg);
+    transform: scale(1);
   }
-  54%,
-  92% {
+  96%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes az-inductive-match-border {
+  0%,
+  34% {
     opacity: 0;
-    transform: rotateY(90deg);
   }
-  100% {
+  46%,
+  86% {
     opacity: 1;
-    transform: rotateY(0deg);
-  }
-}
-
-@keyframes az-inductive-flip-ans {
-  0%,
-  48% {
-    opacity: 0;
-    transform: rotateY(-90deg) scale(0.9);
-  }
-  60%,
-  88% {
-    opacity: 1;
-    transform: rotateY(0deg) scale(1);
   }
   96%,
   100% {
     opacity: 0;
-    transform: rotateY(-90deg) scale(0.9);
+  }
+}
+
+@keyframes az-inductive-miss {
+  0%,
+  34% {
+    opacity: 0.92;
+  }
+  46%,
+  86% {
+    opacity: 0.42;
+  }
+  96%,
+  100% {
+    opacity: 0.92;
   }
 }
 
@@ -761,9 +754,9 @@
     transform: translate(0px, 0px);
     opacity: 1;
   }
-  44%,
+  46%,
   90% {
-    transform: translate(44px, 44px);
+    transform: translate(44px, 64px);
     opacity: 1;
   }
   96%,
@@ -779,9 +772,9 @@
     transform: translate(0px, 0px);
     opacity: 1;
   }
-  62%,
+  64%,
   90% {
-    transform: translate(44px, 44px);
+    transform: translate(44px, 64px);
     opacity: 1;
   }
   96%,
@@ -797,9 +790,9 @@
     transform: translate(0px, 0px);
     opacity: 1;
   }
-  28%,
+  30%,
   90% {
-    transform: translate(-88px, 44px);
+    transform: translate(-88px, 64px);
     opacity: 1;
   }
   96%,
@@ -1498,5 +1491,27 @@
 
   .az-motion-goal-ripple {
     opacity: 0 !important;
+  }
+}
+
+@keyframes hint-cooldown-fill {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.hint-cooldown-fill {
+  animation-name: hint-cooldown-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint-cooldown-fill {
+    width: 100% !important;
+    animation: none !important;
   }
 }

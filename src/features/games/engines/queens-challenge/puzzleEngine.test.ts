@@ -6,10 +6,12 @@ import {
 import { generateQueensPuzzle } from './generator'
 import { generateQueensChallengeLevelPuzzle } from './levels'
 import {
+  analyzeQueensHint,
   countConflictsForCandidate,
   evaluateQueensBoard,
   findQueensConflicts,
   solveRegionQueens,
+  solveRegionQueensWithFixedQueens,
 } from './solver'
 import type { QueensPuzzle } from './types'
 import { areRegionsConnectedAndComplete, validateQueensPuzzle } from './validator'
@@ -25,10 +27,13 @@ describe('Region Queens puzzle engine (empty board, no blocked cells)', () => {
   it('scales board sizes cleanly across Easy, Medium, Hard, and Expert without locked queens or blocked cells', () => {
     expect(getQueensChallengeLevelScaling('easy', 1).boardSize).toBe(4)
     expect(getQueensChallengeLevelScaling('easy', 4).boardSize).toBe(5)
+    expect(getQueensChallengeLevelScaling('easy', 7).boardSize).toBe(6)
     expect(getQueensChallengeLevelScaling('medium', 1).boardSize).toBe(5)
     expect(getQueensChallengeLevelScaling('medium', 3).boardSize).toBe(6)
+    expect(getQueensChallengeLevelScaling('medium', 6).boardSize).toBe(7)
     expect(getQueensChallengeLevelScaling('hard', 1).boardSize).toBe(7)
     expect(getQueensChallengeLevelScaling('hard', 4).boardSize).toBe(8)
+    expect(getQueensChallengeLevelScaling('hard', 7).boardSize).toBe(9)
     expect(getQueensChallengeLevelScaling('expert', 1).boardSize).toBe(8)
     expect(getQueensChallengeLevelScaling('expert', 6).boardSize).toBe(10)
   })
@@ -147,5 +152,84 @@ describe('Region Queens puzzle engine (empty board, no blocked cells)', () => {
       seen.add(puzzle.fingerprint)
       expect(validateQueensPuzzle(puzzle).valid).toBe(true)
     }
+  })
+
+  it('analyzes hints accurately for valid partial boards, genuine conflicts, dead-ends, and completed boards', () => {
+    const puzzle = generateQueensPuzzle({ difficulty: 'easy', levelNumber: 1, seed: 4242 })
+    const [firstSol, secondSol] = puzzle.solution
+    expect(firstSol).toBeDefined()
+    expect(secondSol).toBeDefined()
+
+    // 1. Valid partial board -> suggests a compatible next cell, never marks existing queen wrong
+    const partialHint = analyzeQueensHint({
+      boardSize: puzzle.boardSize,
+      regions: puzzle.regions,
+      playerQueens: [firstSol!],
+      referenceSolution: puzzle.solution,
+    })
+    expect(partialHint.kind).toBe('suggestion')
+    expect(partialHint.cell).not.toBeNull()
+    expect(countConflictsForCandidate(partialHint.cell!, [firstSol!], puzzle.regions)).toBe(0)
+    expect(
+      solveRegionQueensWithFixedQueens(puzzle.boardSize, puzzle.regions, [
+        firstSol!,
+        partialHint.cell!,
+      ]),
+    ).not.toBeNull()
+    expect(partialHint.message.toLowerCase()).not.toContain('conflict')
+
+    // 2. Complete board -> no placement suggestion
+    const completeHint = analyzeQueensHint({
+      boardSize: puzzle.boardSize,
+      regions: puzzle.regions,
+      playerQueens: puzzle.solution,
+      referenceSolution: puzzle.solution,
+    })
+    expect(completeHint.kind).toBe('complete')
+    expect(completeHint.cell).toBeNull()
+
+    // 3. Genuine pairwise conflict -> identifies only the conflicting queen & axis
+    const conflictingQueen = {
+      row: firstSol!.row,
+      col: (firstSol!.col + 1) % puzzle.boardSize,
+    }
+    const conflictHint = analyzeQueensHint({
+      boardSize: puzzle.boardSize,
+      regions: puzzle.regions,
+      playerQueens: [firstSol!, secondSol!, conflictingQueen],
+      referenceSolution: puzzle.solution,
+    })
+    expect(conflictHint.kind).toBe('conflict')
+    expect(conflictHint.cellKey).toBe(`${conflictingQueen.row},${conflictingQueen.col}`)
+    expect(conflictHint.message.toLowerCase()).toContain('row')
+    const evalState = evaluateQueensBoard(
+      puzzle.boardSize,
+      [firstSol!, secondSol!, conflictingQueen],
+      puzzle.regions,
+    )
+    expect(evalState.conflictingKeys).not.toContain(`${secondSol!.row},${secondSol!.col}`)
+
+    // 4. Conflict-free dead-end (off-solution queen that blocks full N-queen completion)
+    const solutionKeys = new Set(puzzle.solution.map((c) => `${c.row},${c.col}`))
+    let offSolutionQueen: { row: number; col: number } | null = null
+    for (let r = 0; r < puzzle.boardSize; r += 1) {
+      for (let c = 0; c < puzzle.boardSize; c += 1) {
+        if (!solutionKeys.has(`${r},${c}`)) {
+          offSolutionQueen = { row: r, col: c }
+          break
+        }
+      }
+      if (offSolutionQueen) break
+    }
+    expect(offSolutionQueen).not.toBeNull()
+    const deadEndHint = analyzeQueensHint({
+      boardSize: puzzle.boardSize,
+      regions: puzzle.regions,
+      playerQueens: [offSolutionQueen!],
+      referenceSolution: puzzle.solution,
+    })
+    expect(deadEndHint.kind).toBe('dead-end')
+    expect(deadEndHint.cellKey).toBe(`${offSolutionQueen!.row},${offSolutionQueen!.col}`)
+    expect(deadEndHint.message.toLowerCase()).toContain('conflict-free')
   })
 })

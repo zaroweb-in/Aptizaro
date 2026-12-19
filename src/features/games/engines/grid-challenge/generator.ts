@@ -141,11 +141,27 @@ export function generateSymmetryPattern(options: {
   }
 }
 
+type SequenceArchetype =
+  | 'free-scatter'
+  | 'quadrant-sweep'
+  | 'diagonal-zigzag'
+  | 'perimeter-hop'
+  | 'balanced-cluster'
+
+const EASY_SEQUENCE_ARCHETYPES: readonly SequenceArchetype[] = [
+  'quadrant-sweep',
+  'diagonal-zigzag',
+  'perimeter-hop',
+  'balanced-cluster',
+  'free-scatter',
+]
+
 function buildCandidateSequence(
   gridSize: number,
   sequenceLength: number,
   allowLongJumps: boolean,
   rng: () => number,
+  archetype: SequenceArchetype = 'free-scatter',
 ): GridCoordinate[] {
   const allCells: GridCoordinate[] = []
   for (let r = 0; r < gridSize; r += 1) {
@@ -154,9 +170,29 @@ function buildCandidateSequence(
     }
   }
 
-  const start = allCells[Math.floor(rng() * allCells.length)]!
+  const mid = gridSize / 2
+  const getQuadrant = (cell: GridCoordinate) =>
+    (cell.row < mid ? 0 : 2) + (cell.col < mid ? 0 : 1)
+  const isPerimeter = (cell: GridCoordinate) =>
+    cell.row === 0 || cell.col === 0 || cell.row === gridSize - 1 || cell.col === gridSize - 1
+
+  let startPool = allCells
+  if (archetype === 'perimeter-hop') {
+    const outer = allCells.filter(isPerimeter)
+    if (outer.length > 0) startPool = outer
+  } else if (archetype === 'diagonal-zigzag') {
+    const corners = allCells.filter(
+      (cell) =>
+        (cell.row <= 1 || cell.row >= gridSize - 2) &&
+        (cell.col <= 1 || cell.col >= gridSize - 2),
+    )
+    if (corners.length > 0) startPool = corners
+  }
+
+  const start = startPool[Math.floor(rng() * startPool.length)]!
   const chosen: GridCoordinate[] = [start]
   const used = new Set<string>([`${start.row},${start.col}`])
+  const usedQuadrants = new Set<number>([getQuadrant(start)])
 
   while (chosen.length < sequenceLength) {
     const prev = chosen[chosen.length - 1]!
@@ -164,12 +200,34 @@ function buildCandidateSequence(
     if (remaining.length === 0) break
 
     let pool = remaining
-    if (!allowLongJumps) {
+    if (!allowLongJumps || archetype === 'balanced-cluster') {
       const local = remaining.filter(
         (cell) => Math.max(Math.abs(cell.row - prev.row), Math.abs(cell.col - prev.col)) <= 2,
       )
       if (local.length > 0) {
         pool = local
+      }
+    }
+
+    if (allowLongJumps && archetype === 'quadrant-sweep') {
+      const unseenQuad = pool.filter((cell) => !usedQuadrants.has(getQuadrant(cell)))
+      if (unseenQuad.length > 0) {
+        pool = unseenQuad
+      }
+    } else if (allowLongJumps && archetype === 'perimeter-hop') {
+      const wantPerimeter = chosen.length % 2 === 0
+      const targeted = pool.filter((cell) =>
+        wantPerimeter ? isPerimeter(cell) : !isPerimeter(cell),
+      )
+      if (targeted.length > 0) {
+        pool = targeted
+      }
+    } else if (archetype === 'diagonal-zigzag') {
+      const diag = pool.filter(
+        (cell) => cell.row !== prev.row && cell.col !== prev.col,
+      )
+      if (diag.length > 0 && rng() < 0.85) {
+        pool = diag
       }
     }
 
@@ -189,6 +247,7 @@ function buildCandidateSequence(
     const picked = pool[Math.floor(rng() * pool.length)]!
     chosen.push(picked)
     used.add(`${picked.row},${picked.col}`)
+    usedQuadrants.add(getQuadrant(picked))
   }
 
   return chosen
@@ -221,7 +280,17 @@ export function generateGridPuzzle(config: GridChallengePuzzleConfig): GridChall
   const rng = createSeededRng(seed)
 
   for (let attempt = 0; attempt < MAX_INTERNAL_CANDIDATE_ATTEMPTS; attempt += 1) {
-    const sequence = buildCandidateSequence(gridSize, sequenceLength, allowLongJumps, rng)
+    const archetype: SequenceArchetype =
+      gridSize === 6
+        ? EASY_SEQUENCE_ARCHETYPES[(seed + attempt + levelNumber) % EASY_SEQUENCE_ARCHETYPES.length]!
+        : 'free-scatter'
+    const sequence = buildCandidateSequence(
+      gridSize,
+      sequenceLength,
+      allowLongJumps,
+      rng,
+      archetype,
+    )
     const shouldBeSymmetrical = targetSymmetrical !== undefined ? targetSymmetrical : rng() < 0.5
     const symmetryPattern = generateSymmetryPattern({
       rows: symmetryRows,

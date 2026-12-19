@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextValue } from '@/features/auth/authContext'
 import { GridChallengeGame } from '@/features/games/engines/grid-challenge/GridChallengeGame'
 import {
-  GRID_MEMORIZE_DURATION_MS,
   GRID_RECALL_DURATION_MS,
   GRID_RESULT_DURATION_MS,
   GRID_SYMMETRY_DURATION_MS,
@@ -95,7 +94,7 @@ function observeMemorizeAndEnterSymmetry(levelNumber: number): string[] {
     }
   }
 
-  const remainingMemorizeMs = Math.max(0, GRID_MEMORIZE_DURATION_MS - elapsedInMemorize)
+  const remainingMemorizeMs = Math.max(0, scaling.memorizeDurationMs - elapsedInMemorize)
   act(() => {
     vi.advanceTimersByTime(remainingMemorizeMs + 5)
   })
@@ -160,15 +159,20 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     const badge = screen.getByLabelText(/difficulty: (easy|medium|hard)/i)
     const difficulty = badge.getAttribute('data-difficulty') as RoundDifficulty
-    const expectedGrid = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 8 : 10
-    const expectedDots = difficulty === 'easy' ? 4 : difficulty === 'medium' ? 7 : 9
+    const r1Scaling = getGridChallengeScalingForDifficulty(difficulty, 1)
     expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
-    expect(screen.getByText(`${expectedGrid}×${expectedGrid} Grid · ${expectedDots} Dots`)).toBeInTheDocument()
-    expect(getAllGridCells()).toHaveLength(expectedGrid * expectedGrid)
+    expect(
+      screen.getByText(
+        `${r1Scaling.gridSize}×${r1Scaling.gridSize} Grid · ${r1Scaling.sequenceLength} Dots`,
+      ),
+    ).toBeInTheDocument()
+    expect(getAllGridCells()).toHaveLength(r1Scaling.gridSize * r1Scaling.gridSize)
 
     // Attempted click during Memorize must stay blocked
     fireEvent.click(getAllGridCells()[0]!)
-    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(`0/${expectedDots} selected`)
+    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(
+      `0/${r1Scaling.sequenceLength} selected`,
+    )
 
     const seq = observeMemorizeAndEnterSymmetry(1)
 
@@ -334,19 +338,36 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     expect(screen.getByText('0 pts')).toBeInTheDocument()
   })
 
-  it('matches grid dimensions (6x6 Easy, 8x8 Medium, 10x10 Hard) to randomized difficulty on one continuous 06:00 timer', () => {
+  it('exposes exactly three selectable modes (Easy, Medium, Hard), locks the chosen mode across a run, and progresses round by round', () => {
     renderGridChallenge()
+
+    const modeGroup = screen.getByRole('group', { name: /select difficulty mode/i })
+    const modeButtons = within(modeGroup).getAllByRole('button')
+    expect(modeButtons).toHaveLength(3)
+    expect(modeButtons.map((btn) => btn.dataset.modeOption)).toEqual(['easy', 'medium', 'hard'])
+
+    // Default selected mode is Easy
+    expect(modeButtons[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(modeButtons[1]).toHaveAttribute('aria-pressed', 'false')
+    expect(modeButtons[2]).toHaveAttribute('aria-pressed', 'false')
+
+    // Switch to Medium before starting
+    fireEvent.click(modeButtons[1]!)
+    expect(modeButtons[1]).toHaveAttribute('aria-pressed', 'true')
+
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
 
     const initialTimer = screen.getByLabelText(/time remaining:/i).textContent
-    const seenDifficulties = new Set<RoundDifficulty>()
 
-    for (let lvl = 1; lvl <= 10; lvl += 1) {
-      const badge = screen.getByLabelText(/difficulty: (easy|medium|hard)/i)
-      const difficulty = badge.getAttribute('data-difficulty') as RoundDifficulty
-      seenDifficulties.add(difficulty)
-      const expectedGrid = difficulty === 'easy' ? 6 : difficulty === 'medium' ? 8 : 10
-      expect(getAllGridCells()).toHaveLength(expectedGrid * expectedGrid)
+    // Play 4 consecutive Medium rounds -> mode stays Medium (8x8), dot count scales 6 -> 7
+    for (let lvl = 1; lvl <= 4; lvl += 1) {
+      const badge = screen.getByLabelText(/difficulty: medium/i)
+      expect(badge).toHaveAttribute('data-difficulty', 'medium')
+      const scaling = getGridChallengeScalingForDifficulty('medium', lvl)
+      expect(getAllGridCells()).toHaveLength(64)
+      expect(
+        screen.getByText(`${scaling.gridSize}×${scaling.gridSize} Grid · ${scaling.sequenceLength} Dots`),
+      ).toBeInTheDocument()
 
       const seq = observeMemorizeAndEnterSymmetry(lvl)
       answerSymmetryAndEnterRecall(true)
@@ -359,11 +380,11 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
       })
     }
 
-    expect(screen.getByText('ROUND 11')).toBeInTheDocument()
-    expect(seenDifficulties.size).toBeGreaterThanOrEqual(2)
-    expect(screen.getByText('100 pts')).toBeInTheDocument()
+    expect(screen.getByText('ROUND 05')).toBeInTheDocument()
+    expect(screen.getByText('40 pts')).toBeInTheDocument()
+    expect(screen.getByText('8×8 Grid · 7 Dots')).toBeInTheDocument()
 
-    // Continuous 06:00 timer moved forward across 10 rounds without resetting
+    // Continuous 06:00 timer moved forward without resetting
     const elapsedTimer = screen.getByLabelText(/time remaining:/i).textContent
     expect(elapsedTimer).not.toBe(initialTimer)
     expect(elapsedTimer).not.toBe('06:00')
@@ -478,8 +499,11 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     fireEvent.click(screen.getByRole('button', { name: /^got it$/i }))
     observeMemorizeAndEnterSymmetry(1)
 
-    // Restart run during Symmetry clears timers & restarts fresh Level 1 Memorize
-    fireEvent.click(screen.getByRole('button', { name: /^restart run$/i }))
+    // Restart button is removed and Skip sits in its slot; End run -> Play again resets timers cleanly
+    expect(screen.queryByRole('button', { name: /^restart$/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^skip$/i })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^end run$/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^play again$/i }))
     expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
     expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
@@ -495,5 +519,89 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
 
     clearTimeoutSpy.mockRestore()
     clearIntervalSpy.mockRestore()
+  })
+
+  it('uses dynamic ~1s/dot memorization timing for 8x8 (6s) and Hard 10x10 (8s), keeps 6x6 at 4s, and resets cleanly on restart', () => {
+    // Round 1 of each selectable mode:
+    // Easy (6x6, 3 dots) -> 4s
+    // Medium (8x8, 6 dots) -> 6s
+    // Hard (10x10, 8 dots) -> 8s
+    const cases: {
+      difficulty: RoundDifficulty
+      gridSize: number
+      dots: number
+      memorizeMs: number
+    }[] = [
+      { difficulty: 'easy', gridSize: 6, dots: 3, memorizeMs: 4000 },
+      { difficulty: 'medium', gridSize: 8, dots: 6, memorizeMs: 6000 },
+      { difficulty: 'hard', gridSize: 10, dots: 8, memorizeMs: 8000 },
+    ]
+
+    for (const tc of cases) {
+      const view = renderGridChallenge()
+      const modeGroup = screen.getByRole('group', { name: /select difficulty mode/i })
+      fireEvent.click(
+        within(modeGroup).getByRole('button', { name: new RegExp(`^${tc.difficulty}`, 'i') }),
+      )
+      fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
+
+      const expectedSeconds = tc.memorizeMs / 1000
+      const scaling = getGridChallengeScalingForDifficulty(tc.difficulty, 1)
+
+      expect(screen.getByText(`${tc.gridSize}×${tc.gridSize} Grid · ${tc.dots} Dots`)).toBeInTheDocument()
+      expect(screen.getByTestId('active-phase-countdown')).toHaveTextContent(`${expectedSeconds}s`)
+
+      // Dot 1 appears after lead-in and stays visible for nearly the full stepLitMs
+      act(() => {
+        vi.advanceTimersByTime(65)
+      })
+      const dot1 = getAllGridCells().filter((btn) => btn.dataset.flashing === 'true')
+      expect(dot1).toHaveLength(1)
+      const dot1Id = dot1[0]!.dataset.cellId!
+
+      // Still visible near the end of its lit window
+      act(() => {
+        vi.advanceTimersByTime(scaling.stepLitMs - 50)
+      })
+      expect(getCellById(dot1Id).dataset.flashing).toBe('true')
+
+      // For 8x8 and 10x10, verify Symmetry does NOT start prematurely at 4000ms
+      if (tc.memorizeMs > 4000) {
+        const elapsedSoFar = 65 + (scaling.stepLitMs - 50)
+        act(() => {
+          vi.advanceTimersByTime(4000 - elapsedSoFar)
+        })
+        expect(screen.queryByText(/is this shape vertically symmetrical\?/i)).not.toBeInTheDocument()
+        expect(screen.getByText(/phase 1 · memorize target dots/i)).toBeInTheDocument()
+
+        // Also not prematurely 50ms before completion
+        act(() => {
+          vi.advanceTimersByTime(tc.memorizeMs - 4000 - 50)
+        })
+        expect(screen.queryByText(/is this shape vertically symmetrical\?/i)).not.toBeInTheDocument()
+
+        // Transitions right after memorizeDurationMs finishes
+        act(() => {
+          vi.advanceTimersByTime(60)
+        })
+      } else {
+        const elapsedSoFar = 65 + (scaling.stepLitMs - 50)
+        act(() => {
+          vi.advanceTimersByTime(tc.memorizeMs - elapsedSoFar + 10)
+        })
+      }
+
+      expect(screen.getByText(/is this shape vertically symmetrical\?/i)).toBeInTheDocument()
+
+      // Restart button is removed; End run -> Play again resets phase countdown cleanly
+      expect(screen.queryByRole('button', { name: /^restart$/i })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /^skip$/i })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: /^end run$/i }))
+      fireEvent.click(screen.getByRole('button', { name: /^play again$/i }))
+      expect(screen.getByText(/phase 1 · memorize target dots/i)).toBeInTheDocument()
+      expect(screen.getByTestId('active-phase-countdown')).toHaveTextContent(`${expectedSeconds}s`)
+
+      view.unmount()
+    }
   })
 })
