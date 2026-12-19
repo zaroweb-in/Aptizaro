@@ -26,7 +26,7 @@ export function Navbar() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { user, loading, signOut } = useAuth()
-  const { identity } = useProfileIdentity()
+  const { identity, photoRetryKey } = useProfileIdentity()
   const { theme, toggleTheme } = useTheme()
 
   const [openPathname, setOpenPathname] = useState<string | null>(null)
@@ -156,7 +156,7 @@ export function Navbar() {
                 }}
                 className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[14px] font-medium text-[var(--text)] transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]"
               >
-                <UserAvatar avatar={identity.avatar} size="xs" />
+                <UserAvatar avatar={identity.avatar} photoRetryKey={photoRetryKey} size="xs" />
                 <span className="hidden max-w-24 truncate xl:inline xl:max-w-28">
                   {identity.displayName}
                 </span>
@@ -181,6 +181,7 @@ export function Navbar() {
                   <div className="flex items-center gap-3 border-b border-[var(--border)] pb-3">
                     <UserAvatar
                       avatar={identity.avatar}
+                      photoRetryKey={photoRetryKey}
                       size="md"
                       label={`${identity.displayName} avatar`}
                     />
@@ -327,7 +328,7 @@ export function Navbar() {
               {user && identity ? (
                 <div className="space-y-3 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
                   <div className="flex items-center gap-3">
-                    <UserAvatar avatar={identity.avatar} size="md" />
+                    <UserAvatar avatar={identity.avatar} photoRetryKey={photoRetryKey} size="md" />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-[var(--text)]">
                         {identity.displayName}

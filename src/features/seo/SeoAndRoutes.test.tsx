@@ -204,6 +204,9 @@ describe('SEO configuration, trust pages, landing pages & publishing files', () 
     expect(headers).toContain('trusted-types aptizaro-jsonld')
     expect(headers).toContain("require-trusted-types-for 'script'")
     expect(headers).toContain('upgrade-insecure-requests')
+    expect(headers).toContain(
+      "img-src 'self' data: blob: https://*.googleusercontent.com https://*.ggpht.com",
+    )
     expect(headers).not.toContain("'unsafe-eval'")
     expect(headers).toContain('X-Frame-Options: DENY')
     expect(headers).toContain('X-Content-Type-Options: nosniff')

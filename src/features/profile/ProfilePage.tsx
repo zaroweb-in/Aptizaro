@@ -1,3 +1,4 @@
+import type { User } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
 import { CheckCircle2, Loader2, LogOut, Pencil, RefreshCw, ShieldCheck, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -16,22 +17,71 @@ import {
   toStoredAvatarUrl,
   type AptiAvatarId,
 } from '@/features/profile/avatars'
-import { extractGoogleAvatarUrl, isGoogleAccount } from '@/features/profile/identity'
+import {
+  extractGoogleAvatarUrl,
+  isGoogleAccount,
+  type ResolvedUserIdentity,
+} from '@/features/profile/identity'
 import { updateMyProfile } from '@/features/profile/profileService'
-import { notifyProfileUpdated, useProfileIdentity } from '@/features/profile/useProfileIdentity'
+import {
+  notifyProfilePhotoRetry,
+  notifyProfileUpdated,
+  useProfileIdentity,
+} from '@/features/profile/useProfileIdentity'
 import { ProfileStreaksSection } from '@/features/streaks/ProfileStreaksSection'
 import { SeoHead } from '@/features/seo/SeoHead'
+import type { Profile } from '@/lib/database.types'
 import { cn } from '@/lib/utils/cn'
 
 export function ProfilePage() {
-  const { user, signOut, switchGoogleAccount, refreshUser } = useAuth()
+  const { user } = useAuth()
   const {
     profile,
     setProfile,
     loading: profileLoading,
     profileError,
     identity,
+    photoRetryKey,
   } = useProfileIdentity()
+
+  if (!user || !identity) {
+    return null
+  }
+
+  return (
+    <ProfileAccountContent
+      key={user.id}
+      user={user}
+      profile={profile}
+      setProfile={setProfile}
+      profileLoading={profileLoading}
+      profileError={profileError}
+      identity={identity}
+      sharedPhotoRetryKey={photoRetryKey}
+    />
+  )
+}
+
+interface ProfileAccountContentProps {
+  readonly user: User
+  readonly profile: Profile | null
+  readonly setProfile: (profile: Profile | null) => void
+  readonly profileLoading: boolean
+  readonly profileError: string | null
+  readonly identity: ResolvedUserIdentity
+  readonly sharedPhotoRetryKey: number
+}
+
+function ProfileAccountContent({
+  user,
+  profile,
+  setProfile,
+  profileLoading,
+  profileError,
+  identity,
+  sharedPhotoRetryKey,
+}: ProfileAccountContentProps) {
+  const { signOut, switchGoogleAccount, refreshUser } = useAuth()
   const navigate = useNavigate()
 
   const [isEditingProfile, setIsEditingProfile] = useState(false)
@@ -45,14 +95,12 @@ export function ProfilePage() {
   const [switchingAccount, setSwitchingAccount] = useState(false)
   const [photoLoadedUrl, setPhotoLoadedUrl] = useState<string | null>(null)
   const [photoErrorUrl, setPhotoErrorUrl] = useState<string | null>(null)
-  const [photoRetryKey, setPhotoRetryKey] = useState(0)
+  const [localPhotoRetryKey, setLocalPhotoRetryKey] = useState(0)
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [signingOut, setSigningOut] = useState(false)
 
-  if (!user || !identity) {
-    return null
-  }
+  const photoRetryKey = sharedPhotoRetryKey + localPhotoRetryKey
 
   const isGoogleUser = isGoogleAccount(user)
   const displayNameInput =
@@ -123,9 +171,7 @@ export function ProfilePage() {
     try {
       const updated = await updateMyProfile(user.id, {
         display_name: trimmed.length > 0 ? trimmed : null,
-        ...(avatarChanged
-          ? { avatar_url: nextAvatarUrl, avatar_source: nextAvatarSource }
-          : {}),
+        ...(avatarChanged ? { avatar_url: nextAvatarUrl, avatar_source: nextAvatarSource } : {}),
       })
       setProfile(updated)
       notifyProfileUpdated(updated)
@@ -180,7 +226,13 @@ export function ProfilePage() {
         return
       }
 
-      const latestGoogleUrl = sanitizeExternalAvatarUrl(extractGoogleAvatarUrl(latestUser))
+      const refreshedGoogleUrl = sanitizeExternalAvatarUrl(extractGoogleAvatarUrl(latestUser))
+      const hasMissingIdentities =
+        !Array.isArray(latestUser.identities) || latestUser.identities.length === 0
+      const latestGoogleUrl =
+        refreshedGoogleUrl ??
+        (hasMissingIdentities && latestUser.id === user.id ? identity.googleAvatarUrl : null)
+
       if (!latestGoogleUrl) {
         setSaveError(
           'No valid HTTPS Google profile photo URL is available for this Google account.',
@@ -203,7 +255,8 @@ export function ProfilePage() {
       setDraftUseGooglePhoto(true)
       setPhotoErrorUrl(null)
       setPhotoLoadedUrl(null)
-      setPhotoRetryKey((prev) => prev + 1)
+      setLocalPhotoRetryKey((prev) => prev + 1)
+      notifyProfilePhotoRetry()
       setSaveSuccess('Google profile photo refreshed.')
     } catch (error: unknown) {
       setSaveError(
@@ -439,7 +492,8 @@ export function ProfilePage() {
                         className="grid grid-cols-5 gap-2.5 sm:grid-cols-6 md:grid-cols-10"
                       >
                         {APTI_AVATARS.map((avatar) => {
-                          const isSelected = !effectiveUseGooglePhoto && selectedAvatarId === avatar.id
+                          const isSelected =
+                            !effectiveUseGooglePhoto && selectedAvatarId === avatar.id
                           return (
                             <button
                               key={avatar.id}

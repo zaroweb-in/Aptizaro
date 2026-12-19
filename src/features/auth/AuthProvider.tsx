@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import {
   AuthContext,
@@ -8,38 +8,145 @@ import {
   type SignUpPayload,
   type SignUpResult,
 } from '@/features/auth/authContext'
+import { extractGoogleAvatarUrl, isGoogleAccount } from '@/features/profile/identity'
 import { isSupabaseConfigured, supabase, supabaseConfigError } from '@/lib/supabase'
 
 export interface AuthProviderProps {
   children: ReactNode
 }
 
+async function fetchHydratedSupabaseUser(): Promise<User | null> {
+  if (!supabase) return null
+
+  let { data, error } = await supabase.auth.getUser()
+
+  if ((error || !data.user) && typeof supabase.auth.refreshSession === 'function') {
+    try {
+      const refreshed = await supabase.auth.refreshSession()
+      if (!refreshed.error && refreshed.data.session?.user) {
+        const retry = await supabase.auth.getUser()
+        if (!retry.error && retry.data.user) {
+          data = retry.data
+          error = null
+        } else {
+          data = { user: refreshed.data.session.user }
+          error = null
+        }
+      }
+    } catch {
+      // Keep original result
+    }
+  }
+
+  if (error || !data.user) {
+    return null
+  }
+
+  let hydratedUser = data.user
+  const needsIdentities =
+    !Array.isArray(hydratedUser.identities) ||
+    hydratedUser.identities.length === 0 ||
+    (isGoogleAccount(hydratedUser) && !extractGoogleAvatarUrl(hydratedUser))
+
+  if (needsIdentities && typeof supabase.auth.getUserIdentities === 'function') {
+    try {
+      const identitiesResult = await supabase.auth.getUserIdentities()
+      if (!identitiesResult.error && Array.isArray(identitiesResult.data?.identities)) {
+        hydratedUser = {
+          ...hydratedUser,
+          identities: identitiesResult.data.identities,
+        }
+      }
+    } catch {
+      // Non-fatal: return user from getUser()
+    }
+  }
+
+  return hydratedUser
+}
+
 export function AuthProvider({ children }: AuthProviderProps) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured)
   const [isRecoverySession, setIsRecoverySession] = useState<boolean>(false)
+  const sessionRef = useRef<Session | null>(null)
+  const mountedRef = useRef<boolean>(true)
+  const lastHydratedTokenRef = useRef<string | null>(null)
+
+  const commitSession = useCallback((next: Session | null) => {
+    sessionRef.current = next
+    setSession(next)
+  }, [])
+
+  const applyRefreshedUserToSession = useCallback(
+    async (refreshedUser: User) => {
+      if (!mountedRef.current) return
+      const current = sessionRef.current
+      if (current) {
+        commitSession({ ...current, user: refreshedUser })
+        return
+      }
+      if (!supabase) return
+      try {
+        const { data } = await supabase.auth.getSession()
+        if (!mountedRef.current) return
+        if (data.session) {
+          commitSession({ ...data.session, user: refreshedUser })
+        }
+      } catch {
+        // Ignore if session envelope is unavailable
+      }
+    },
+    [commitSession],
+  )
+
+  const refreshUser = useCallback(async (): Promise<User | null> => {
+    const refreshedUser = await fetchHydratedSupabaseUser()
+    if (!refreshedUser || !mountedRef.current) {
+      return refreshedUser
+    }
+
+    await applyRefreshedUserToSession(refreshedUser)
+    return refreshedUser
+  }, [applyRefreshedUserToSession])
 
   useEffect(() => {
+    mountedRef.current = true
     if (!supabase) {
-      return
+      return () => {
+        mountedRef.current = false
+      }
     }
 
     let isMounted = true
+
+    const hydrateIfGoogle = async (activeSession: Session | null) => {
+      if (!activeSession?.user || !isGoogleAccount(activeSession.user)) return
+      const tokenKey = `${activeSession.user.id}:${activeSession.access_token ?? ''}`
+      if (lastHydratedTokenRef.current === tokenKey) return
+      lastHydratedTokenRef.current = tokenKey
+      const latest = await fetchHydratedSupabaseUser()
+      if (!isMounted || !latest) return
+      if (sessionRef.current?.user?.id === latest.id || !sessionRef.current) {
+        await applyRefreshedUserToSession(latest)
+      }
+    }
 
     void supabase.auth
       .getSession()
       .then(({ data, error }) => {
         if (!isMounted) return
         if (error) {
-          setSession(null)
+          commitSession(null)
         } else {
-          setSession(data.session)
+          commitSession(data.session)
+          void hydrateIfGoogle(data.session)
         }
         setLoading(false)
       })
       .catch(() => {
         if (!isMounted) return
-        setSession(null)
+        commitSession(null)
         setLoading(false)
       })
 
@@ -47,21 +154,32 @@ export function AuthProvider({ children }: AuthProviderProps) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!isMounted) return
-      setSession(nextSession)
+      commitSession(nextSession)
       setLoading(false)
 
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsRecoverySession(true)
-      } else if (event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+      if (event === 'SIGNED_OUT') {
+        lastHydratedTokenRef.current = null
         setIsRecoverySession(false)
+      } else if (event === 'PASSWORD_RECOVERY') {
+        setIsRecoverySession(true)
+      } else if (event === 'USER_UPDATED') {
+        setIsRecoverySession(false)
+      }
+
+      if (
+        nextSession?.user &&
+        (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED')
+      ) {
+        void hydrateIfGoogle(nextSession)
       }
     })
 
     return () => {
       isMounted = false
+      mountedRef.current = false
       subscription.unsubscribe()
     }
-  }, [])
+  }, [applyRefreshedUserToSession, commitSession])
 
   const signInWithEmail = useCallback(
     async (email: string, password: string): Promise<AuthActionResult> => {
@@ -138,30 +256,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return { error: supabaseConfigError ?? 'Supabase is not configured.' }
       }
 
+      lastHydratedTokenRef.current = null
       const { error: signOutError } = await supabase.auth.signOut()
       if (signOutError) {
         return { error: formatAuthError(signOutError) }
       }
 
+      commitSession(null)
       return signInWithGoogle(redirectPath, { promptSelectAccount: true })
     },
-    [signInWithGoogle],
+    [commitSession, signInWithGoogle],
   )
-
-  const refreshUser = useCallback(async (): Promise<User | null> => {
-    if (!supabase) {
-      return null
-    }
-
-    const { data, error } = await supabase.auth.getUser()
-    if (error || !data.user) {
-      return null
-    }
-
-    const refreshedUser = data.user
-    setSession((prev) => (prev ? { ...prev, user: refreshedUser } : prev))
-    return refreshedUser
-  }, [])
 
   const sendPasswordResetEmail = useCallback(async (email: string): Promise<AuthActionResult> => {
     if (!supabase) {
@@ -193,9 +298,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return { error: supabaseConfigError ?? 'Supabase is not configured.' }
     }
 
+    lastHydratedTokenRef.current = null
     const { error } = await supabase.auth.signOut()
+    if (!error) {
+      commitSession(null)
+    }
     return { error: error ? formatAuthError(error) : null }
-  }, [])
+  }, [commitSession])
 
   const value = useMemo<AuthContextValue>(
     () => ({

@@ -1,7 +1,7 @@
 /*
   Strict-Transport-Security: max-age=31536000
   Cross-Origin-Opener-Policy: same-origin-allow-popups
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-6yW9Dkjg/Mf6PR3em3sp/Ju60HF1WywrjcQgxmIdMEY='; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://oybfmjslbyeccdsvidtf.supabase.co wss://oybfmjslbyeccdsvidtf.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; trusted-types aptizaro-jsonld; require-trusted-types-for 'script'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-6yW9Dkjg/Mf6PR3em3sp/Ju60HF1WywrjcQgxmIdMEY='; style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.ggpht.com; connect-src 'self' https://oybfmjslbyeccdsvidtf.supabase.co wss://oybfmjslbyeccdsvidtf.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; trusted-types aptizaro-jsonld; require-trusted-types-for 'script'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY

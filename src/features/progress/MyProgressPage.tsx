@@ -56,7 +56,7 @@ function MetricCard({
 
 export function MyProgressPage() {
   const { user } = useAuth()
-  const { identity } = useProfileIdentity()
+  const { identity, photoRetryKey } = useProfileIdentity()
   const userId = user?.id
   const [stats, setStats] = useState<UserGameStat[]>([])
   const [resolvedUserId, setResolvedUserId] = useState<string | null>(null)
@@ -120,6 +120,7 @@ export function MyProgressPage() {
               {identity && (
                 <UserAvatar
                   avatar={identity.avatar}
+                  photoRetryKey={photoRetryKey}
                   size="lg"
                   label={`${identity.displayName} avatar`}
                 />

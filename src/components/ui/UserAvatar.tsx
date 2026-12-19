@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   renderAvatarGeometry,
+  sanitizeExternalAvatarUrl,
   type AptiAvatarDefinition,
   type ResolvedUserAvatar,
 } from '@/features/profile/avatars'
@@ -38,14 +39,14 @@ export function UserAvatar({
   onPhotoError,
 }: UserAvatarProps) {
   const [failedKey, setFailedKey] = useState<string | null>(null)
-  const resolvedPhotoUrl =
-    photoUrl !== undefined
-      ? photoUrl
-      : 'photoUrl' in avatar
-        ? (avatar.photoUrl ?? null)
-        : null
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
+
+  const rawPhotoUrl =
+    photoUrl !== undefined ? photoUrl : 'photoUrl' in avatar ? (avatar.photoUrl ?? null) : null
+  const resolvedPhotoUrl = sanitizeExternalAvatarUrl(rawPhotoUrl)
   const currentPhotoKey = resolvedPhotoUrl ? `${resolvedPhotoUrl}::${photoRetryKey}` : null
   const showPhoto = Boolean(resolvedPhotoUrl && failedKey !== currentPhotoKey)
+  const isPhotoLoaded = Boolean(showPhoto && loadedKey === currentPhotoKey)
 
   return (
     <span
@@ -60,7 +61,18 @@ export function UserAvatar({
       data-avatar-id={avatar.id}
       data-avatar-source={showPhoto ? 'photo' : 'builtin'}
     >
-      {showPhoto ? (
+      <svg
+        viewBox="0 0 64 64"
+        className={cn(
+          'col-start-1 row-start-1 size-full transition-opacity duration-150',
+          isPhotoLoaded ? 'opacity-0' : 'opacity-100',
+        )}
+        aria-hidden="true"
+      >
+        {renderAvatarGeometry(avatar)}
+      </svg>
+
+      {showPhoto && (
         <img
           key={currentPhotoKey ?? undefined}
           src={resolvedPhotoUrl!}
@@ -68,22 +80,23 @@ export function UserAvatar({
           aria-hidden="true"
           referrerPolicy="no-referrer"
           onLoad={() => {
+            setLoadedKey(currentPhotoKey)
             if (resolvedPhotoUrl) {
               onPhotoLoad?.(resolvedPhotoUrl)
             }
           }}
           onError={() => {
+            setLoadedKey((prev) => (prev === currentPhotoKey ? null : prev))
             setFailedKey(currentPhotoKey)
             if (resolvedPhotoUrl) {
               onPhotoError?.(resolvedPhotoUrl)
             }
           }}
-          className="size-full object-cover"
+          className={cn(
+            'col-start-1 row-start-1 size-full object-cover transition-opacity duration-150',
+            isPhotoLoaded ? 'opacity-100' : 'opacity-0',
+          )}
         />
-      ) : (
-        <svg viewBox="0 0 64 64" className="size-full" aria-hidden="true">
-          {renderAvatarGeometry(avatar)}
-        </svg>
       )}
     </span>
   )

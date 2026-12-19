@@ -119,13 +119,33 @@ export interface ResolvedUserAvatar extends AptiAvatarDefinition {
   readonly photoUrl?: string | null
 }
 
+export function isGoogleImageHost(hostname: string): boolean {
+  const normalized = hostname.trim().toLowerCase()
+  return (
+    normalized === 'googleusercontent.com' ||
+    normalized.endsWith('.googleusercontent.com') ||
+    normalized === 'ggpht.com' ||
+    normalized.endsWith('.ggpht.com')
+  )
+}
+
 export function sanitizeExternalAvatarUrl(rawUrl: string | null | undefined): string | null {
   if (typeof rawUrl !== 'string') return null
   const trimmed = rawUrl.trim()
-  if (!trimmed) return null
+  if (!trimmed || /[\r\n\t\0]/.test(trimmed)) return null
   try {
     const parsed = new URL(trimmed)
     if (parsed.protocol !== 'https:') {
+      return null
+    }
+    if (parsed.username || parsed.password) {
+      return null
+    }
+    const host = parsed.hostname.toLowerCase()
+    if (!host || host === 'localhost' || host.endsWith('.local') || !host.includes('.')) {
+      return null
+    }
+    if (parsed.pathname === '/' && !parsed.search) {
       return null
     }
     return parsed.toString()
