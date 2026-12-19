@@ -233,8 +233,9 @@ describe('SEO configuration, trust pages, landing pages & publishing files', () 
       expect(redirects).toContain(`${privRoute} / 200`)
       expect(redirects).not.toContain(`${privRoute} /index.html 200`)
     }
-    expect(INDEXABLE_PUBLIC_PATHS).toHaveLength(18)
+    expect(INDEXABLE_PUBLIC_PATHS).toHaveLength(19)
     expect(INDEXABLE_PUBLIC_PATHS).toContain('/games/queens-challenge')
+    expect(INDEXABLE_PUBLIC_PATHS).toContain('/games/inductive-challenge')
 
     // Verify CSP header sha256 matches the exact inline theme bootstrap script in index.html
     const indexHtml = readFileSync(resolve(rootDir, 'index.html'), 'utf8')

@@ -87,6 +87,15 @@ export const PUBLIC_ROUTES_META: readonly PublicRouteMeta[] = [
     indexable: true,
   },
   {
+    path: '/games/inductive-challenge',
+    title: 'Inductive Challenge — AptiZaro',
+    description:
+      'Practice Inductive Challenge online on AptiZaro. Spot the shared visual pattern between two example grids and choose both matching answer grids across 90 levels.',
+    changefreq: 'weekly',
+    priority: '0.9',
+    indexable: true,
+  },
+  {
     path: '/companies',
     title: 'Company Prep — AptiZaro',
     description:
