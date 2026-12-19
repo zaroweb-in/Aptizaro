@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { ArrowDown, ArrowUp, Crown, Medal, Minus, Sparkles } from 'lucide-react'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import {
+  formatAccuracyPercent,
   formatPoints,
   getNextTierProgress,
   type LeaderboardPlayer,
@@ -66,7 +67,20 @@ export function RankRow({ player }: RankRowProps) {
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2.5">
+      <div className="flex shrink-0 items-center gap-2.5 sm:gap-4">
+        <span
+          data-leaderboard-accuracy={
+            player.accuracyPercent === null ? 'none' : player.accuracyPercent
+          }
+          aria-label={`Today's accuracy ${formatAccuracyPercent(player.accuracyPercent)}`}
+          className={cn(
+            'min-w-[44px] text-right font-mono text-xs font-semibold tabular-nums sm:text-sm',
+            player.accuracyPercent === null ? 'text-[var(--text-muted)]' : 'text-[var(--text)]',
+          )}
+        >
+          {formatAccuracyPercent(player.accuracyPercent)}
+        </span>
+
         {player.rankDelta !== undefined && (
           <span
             className={cn(
@@ -127,9 +141,7 @@ export function RankRow({ player }: RankRowProps) {
               role="tooltip"
               className="lb-popover-enter pointer-events-none absolute bottom-full right-0 z-40 mb-2 w-44 rounded-[12px] border-[0.5px] border-[var(--border-strong)] bg-[var(--surface)] p-2.5 text-left shadow-lg"
             >
-              <p className={cn('text-xs font-semibold', tierStyle.color)}>
-                {tierStyle.label} tier
-              </p>
+              <p className={cn('text-xs font-semibold', tierStyle.color)}>{tierStyle.label} tier</p>
               <p className="mt-0.5 font-mono text-[11px] text-[var(--text-muted)]">
                 {nextTierText}
               </p>

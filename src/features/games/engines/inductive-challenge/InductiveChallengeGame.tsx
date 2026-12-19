@@ -331,7 +331,13 @@ export function InductiveChallengeGame() {
       timer.resetTimer(STANDARD_RUN_DURATION_SECONDS)
       setPhase('PLAYING')
     },
-    [clearAutoAdvanceTimer, clearIncorrectFlashTimer, clearStreakCelebration, selectedDifficulty, timer],
+    [
+      clearAutoAdvanceTimer,
+      clearIncorrectFlashTimer,
+      clearStreakCelebration,
+      selectedDifficulty,
+      timer,
+    ],
   )
 
   const handleToggleChoice = useCallback(
@@ -462,7 +468,8 @@ export function InductiveChallengeGame() {
               </h1>
               {phase !== 'READY' && (
                 <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text)] tabular-nums">
-                  ROUND {String(questionIndex + 1).padStart(2, '0')} · Q{String(questionIndex + 1).padStart(2, '0')} / {activeLevels.length}
+                  ROUND {String(questionIndex + 1).padStart(2, '0')} · Q
+                  {String(questionIndex + 1).padStart(2, '0')} / {activeLevels.length}
                 </span>
               )}
             </div>
@@ -481,7 +488,11 @@ export function InductiveChallengeGame() {
               isActive={isTimerRunning}
             />
             {phase !== 'READY' && (
-              <GameScore totalScore={points} accuracyPercent={accuracyPercent} rankedEligible={true} />
+              <GameScore
+                totalScore={points}
+                accuracyPercent={accuracyPercent}
+                rankedEligible={true}
+              />
             )}
             <button
               type="button"
@@ -582,7 +593,11 @@ export function InductiveChallengeGame() {
 
             {savedStats.totalRuns > 0 && (
               <div className="mx-auto inline-flex flex-wrap items-center justify-center gap-3 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 font-mono text-xs text-[var(--text-muted)]">
-                <Trophy className="size-3.5" style={{ color: 'var(--game-color)' }} aria-hidden="true" />
+                <Trophy
+                  className="size-3.5"
+                  style={{ color: 'var(--game-color)' }}
+                  aria-hidden="true"
+                />
                 <span>Best score: {savedStats.bestScore} pts</span>
                 <span>·</span>
                 <span>Runs: {savedStats.totalRuns}</span>
@@ -663,8 +678,7 @@ export function InductiveChallengeGame() {
                     const isHintedChoice = phase === 'PLAYING' && hintedChoiceLetter === letter
                     const isCorrectAnswer =
                       phase === 'REVIEW' && lastFeedback?.key.includes(letter) === true
-                    const isWrongSelection =
-                      phase === 'REVIEW' && isSelected && !isCorrectAnswer
+                    const isWrongSelection = phase === 'REVIEW' && isSelected && !isCorrectAnswer
 
                     return (
                       <button
@@ -1019,9 +1033,9 @@ export function InductiveChallengeGame() {
             in your selected mode (Easy 3×3, Medium 5×5, or Hard 6×6).
           </li>
           <li>
-            <strong>One hint per round:</strong> Correct unaided answers earn <strong>+10 pts</strong>.
-            A hinted question earns <strong>0 pts</strong>, though a correct answer still counts
-            toward accuracy.
+            <strong>One hint per round:</strong> Correct unaided answers earn{' '}
+            <strong>+10 pts</strong>. A hinted question earns <strong>0 pts</strong>, though a
+            correct answer still counts toward accuracy.
           </li>
         </ul>
       </GameInstructions>

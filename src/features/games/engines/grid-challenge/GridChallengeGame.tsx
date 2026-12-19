@@ -879,8 +879,7 @@ export function GridChallengeGame() {
             </h2>
 
             <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
-              Choose{' '}
-              <strong className="font-medium text-[var(--text)]">Easy (6×6)</strong>,{' '}
+              Choose <strong className="font-medium text-[var(--text)]">Easy (6×6)</strong>,{' '}
               <strong className="font-medium text-[var(--text)]">Medium (8×8)</strong>, or{' '}
               <strong className="font-medium text-[var(--text)]">Hard (10×10)</strong> before
               starting. Your selected mode stays locked as rounds get progressively more challenging
@@ -1167,7 +1166,8 @@ export function GridChallengeGame() {
           <aside className="flex flex-col gap-3 rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
               <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                Completed: <strong className="text-[var(--text)]">{session.metrics.levelsCompleted}</strong>
+                Completed:{' '}
+                <strong className="text-[var(--text)]">{session.metrics.levelsCompleted}</strong>
               </span>
 
               <GameTimer
@@ -1311,10 +1311,7 @@ export function GridChallengeGame() {
                     <span>Restart board</span>
                   </button>
 
-                  <HintCooldownButton
-                    onClick={handleHint}
-                    disabled={!canUseHint}
-                  />
+                  <HintCooldownButton onClick={handleHint} disabled={!canUseHint} />
                 </div>
               )}
 
@@ -1377,8 +1374,8 @@ export function GridChallengeGame() {
           </p>
           <ul className="list-disc space-y-2 pl-5">
             <li>
-              <strong>Three difficulty modes:</strong> Pick <strong>Easy</strong> (6×6, 3→6 dots,
-              4s memorize), <strong>Medium</strong> (8×8, 6→9 dots, ~1s per dot), or{' '}
+              <strong>Three difficulty modes:</strong> Pick <strong>Easy</strong> (6×6, 3→6 dots, 4s
+              memorize), <strong>Medium</strong> (8×8, 6→9 dots, ~1s per dot), or{' '}
               <strong>Hard</strong> (10×10, 8→11 dots, ~1s per dot) before starting. Your chosen
               mode stays locked for the entire run while difficulty scales round by round.
             </li>

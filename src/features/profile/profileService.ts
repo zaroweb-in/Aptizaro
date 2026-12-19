@@ -17,7 +17,11 @@ function normalizeProfile(
     Partial<
       Pick<
         Profile,
-        'current_streak' | 'longest_streak' | 'last_activity_date' | 'streak_timezone' | 'avatar_source'
+        | 'current_streak'
+        | 'longest_streak'
+        | 'last_activity_date'
+        | 'streak_timezone'
+        | 'avatar_source'
       >
     >,
 ): Profile {

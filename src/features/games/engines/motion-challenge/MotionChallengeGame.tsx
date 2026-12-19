@@ -12,6 +12,7 @@ import {
   Undo2,
   Wand2,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { AuthContext } from '@/features/auth/authContext'
 import { GameFeedback } from '@/features/games/components/GameFeedback'
 import { GameShell } from '@/features/games/components/GameShell'
@@ -24,6 +25,7 @@ import {
   cloneMotionBoard,
   isBoardSolved,
 } from '@/features/games/engines/motion-challenge/engine'
+import { recordTimedRecentKey } from '@/features/games/engines/motion-challenge/bankSelector'
 import { generateMotionChallengeLevelPuzzle } from '@/features/games/engines/motion-challenge/levels'
 import { solveMotionBoard } from '@/features/games/engines/motion-challenge/solver'
 import type {
@@ -56,6 +58,9 @@ import {
 const SOLVE_STEP_DELAY_MS = 280
 
 export function MotionChallengeGame() {
+  const authContext = useContext(AuthContext)
+  const authUserId = authContext ? (authContext.user?.id ?? null) : undefined
+
   const [savedStats, setSavedStats] = useState<EndlessRunStats>(() =>
     getSavedEndlessStats('motion-challenge'),
   )
@@ -72,7 +77,7 @@ export function MotionChallengeGame() {
     puzzle: MotionChallengePuzzle
     scaling: MotionChallengeLevelScaling
     difficulty: RoundDifficulty
-  }>(() => generateMotionChallengeLevelPuzzle(1, []))
+  }>(() => generateMotionChallengeLevelPuzzle(1, [], undefined, authUserId))
 
   const [board, setBoard] = useState<MotionBoardState>(() =>
     cloneMotionBoard(levelBundle.puzzle.initialBoard),
@@ -103,10 +108,16 @@ export function MotionChallengeGame() {
         ? [levelBundle.puzzle.fingerprint]
         : [...runFingerprintsRef.current, levelBundle.puzzle.fingerprint]
       try {
-        const next = generateMotionChallengeLevelPuzzle(nextLevelNumber, excludeFingerprints)
+        const next = generateMotionChallengeLevelPuzzle(
+          nextLevelNumber,
+          excludeFingerprints,
+          undefined,
+          authUserId,
+        )
         runFingerprintsRef.current = resetRunHistory
           ? [next.puzzle.fingerprint]
           : [...runFingerprintsRef.current, next.puzzle.fingerprint]
+        recordTimedRecentKey(next.puzzle.fingerprint, authUserId)
         setLevelBundle(next)
         setBoard(cloneMotionBoard(next.puzzle.initialBoard))
         setMoveHistory([])
@@ -128,7 +139,7 @@ export function MotionChallengeGame() {
         return false
       }
     },
-    [clearSolveTimer, levelBundle.puzzle.fingerprint],
+    [authUserId, clearSolveTimer, levelBundle.puzzle.fingerprint],
   )
 
   const handleAdvanceLevel = useCallback(
@@ -137,9 +148,6 @@ export function MotionChallengeGame() {
     },
     [loadPuzzleForLevel],
   )
-
-  const authContext = useContext(AuthContext)
-  const authUserId = authContext ? (authContext.user?.id ?? null) : undefined
 
   const handleRunFinished = useCallback(
     (summary: { metrics: GameRunMetrics; lifecycle: GameLifecycleState }) => {
@@ -643,8 +651,8 @@ export function MotionChallengeGame() {
 
             <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
               Drag blocks along their lanes and slide the{' '}
-              <strong className="font-medium text-[var(--text)]">red ball</strong> to the goal hole in
-              as few moves as possible across a continuous{' '}
+              <strong className="font-medium text-[var(--text)]">red ball</strong> to the goal hole
+              in as few moves as possible across a continuous{' '}
               <strong className="font-mono font-medium text-[var(--text)]">06:00</strong> timed run.
             </p>
 
@@ -680,7 +688,7 @@ export function MotionChallengeGame() {
 
             <GameStartStreakBanner gameId="motion-challenge" gameTitle="Motion Challenge" />
 
-            <div className="mt-6">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={handleStartGame}
@@ -689,6 +697,13 @@ export function MotionChallengeGame() {
                 <Play className="size-4" aria-hidden="true" />
                 <span>Start game</span>
               </button>
+              <Link
+                to="/games/motion-challenge?mode=practice"
+                className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              >
+                <Route className="size-4 text-[var(--accent-text)]" aria-hidden="true" />
+                <span>Practice 180 levels</span>
+              </Link>
             </div>
           </div>
         ) : (

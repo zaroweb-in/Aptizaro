@@ -1,5 +1,6 @@
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import {
+  formatAccuracyPercent,
   formatPoints,
   type LeaderboardPlayer,
 } from '@/features/leaderboard/leaderboardHelpers'
@@ -13,18 +14,10 @@ export interface PlayerPopoverProps {
 
 export function PlayerPopover({ id, player, align = 'center' }: PlayerPopoverProps) {
   const positionClass =
-    align === 'left'
-      ? 'left-0'
-      : align === 'right'
-        ? 'right-0'
-        : 'left-1/2 -translate-x-1/2'
+    align === 'left' ? 'left-0' : align === 'right' ? 'right-0' : 'left-1/2 -translate-x-1/2'
 
   const arrowClass =
-    align === 'left'
-      ? 'left-6'
-      : align === 'right'
-        ? 'right-6'
-        : 'left-1/2 -translate-x-1/2'
+    align === 'left' ? 'left-6' : align === 'right' ? 'right-6' : 'left-1/2 -translate-x-1/2'
 
   return (
     <div
@@ -52,13 +45,21 @@ export function PlayerPopover({ id, player, align = 'center' }: PlayerPopoverPro
         </div>
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between border-t border-[var(--border)] pt-2 font-mono text-[11px] tabular-nums">
-        <span className="font-semibold text-[var(--text)]">
-          {formatPoints(player.points)} pts
-        </span>
-        <span className="text-[var(--text-muted)]">
-          {player.gamesCompleted} {player.gamesCompleted === 1 ? 'game' : 'games'}
-        </span>
+      <div className="mt-2.5 space-y-1.5 border-t border-[var(--border)] pt-2 font-mono text-[11px] tabular-nums">
+        <div className="flex items-center justify-between">
+          <span className="font-semibold text-[var(--text)]">
+            {formatPoints(player.points)} pts
+          </span>
+          <span className="text-[var(--text-muted)]">
+            {player.gamesCompleted} {player.gamesCompleted === 1 ? 'game' : 'games'}
+          </span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-[var(--text-muted)]">Today&apos;s Accuracy</span>
+          <span className="font-semibold text-[var(--text)]">
+            {formatAccuracyPercent(player.accuracyPercent)}
+          </span>
+        </div>
       </div>
 
       <span

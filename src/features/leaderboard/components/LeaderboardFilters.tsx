@@ -10,11 +10,12 @@ export interface LeaderboardFiltersProps {
   readonly onGameChange: (slug: string) => void
 }
 
-const TIMEFRAME_OPTIONS: readonly { readonly id: LeaderboardTimeframe; readonly label: string }[] = [
-  { id: 'all-time', label: 'All time' },
-  { id: 'this-week', label: 'This week' },
-  { id: 'today', label: 'Today' },
-]
+const TIMEFRAME_OPTIONS: readonly { readonly id: LeaderboardTimeframe; readonly label: string }[] =
+  [
+    { id: 'all-time', label: 'All time' },
+    { id: 'this-week', label: 'This week' },
+    { id: 'today', label: 'Today' },
+  ]
 
 const PLAYABLE_GAMES = GAMES_CATALOGUE.filter((game) => game.playable)
 

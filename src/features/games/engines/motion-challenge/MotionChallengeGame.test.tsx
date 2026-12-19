@@ -153,7 +153,9 @@ describe('MotionChallengeGame gameplay, controls, BFS Solve (0 pts), and 06:00 t
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
     expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/automatic difficulty progression stages/i),
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /choose difficulty|medium|hard|expert/i }),
     ).not.toBeInTheDocument()

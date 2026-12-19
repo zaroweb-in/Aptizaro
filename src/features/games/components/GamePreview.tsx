@@ -397,7 +397,9 @@ function InductiveMiniGrid({ x, y, pattern }: { x: number; y: number; pattern: s
             {ch === 'S' && <rect x="2" y="2" width="6" height="6" fill="#08765C" />}
             {ch === 'T' && <polygon points="5,1.5 8.5,8.5 1.5,8.5" fill="#214D9F" />}
             {ch === 'C' && <circle cx="5" cy="5" r="3.2" fill="#963BC1" />}
-            {ch === 'P' && <path d="M3.8 1.5h2.4v2.3h2.3v2.4H6.2v2.3H3.8V6.2H1.5V3.8h2.3Z" fill="#C54515" />}
+            {ch === 'P' && (
+              <path d="M3.8 1.5h2.4v2.3h2.3v2.4H6.2v2.3H3.8V6.2H1.5V3.8h2.3Z" fill="#C54515" />
+            )}
           </g>
         )
       })}
@@ -602,120 +604,120 @@ function SwitchPreview() {
   return (
     <svg viewBox="0 0 256 144" className="h-full w-full" role="presentation">
       <g transform="translate(-14, 12)">
-      {/* Top input container */}
-      <rect
-        x="46"
-        y="24"
-        width="140"
-        height="28"
-        rx="5"
-        fill="var(--surface)"
-        stroke="var(--border)"
-      />
-      {/* Static reference outlines in input row */}
-      <circle cx="72" cy="38" r="6" fill="none" stroke="var(--border-strong)" strokeWidth="1.2" />
-      <rect
-        x="110"
-        y="32"
-        width="12"
-        height="12"
-        rx="2"
-        fill="none"
-        stroke="var(--border-strong)"
-        strokeWidth="1.2"
-      />
-      <polygon
-        points="160,31 167,44 153,44"
-        fill="none"
-        stroke="var(--border-strong)"
-        strokeWidth="1.2"
-      />
+        {/* Top input container */}
+        <rect
+          x="46"
+          y="24"
+          width="140"
+          height="28"
+          rx="5"
+          fill="var(--surface)"
+          stroke="var(--border)"
+        />
+        {/* Static reference outlines in input row */}
+        <circle cx="72" cy="38" r="6" fill="none" stroke="var(--border-strong)" strokeWidth="1.2" />
+        <rect
+          x="110"
+          y="32"
+          width="12"
+          height="12"
+          rx="2"
+          fill="none"
+          stroke="var(--border-strong)"
+          strokeWidth="1.2"
+        />
+        <polygon
+          points="160,31 167,44 153,44"
+          fill="none"
+          stroke="var(--border-strong)"
+          strokeWidth="1.2"
+        />
 
-      {/* Operator bar: 3 - 1 - 2 */}
-      <rect
-        x="46"
-        y="59"
-        width="140"
-        height="22"
-        rx="5"
-        fill="var(--game-color-soft)"
-        stroke="var(--game-color)"
-        strokeWidth="1"
-      />
-      <text
-        x="72"
-        y="74"
-        textAnchor="middle"
-        fill="var(--game-color)"
-        fontSize="11"
-        fontWeight="600"
-        fontFamily="var(--font-mono)"
-      >
-        3
-      </text>
-      <text
-        x="116"
-        y="74"
-        textAnchor="middle"
-        fill="var(--text)"
-        fontSize="11"
-        fontWeight="600"
-        fontFamily="var(--font-mono)"
-      >
-        1
-      </text>
-      <text
-        x="160"
-        y="74"
-        textAnchor="middle"
-        fill="var(--text)"
-        fontSize="11"
-        fontWeight="600"
-        fontFamily="var(--font-mono)"
-      >
-        2
-      </text>
+        {/* Operator bar: 3 - 1 - 2 */}
+        <rect
+          x="46"
+          y="59"
+          width="140"
+          height="22"
+          rx="5"
+          fill="var(--game-color-soft)"
+          stroke="var(--game-color)"
+          strokeWidth="1"
+        />
+        <text
+          x="72"
+          y="74"
+          textAnchor="middle"
+          fill="var(--game-color)"
+          fontSize="11"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          3
+        </text>
+        <text
+          x="116"
+          y="74"
+          textAnchor="middle"
+          fill="var(--text)"
+          fontSize="11"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          1
+        </text>
+        <text
+          x="160"
+          y="74"
+          textAnchor="middle"
+          fill="var(--text)"
+          fontSize="11"
+          fontWeight="600"
+          fontFamily="var(--font-mono)"
+        >
+          2
+        </text>
 
-      {/* Bottom output container */}
-      <rect
-        x="46"
-        y="88"
-        width="140"
-        height="28"
-        rx="5"
-        fill="var(--surface)"
-        stroke="var(--border)"
-      />
+        {/* Bottom output container */}
+        <rect
+          x="46"
+          y="88"
+          width="140"
+          height="28"
+          rx="5"
+          fill="var(--surface)"
+          stroke="var(--border)"
+        />
 
-      {/* Moving Token 1 (Circle: 72,38 -> 116,82 step delta +44,+44) */}
-      <g
-        style={{
-          animation:
-            'az-switch-tok-1 var(--game-preview-duration, 5.2s) cubic-bezier(0.22, 1, 0.36, 1) infinite',
-        }}
-      >
-        <circle cx="72" cy="38" r="6" fill="var(--text)" opacity="0.88" />
-      </g>
+        {/* Moving Token 1 (Circle: 72,38 -> 116,82 step delta +44,+44) */}
+        <g
+          style={{
+            animation:
+              'az-switch-tok-1 var(--game-preview-duration, 5.2s) cubic-bezier(0.22, 1, 0.36, 1) infinite',
+          }}
+        >
+          <circle cx="72" cy="38" r="6" fill="var(--text)" opacity="0.88" />
+        </g>
 
-      {/* Moving Token 2 (Square: 116,38 -> 160,82 step delta +44,+44) */}
-      <g
-        style={{
-          animation:
-            'az-switch-tok-2 var(--game-preview-duration, 5.2s) cubic-bezier(0.22, 1, 0.36, 1) infinite',
-        }}
-      >
-        <rect x="110" y="32" width="12" height="12" rx="2" fill="var(--text-muted)" />
-      </g>
+        {/* Moving Token 2 (Square: 116,38 -> 160,82 step delta +44,+44) */}
+        <g
+          style={{
+            animation:
+              'az-switch-tok-2 var(--game-preview-duration, 5.2s) cubic-bezier(0.22, 1, 0.36, 1) infinite',
+          }}
+        >
+          <rect x="110" y="32" width="12" height="12" rx="2" fill="var(--text-muted)" />
+        </g>
 
-      {/* Moving Token 3 (Triangle: 160,38 -> 72,102 step delta -88,+64) */}
-      <g
-        style={{
-          animation:
-            'az-switch-tok-3 var(--game-preview-duration, 5.2s) cubic-bezier(0.22, 1, 0.36, 1) infinite',
-        }}
-      >
-        <polygon points="160,31 167,44 153,44" fill="var(--game-color)" />
-      </g>
+        {/* Moving Token 3 (Triangle: 160,38 -> 72,102 step delta -88,+64) */}
+        <g
+          style={{
+            animation:
+              'az-switch-tok-3 var(--game-preview-duration, 5.2s) cubic-bezier(0.22, 1, 0.36, 1) infinite',
+          }}
+        >
+          <polygon points="160,31 167,44 153,44" fill="var(--game-color)" />
+        </g>
       </g>
     </svg>
   )

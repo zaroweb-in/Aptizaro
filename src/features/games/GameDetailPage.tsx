@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { ArrowLeft, CheckCircle2, Clock3, Layers, Lock, Play } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { LoadingState } from '@/components/feedback/LoadingState'
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs'
@@ -38,6 +38,11 @@ const MotionChallengeGame = lazy(() =>
     default: m.MotionChallengeGame,
   })),
 )
+const MotionPracticeGame = lazy(() =>
+  import('@/features/games/engines/motion-challenge/practice/MotionPracticeGame').then((m) => ({
+    default: m.MotionPracticeGame,
+  })),
+)
 const QueensChallengeGame = lazy(() =>
   import('@/features/games/engines/queens-challenge/QueensChallengeGame').then((m) => ({
     default: m.QueensChallengeGame,
@@ -51,6 +56,8 @@ const SwitchChallengeGame = lazy(() =>
 
 export function GameDetailPage() {
   const { slug } = useParams<{ slug: string }>()
+  const [searchParams] = useSearchParams()
+  const isMotionPracticeMode = searchParams.get('mode') === 'practice'
   const navigate = useNavigate()
   const { user, loading: authLoading } = useAuth()
   const { isFocusMode } = useGameFocusMode()
@@ -140,6 +147,8 @@ export function GameDetailPage() {
                 <QueensChallengeGame />
               ) : game.slug === 'switch-challenge' ? (
                 <SwitchChallengeGame />
+              ) : isMotionPracticeMode ? (
+                <MotionPracticeGame key={user.id} playerId={user.id} />
               ) : (
                 <MotionChallengeGame />
               )}

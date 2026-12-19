@@ -1,3 +1,4 @@
+import { selectTimedBankPuzzle } from '@/features/games/engines/motion-challenge/bankSelector'
 import {
   generateMotionChallengeCandidate,
   getMotionChallengeFingerprint,
@@ -16,11 +17,25 @@ export function generateMotionChallengeLevelPuzzle(
   levelNumber: number,
   runFingerprints: readonly string[] = [],
   difficulty: RoundDifficulty = selectRandomDifficulty(),
+  userId?: string | null,
 ): {
   puzzle: MotionChallengePuzzle
   scaling: MotionChallengeLevelScaling
   difficulty: RoundDifficulty
 } {
+  const scaling = getMotionChallengeScalingForDifficulty(difficulty, levelNumber)
+  const bankPuzzle = selectTimedBankPuzzle(levelNumber, runFingerprints, difficulty, {
+    userId,
+    scaling,
+  })
+  if (bankPuzzle) {
+    return {
+      puzzle: bankPuzzle,
+      scaling,
+      difficulty,
+    }
+  }
+
   const generated = generateEndlessNextPuzzle({
     gameSlug: 'motion-challenge',
     levelNumber,

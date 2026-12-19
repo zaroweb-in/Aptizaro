@@ -100,7 +100,9 @@ describe('Shared game UI components across game types', () => {
     expect(screen.getByText('ROUND 12')).toBeInTheDocument()
     expect(screen.getByText('MEDIUM')).toBeInTheDocument()
     expect(screen.getByText('Problem solving')).toBeInTheDocument()
-    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/automatic difficulty progression stages/i),
+    ).not.toBeInTheDocument()
     expect(screen.queryByText('Very Easy')).not.toBeInTheDocument()
     expect(screen.queryByText('Expert')).not.toBeInTheDocument()
     expect(screen.getByText('Correct!')).toBeInTheDocument()
@@ -125,7 +127,6 @@ describe('Shared game UI components across game types', () => {
   })
 
   it('renders GameResultScreen with only PLAY AGAIN and BACK TO GAMES', () => {
-
     render(
       <MemoryRouter>
         <GameResultScreen

@@ -978,7 +978,8 @@ export function MotionBoard({
                 <span
                   className={cn(
                     'az-motion-block-tile',
-                    isHinted && 'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--motion-ring-offset)]',
+                    isHinted &&
+                      'ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-[var(--motion-ring-offset)]',
                   )}
                 >
                   {block.orientation === 'horizontal' ? (

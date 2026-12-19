@@ -160,7 +160,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     const badge = screen.getByLabelText(/difficulty: (easy|medium|hard)/i)
     const difficulty = badge.getAttribute('data-difficulty') as RoundDifficulty
     const r1Scaling = getGridChallengeScalingForDifficulty(difficulty, 1)
-    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/automatic difficulty progression stages/i),
+    ).not.toBeInTheDocument()
     expect(
       screen.getByText(
         `${r1Scaling.gridSize}×${r1Scaling.gridSize} Grid · ${r1Scaling.sequenceLength} Dots`,
@@ -206,7 +208,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     })
     expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/automatic difficulty progression stages/i),
+    ).not.toBeInTheDocument()
 
     act(() => {
       vi.advanceTimersByTime(GRID_RESULT_DURATION_MS - 1500 + 20)
@@ -247,7 +251,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     // Must stay at Level 1 with a fresh puzzle
     expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/automatic difficulty progression stages/i),
+    ).not.toBeInTheDocument()
 
     // Round 2: Wrong symmetry answer + exact ordered recall -> also Incorrect (0 pts)
     const seq2 = observeMemorizeAndEnterSymmetry(1)
@@ -265,7 +271,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     })
     expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/automatic difficulty progression stages/i),
+    ).not.toBeInTheDocument()
   })
 
   it('handles 10-second recall timeout, wrong order, wrong coordinate, duplicate click, Undo and Restart board', () => {
@@ -277,19 +285,29 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     answerSymmetryAndEnterRecall(true)
 
     fireEvent.click(getCellById(seq1[0]!))
-    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(`1/${seq1.length} selected`)
+    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(
+      `1/${seq1.length} selected`,
+    )
     // Duplicate rejected
     fireEvent.click(getCellById(seq1[0]!))
-    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(`1/${seq1.length} selected`)
+    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(
+      `1/${seq1.length} selected`,
+    )
 
     fireEvent.click(getCellById(seq1[1]!))
-    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(`2/${seq1.length} selected`)
+    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(
+      `2/${seq1.length} selected`,
+    )
     fireEvent.keyDown(window, { key: 'Backspace' })
-    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(`1/${seq1.length} selected`)
+    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(
+      `1/${seq1.length} selected`,
+    )
 
     fireEvent.click(getCellById(seq1[1]!))
     fireEvent.click(screen.getByRole('button', { name: /^restart board$/i }))
-    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(`0/${seq1.length} selected`)
+    expect(screen.getByTestId('sequence-progress-counter')).toHaveTextContent(
+      `0/${seq1.length} selected`,
+    )
 
     // Wrong order (swapped) -> 0 pts
     const wrongOrderSeq = [seq1[1]!, seq1[0]!, ...seq1.slice(2)]
@@ -304,7 +322,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     })
     expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/automatic difficulty progression stages/i),
+    ).not.toBeInTheDocument()
 
     // Round 2: Right symmetry -> wrong coordinate
     const seq2 = observeMemorizeAndEnterSymmetry(1)
@@ -366,7 +386,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
       const scaling = getGridChallengeScalingForDifficulty('medium', lvl)
       expect(getAllGridCells()).toHaveLength(64)
       expect(
-        screen.getByText(`${scaling.gridSize}×${scaling.gridSize} Grid · ${scaling.sequenceLength} Dots`),
+        screen.getByText(
+          `${scaling.gridSize}×${scaling.gridSize} Grid · ${scaling.sequenceLength} Dots`,
+        ),
       ).toBeInTheDocument()
 
       const seq = observeMemorizeAndEnterSymmetry(lvl)
@@ -412,7 +434,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     })
     expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/automatic difficulty progression stages/i),
+    ).not.toBeInTheDocument()
   })
 
   it('handles 06:00 session timer expiry during MEMORIZE, SYMMETRY, RECALL, and RESULT without stale callbacks', () => {
@@ -506,7 +530,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
     fireEvent.click(screen.getByRole('button', { name: /^play again$/i }))
     expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/automatic difficulty progression stages/i),
+    ).not.toBeInTheDocument()
     expect(screen.getByText(/phase 1 · memorize/i)).toBeInTheDocument()
     expect(clearTimeoutSpy).toHaveBeenCalled()
     expect(clearIntervalSpy).toHaveBeenCalled()
@@ -548,7 +574,9 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
       const expectedSeconds = tc.memorizeMs / 1000
       const scaling = getGridChallengeScalingForDifficulty(tc.difficulty, 1)
 
-      expect(screen.getByText(`${tc.gridSize}×${tc.gridSize} Grid · ${tc.dots} Dots`)).toBeInTheDocument()
+      expect(
+        screen.getByText(`${tc.gridSize}×${tc.gridSize} Grid · ${tc.dots} Dots`),
+      ).toBeInTheDocument()
       expect(screen.getByTestId('active-phase-countdown')).toHaveTextContent(`${expectedSeconds}s`)
 
       // Dot 1 appears after lead-in and stays visible for nearly the full stepLitMs
@@ -571,14 +599,18 @@ describe('GridChallengeGame 4-phase loop, landscape layout & QA suite', () => {
         act(() => {
           vi.advanceTimersByTime(4000 - elapsedSoFar)
         })
-        expect(screen.queryByText(/is this shape vertically symmetrical\?/i)).not.toBeInTheDocument()
+        expect(
+          screen.queryByText(/is this shape vertically symmetrical\?/i),
+        ).not.toBeInTheDocument()
         expect(screen.getByText(/phase 1 · memorize target dots/i)).toBeInTheDocument()
 
         // Also not prematurely 50ms before completion
         act(() => {
           vi.advanceTimersByTime(tc.memorizeMs - 4000 - 50)
         })
-        expect(screen.queryByText(/is this shape vertically symmetrical\?/i)).not.toBeInTheDocument()
+        expect(
+          screen.queryByText(/is this shape vertically symmetrical\?/i),
+        ).not.toBeInTheDocument()
 
         // Transitions right after memorizeDurationMs finishes
         act(() => {

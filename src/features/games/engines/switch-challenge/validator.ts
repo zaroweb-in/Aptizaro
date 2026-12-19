@@ -287,7 +287,8 @@ export function validateSwitchChallengePuzzle(
     return { valid: false, reason: 'Target output must be a permutation of input symbols.' }
   }
 
-  const expectedScaling = expectedScalingOverride ?? getSwitchChallengeLevelScaling(puzzle.levelNumber)
+  const expectedScaling =
+    expectedScalingOverride ?? getSwitchChallengeLevelScaling(puzzle.levelNumber)
   if (puzzle.tier !== expectedScaling.tier) {
     return { valid: false, reason: `Puzzle tier mismatch for level ${puzzle.levelNumber}.` }
   }

@@ -344,7 +344,9 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
     await user.click(screen.getByRole('button', { name: /edit profile/i }))
     expect(screen.getByRole('button', { name: /retry google photo/i })).toBeInTheDocument()
     expect(
-      screen.getByText(/google photo could not be loaded\. showing your geometric fallback avatar/i),
+      screen.getByText(
+        /google photo could not be loaded\. showing your geometric fallback avatar/i,
+      ),
     ).toBeInTheDocument()
     const avatarGroup = screen.getByRole('radiogroup', { name: /choose profile avatar/i })
     await user.click(within(avatarGroup).getAllByRole('radio')[0]!)
@@ -716,9 +718,10 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
       .getByRole('img', { name: /first account avatar/i })
       .querySelector('img')!
     fireEvent.error(failedImg)
-    expect(
-      screen.getByRole('img', { name: /first account avatar/i }),
-    ).toHaveAttribute('data-avatar-source', 'builtin')
+    expect(screen.getByRole('img', { name: /first account avatar/i })).toHaveAttribute(
+      'data-avatar-source',
+      'builtin',
+    )
 
     const workingRefreshAuth = makeAuthValue(firstGoogleUser)
     refreshRender.rerender(
@@ -733,8 +736,9 @@ describe('Dark/Light theme dropdown toggle & Profile avatar edit mode', () => {
 
     await user.click(screen.getByRole('button', { name: /retry google photo/i }))
     expect(await screen.findByText(/google profile photo refreshed\./i)).toBeInTheDocument()
-    expect(
-      screen.getByRole('img', { name: /first account avatar/i }),
-    ).toHaveAttribute('data-avatar-source', 'photo')
+    expect(screen.getByRole('img', { name: /first account avatar/i })).toHaveAttribute(
+      'data-avatar-source',
+      'photo',
+    )
   })
 })

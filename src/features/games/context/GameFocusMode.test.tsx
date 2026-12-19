@@ -107,7 +107,9 @@ describe('Game Focus Mode', () => {
   it('hides nav links, start playing, and footer while keeping brand, streak, and profile menu during active gameplay', () => {
     renderWithLayout(<MockGameRoute focusMode={true} runActive={true} />)
 
-    expect(screen.queryByRole('navigation', { name: /primary navigation/i })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('navigation', { name: /primary navigation/i }),
+    ).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /start playing/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /open navigation menu/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
@@ -161,9 +163,7 @@ describe('Game Focus Mode', () => {
     fireEvent.click(screen.getByRole('link', { name: /aptizaro home/i }))
     const leaveDialog = screen.getByRole('dialog')
     expect(leaveDialog.parentElement).toBe(document.body)
-    expect(screen.getByRole('button', { name: /stay in game/i })).toHaveClass(
-      'bg-[var(--accent)]',
-    )
+    expect(screen.getByRole('button', { name: /stay in game/i })).toHaveClass('bg-[var(--accent)]')
     expect(screen.getByRole('button', { name: /^leave game$/i })).toHaveClass(
       'border-[var(--danger-border)]',
       'bg-[var(--danger-bg)]',
@@ -176,9 +176,13 @@ describe('Game Focus Mode', () => {
   })
 
   it('keeps focus mode on the result screen and allows direct exit via the brand logo without confirmation', () => {
-    renderWithLayout(<MockGameRoute focusMode={true} runActive={false} title="Inductive Challenge" />)
+    renderWithLayout(
+      <MockGameRoute focusMode={true} runActive={false} title="Inductive Challenge" />,
+    )
 
-    expect(screen.queryByRole('navigation', { name: /primary navigation/i })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('navigation', { name: /primary navigation/i }),
+    ).not.toBeInTheDocument()
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('link', { name: /aptizaro home/i }))

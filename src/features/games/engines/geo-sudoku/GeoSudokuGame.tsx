@@ -108,10 +108,7 @@ export function GeoSudokuGame() {
           ? currentFingerprint
             ? [currentFingerprint]
             : []
-          : [
-              ...runFingerprintsRef.current,
-              ...(currentFingerprint ? [currentFingerprint] : []),
-            ]
+          : [...runFingerprintsRef.current, ...(currentFingerprint ? [currentFingerprint] : [])]
         const next = generateGeoSudokuLevelPuzzle(nextLevelNumber, excludeFingerprints)
         runFingerprintsRef.current = resetRunHistory
           ? [next.puzzle.fingerprint]
@@ -368,12 +365,7 @@ export function GeoSudokuGame() {
   }, [session, timer.elapsedSeconds])
 
   useEffect(() => {
-    if (
-      session.lifecycle !== 'ACTIVE' ||
-      instructionsOpen ||
-      generationFailure ||
-      !currentPuzzle
-    ) {
+    if (session.lifecycle !== 'ACTIVE' || instructionsOpen || generationFailure || !currentPuzzle) {
       return
     }
 
@@ -598,7 +590,7 @@ export function GeoSudokuGame() {
                 const showWrong = showFeedback && isSelected && !isCorrectChoice
 
                 return (
-                    <button
+                  <button
                     key={symbolId}
                     type="button"
                     disabled={session.lifecycle !== 'ACTIVE' || Boolean(generationFailure)}
@@ -647,9 +639,9 @@ export function GeoSudokuGame() {
                     </>
                   ) : (
                     <>
-                      Hint: Deduce surrounding cells in Row {currentPuzzle.targetRow + 1} and
-                      Column {currentPuzzle.targetCol + 1} using row-and-column uniqueness to narrow
-                      down the missing symbol.
+                      Hint: Deduce surrounding cells in Row {currentPuzzle.targetRow + 1} and Column{' '}
+                      {currentPuzzle.targetCol + 1} using row-and-column uniqueness to narrow down
+                      the missing symbol.
                     </>
                   )}
                 </span>

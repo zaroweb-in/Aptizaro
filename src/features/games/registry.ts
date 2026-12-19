@@ -66,7 +66,8 @@ export const GAMES_CATALOGUE: readonly GameDefinition[] = [
     overview:
       'Study two example symbol grids and select the exact two answer grids among A, B, C, and D that obey the same underlying rule across 90 Easy (3×3), Medium (5×5), and Hard (6×6) puzzles.',
     focusSkills: ['Rule induction', 'Visual transformation', 'Hypothesis testing'],
-    sessionFormat: '6-minute session across Easy (3×3), Medium (5×5), and Hard (6×6) modes · 1 hint per run',
+    sessionFormat:
+      '6-minute session across Easy (3×3), Medium (5×5), and Hard (6×6) modes · 1 hint per run',
     playable: true,
   },
   {

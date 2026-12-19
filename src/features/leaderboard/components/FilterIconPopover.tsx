@@ -8,11 +8,12 @@ export interface FilterIconPopoverProps {
   readonly onTimeframeChange: (timeframe: LeaderboardTimeframe) => void
 }
 
-const TIMEFRAME_OPTIONS: readonly { readonly id: LeaderboardTimeframe; readonly label: string }[] = [
-  { id: 'all-time', label: 'All time' },
-  { id: 'this-week', label: 'This week' },
-  { id: 'today', label: 'Today' },
-]
+const TIMEFRAME_OPTIONS: readonly { readonly id: LeaderboardTimeframe; readonly label: string }[] =
+  [
+    { id: 'all-time', label: 'All time' },
+    { id: 'this-week', label: 'This week' },
+    { id: 'today', label: 'Today' },
+  ]
 
 export function FilterIconPopover({ timeframe, onTimeframeChange }: FilterIconPopoverProps) {
   const [open, setOpen] = useState(false)
@@ -132,10 +133,7 @@ export function FilterIconPopover({ timeframe, onTimeframeChange }: FilterIconPo
                 >
                   <span>{option.label}</span>
                   {isSelected && (
-                    <Check
-                      className="size-3.5 text-[var(--accent-text)]"
-                      aria-hidden="true"
-                    />
+                    <Check className="size-3.5 text-[var(--accent-text)]" aria-hidden="true" />
                   )}
                 </button>
               )

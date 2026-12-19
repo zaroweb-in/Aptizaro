@@ -1066,14 +1066,12 @@
   --motion-tray-bg: #101214;
   --motion-tray-border: #262626;
   --motion-tray-shadow:
-    inset 0 2px 8px rgba(0, 0, 0, 0.75),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    inset 0 2px 8px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.04),
     0 18px 42px rgba(0, 0, 0, 0.65);
   --motion-cell-bg: #171a1d;
   --motion-cell-border: #22262b;
   --motion-cell-shadow:
-    inset 0 2px 4px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.02);
+    inset 0 2px 4px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.02);
   --motion-wall-bg: #202327;
   --motion-wall-border: #2c3036;
   --motion-ring-offset: #101214;
@@ -1095,14 +1093,12 @@
   --motion-tray-bg: #eae6dc;
   --motion-tray-border: #c8c4b8;
   --motion-tray-shadow:
-    inset 0 2px 6px rgba(20, 20, 20, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 2px 6px rgba(20, 20, 20, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.65),
     0 14px 32px rgba(20, 20, 20, 0.08);
   --motion-cell-bg: #f7f5ef;
   --motion-cell-border: #d9d5c9;
   --motion-cell-shadow:
-    inset 0 1px 2px rgba(20, 20, 20, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    inset 0 1px 2px rgba(20, 20, 20, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   --motion-wall-bg: #dedad0;
   --motion-wall-border: #b8b3a6;
   --motion-ring-offset: #eae6dc;
@@ -1513,5 +1509,100 @@
   .hint-cooldown-fill {
     width: 100% !important;
     animation: none !important;
+  }
+}
+
+/* ── Hero Daily Top 3 Podium Entrance & Hover Glow ── */
+
+@keyframes az-hero-podium-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scaleY(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes az-hero-avatar-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes az-hero-crown-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.az-hero-podium-pedestal {
+  transform-origin: bottom center;
+  animation: az-hero-podium-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) var(--hero-delay, 0ms) both;
+  transition:
+    box-shadow 260ms ease,
+    border-color 260ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.az-hero-podium-avatar-wrap {
+  animation: az-hero-avatar-pop 520ms cubic-bezier(0.22, 1, 0.36, 1)
+    calc(var(--hero-delay, 0ms) + 120ms) both;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.az-hero-podium-avatar {
+  transition:
+    box-shadow 280ms ease,
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.az-hero-crown-float {
+  animation: az-hero-crown-float 2.8s ease-in-out infinite;
+}
+
+.az-hero-podium-slot:hover .az-hero-podium-avatar-wrap,
+.az-hero-podium-slot:focus-within .az-hero-podium-avatar-wrap {
+  transform: translateY(-5px);
+}
+
+.az-hero-podium-slot:hover .az-hero-podium-avatar,
+.az-hero-podium-slot:focus-within .az-hero-podium-avatar {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 3px var(--hero-glow-ring, rgba(212, 255, 58, 0.35)),
+    0 0 26px var(--hero-glow, rgba(212, 255, 58, 0.32));
+}
+
+.az-hero-podium-slot:hover .az-hero-podium-pedestal,
+.az-hero-podium-slot:focus-within .az-hero-podium-pedestal {
+  border-color: var(--hero-glow-ring, var(--accent));
+  box-shadow:
+    0 -6px 22px -6px var(--hero-glow, rgba(212, 255, 58, 0.28)),
+    inset 0 1px 0 var(--hero-glow-ring, rgba(212, 255, 58, 0.4));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .az-hero-podium-pedestal,
+  .az-hero-podium-avatar-wrap,
+  .az-hero-crown-float {
+    animation: none !important;
+  }
+
+  .az-hero-podium-slot:hover .az-hero-podium-avatar-wrap,
+  .az-hero-podium-slot:hover .az-hero-podium-avatar,
+  .az-hero-podium-slot:focus-within .az-hero-podium-avatar-wrap,
+  .az-hero-podium-slot:focus-within .az-hero-podium-avatar {
+    transform: none !important;
   }
 }

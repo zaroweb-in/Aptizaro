@@ -60,7 +60,9 @@ export function QueensCompletionModal({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <RoundDifficultyBadge
-                difficulty={(summary.difficulty === 'expert' ? 'hard' : summary.difficulty) as RoundDifficulty}
+                difficulty={
+                  (summary.difficulty === 'expert' ? 'hard' : summary.difficulty) as RoundDifficulty
+                }
               />
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
                 Round {summary.levelNumber} · {summary.boardSize}×{summary.boardSize}

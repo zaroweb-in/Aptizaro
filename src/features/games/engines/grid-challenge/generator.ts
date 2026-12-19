@@ -142,11 +142,7 @@ export function generateSymmetryPattern(options: {
 }
 
 type SequenceArchetype =
-  | 'free-scatter'
-  | 'quadrant-sweep'
-  | 'diagonal-zigzag'
-  | 'perimeter-hop'
-  | 'balanced-cluster'
+  'free-scatter' | 'quadrant-sweep' | 'diagonal-zigzag' | 'perimeter-hop' | 'balanced-cluster'
 
 const EASY_SEQUENCE_ARCHETYPES: readonly SequenceArchetype[] = [
   'quadrant-sweep',
@@ -171,8 +167,7 @@ function buildCandidateSequence(
   }
 
   const mid = gridSize / 2
-  const getQuadrant = (cell: GridCoordinate) =>
-    (cell.row < mid ? 0 : 2) + (cell.col < mid ? 0 : 1)
+  const getQuadrant = (cell: GridCoordinate) => (cell.row < mid ? 0 : 2) + (cell.col < mid ? 0 : 1)
   const isPerimeter = (cell: GridCoordinate) =>
     cell.row === 0 || cell.col === 0 || cell.row === gridSize - 1 || cell.col === gridSize - 1
 
@@ -183,8 +178,7 @@ function buildCandidateSequence(
   } else if (archetype === 'diagonal-zigzag') {
     const corners = allCells.filter(
       (cell) =>
-        (cell.row <= 1 || cell.row >= gridSize - 2) &&
-        (cell.col <= 1 || cell.col >= gridSize - 2),
+        (cell.row <= 1 || cell.row >= gridSize - 2) && (cell.col <= 1 || cell.col >= gridSize - 2),
     )
     if (corners.length > 0) startPool = corners
   }
@@ -223,9 +217,7 @@ function buildCandidateSequence(
         pool = targeted
       }
     } else if (archetype === 'diagonal-zigzag') {
-      const diag = pool.filter(
-        (cell) => cell.row !== prev.row && cell.col !== prev.col,
-      )
+      const diag = pool.filter((cell) => cell.row !== prev.row && cell.col !== prev.col)
       if (diag.length > 0 && rng() < 0.85) {
         pool = diag
       }
@@ -282,7 +274,9 @@ export function generateGridPuzzle(config: GridChallengePuzzleConfig): GridChall
   for (let attempt = 0; attempt < MAX_INTERNAL_CANDIDATE_ATTEMPTS; attempt += 1) {
     const archetype: SequenceArchetype =
       gridSize === 6
-        ? EASY_SEQUENCE_ARCHETYPES[(seed + attempt + levelNumber) % EASY_SEQUENCE_ARCHETYPES.length]!
+        ? EASY_SEQUENCE_ARCHETYPES[
+            (seed + attempt + levelNumber) % EASY_SEQUENCE_ARCHETYPES.length
+          ]!
         : 'free-scatter'
     const sequence = buildCandidateSequence(
       gridSize,

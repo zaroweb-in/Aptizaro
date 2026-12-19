@@ -897,24 +897,26 @@ export function QueensChallengeGame() {
             </div>
           )}
 
-          {hintMessage && session.lifecycle === 'ACTIVE' && (hintKind === 'conflict' || !conflictAlert) && (
-            <div
-              role="status"
-              data-hint-kind={hintKind ?? 'suggestion'}
-              className={cn(
-                'rounded-md border px-3.5 py-2 text-xs font-medium',
-                hintKind === 'suggestion' || hintKind === 'complete'
-                  ? 'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]'
-                  : hintKind === 'dead-end'
-                    ? 'border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning)]'
-                    : hintKind === 'conflict'
-                      ? 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger)]'
-                      : 'border-[var(--border-strong)] bg-[var(--bg)] text-[var(--text)]',
-              )}
-            >
-              {hintMessage}
-            </div>
-          )}
+          {hintMessage &&
+            session.lifecycle === 'ACTIVE' &&
+            (hintKind === 'conflict' || !conflictAlert) && (
+              <div
+                role="status"
+                data-hint-kind={hintKind ?? 'suggestion'}
+                className={cn(
+                  'rounded-md border px-3.5 py-2 text-xs font-medium',
+                  hintKind === 'suggestion' || hintKind === 'complete'
+                    ? 'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]'
+                    : hintKind === 'dead-end'
+                      ? 'border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning)]'
+                      : hintKind === 'conflict'
+                        ? 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger)]'
+                        : 'border-[var(--border-strong)] bg-[var(--bg)] text-[var(--text)]',
+                )}
+              >
+                {hintMessage}
+              </div>
+            )}
 
           {(session.lifecycle === 'SUBMITTED' || session.lifecycle === 'SCORED') &&
             session.lastResult &&

@@ -12,8 +12,10 @@ import { Podium } from '@/features/leaderboard/components/Podium'
 import { RankRow } from '@/features/leaderboard/components/RankRow'
 import { YouCard } from '@/features/leaderboard/components/YouCard'
 import {
+  LEADERBOARD_PAGE_SIZE,
   SHARED_LEADERBOARD_TIMEZONE,
   getDailyLeaderboard,
+  mergeLeaderboardEntries,
   type DailyLeaderboardResponse,
 } from '@/features/leaderboard/dailyLeaderboardService'
 import {
@@ -25,8 +27,7 @@ import { SeoHead } from '@/features/seo/SeoHead'
 import { getLocalCalendarDateKey } from '@/features/streaks/streakUtils'
 import { cn } from '@/lib/utils/cn'
 
-const INITIAL_VISIBLE_ROWS = 20
-const LOAD_MORE_STEP = 20
+const LOAD_MORE_STEP = LEADERBOARD_PAGE_SIZE
 
 function formatLeaderboardDay(dateKey: string): string {
   const parts = dateKey.split('-').map(Number)
@@ -78,7 +79,8 @@ export function LeaderboardPage() {
   const userId = user?.id ?? null
 
   const [timeframe, setTimeframe] = useState<LeaderboardTimeframe>('today')
-  const [visibleCount, setVisibleCount] = useState<number>(INITIAL_VISIBLE_ROWS)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
 
   const [state, setState] = useState<{
     loading: boolean
@@ -89,6 +91,11 @@ export function LeaderboardPage() {
     error: null,
     data: {
       entries: [],
+      currentUserEntry: null,
+      currentUserSummary: null,
+      totalPlayers: 0,
+      hasMore: false,
+      offset: 0,
       schemaReady: true,
       activityDate: getLocalCalendarDateKey(new Date(), SHARED_LEADERBOARD_TIMEZONE),
       streakTimezone: SHARED_LEADERBOARD_TIMEZONE,
@@ -97,11 +104,17 @@ export function LeaderboardPage() {
 
   const loadLeaderboard = useCallback(async () => {
     if (!userId) {
+      setLoadMoreError(null)
       setState({
         loading: false,
         error: null,
         data: {
           entries: [],
+          currentUserEntry: null,
+          currentUserSummary: null,
+          totalPlayers: 0,
+          hasMore: false,
+          offset: 0,
           schemaReady: true,
           activityDate: getLocalCalendarDateKey(new Date(), SHARED_LEADERBOARD_TIMEZONE),
           streakTimezone: SHARED_LEADERBOARD_TIMEZONE,
@@ -110,9 +123,10 @@ export function LeaderboardPage() {
       return
     }
 
+    setLoadMoreError(null)
     setState((prev) => ({ ...prev, loading: true, error: null }))
     try {
-      const response = await getDailyLeaderboard(50)
+      const response = await getDailyLeaderboard(LEADERBOARD_PAGE_SIZE, 0)
       setState({ loading: false, error: null, data: response })
     } catch (error: unknown) {
       setState((prev) => ({
@@ -123,6 +137,63 @@ export function LeaderboardPage() {
       }))
     }
   }, [userId])
+
+  const loadMorePlayers = useCallback(
+    async (targetRank?: number) => {
+      if (!userId || loadingMore) return
+      setLoadingMore(true)
+      setLoadMoreError(null)
+      try {
+        let merged = [...state.data.entries]
+        let hasMore = state.data.hasMore
+        let totalPlayers = state.data.totalPlayers
+        let currentUserEntry = state.data.currentUserEntry
+        let safetyPages = 0
+
+        do {
+          const nextPage = await getDailyLeaderboard(LOAD_MORE_STEP, merged.length)
+          merged = mergeLeaderboardEntries(merged, nextPage.entries)
+          hasMore = nextPage.hasMore
+          totalPlayers = Math.max(totalPlayers, nextPage.totalPlayers, merged.length)
+          if (!currentUserEntry && nextPage.currentUserEntry) {
+            currentUserEntry = nextPage.currentUserEntry
+          }
+          safetyPages += 1
+          if (nextPage.entries.length === 0) break
+        } while (
+          targetRank !== undefined &&
+          hasMore &&
+          !merged.some((row) => row.rank >= targetRank) &&
+          safetyPages < 20
+        )
+
+        setState((prev) => ({
+          ...prev,
+          data: {
+            ...prev.data,
+            entries: merged,
+            currentUserEntry,
+            totalPlayers,
+            hasMore,
+          },
+        }))
+      } catch (error: unknown) {
+        setLoadMoreError(
+          error instanceof Error ? error.message : 'Unable to load more players right now.',
+        )
+      } finally {
+        setLoadingMore(false)
+      }
+    },
+    [
+      loadingMore,
+      state.data.currentUserEntry,
+      state.data.entries,
+      state.data.hasMore,
+      state.data.totalPlayers,
+      userId,
+    ],
+  )
 
   useEffect(() => {
     void loadLeaderboard()
@@ -145,23 +216,53 @@ export function LeaderboardPage() {
     () => state.data.entries.map(mapLeaderboardEntryToPlayer),
     [state.data.entries],
   )
-  const currentUserPlayer = useMemo(
-    () => players.find((player) => player.isCurrentUser) ?? null,
-    [players],
-  )
+  const currentUserPlayer = useMemo(() => {
+    const rankedInPage = players.find((player) => player.isCurrentUser)
+    if (rankedInPage) return rankedInPage
+
+    if (state.data.currentUserEntry) {
+      return mapLeaderboardEntryToPlayer(state.data.currentUserEntry)
+    }
+
+    const summary = state.data.currentUserSummary
+    if (!summary) return null
+
+    const mapped = mapLeaderboardEntryToPlayer({
+      rank: 0,
+      user_id: summary.userId,
+      display_name: summary.displayName,
+      avatar_url: summary.avatarUrl,
+      games_completed: summary.gamesCompleted,
+      total_points: summary.totalPoints,
+      last_completed_at: summary.lastCompletedAt,
+      activity_date: summary.activityDate,
+      streak_timezone: SHARED_LEADERBOARD_TIMEZONE,
+      is_current_user: true,
+      today_accuracy_percent: summary.accuracyPercent,
+    })
+
+    return {
+      ...mapped,
+      isUnrankedToday: true,
+    }
+  }, [players, state.data.currentUserEntry, state.data.currentUserSummary])
 
   const listPlayers = useMemo(() => players.filter((player) => player.rank >= 4), [players])
-  const visibleListPlayers = useMemo(
-    () => listPlayers.slice(0, visibleCount),
-    [listPlayers, visibleCount],
+  const visibleListPlayers = listPlayers
+  const hasMoreRows = state.data.hasMore
+  const remainingCount = Math.max(0, state.data.totalPlayers - players.length)
+  const isCurrentUserOutsideLoadedPages = Boolean(
+    currentUserPlayer &&
+    !currentUserPlayer.isUnrankedToday &&
+    !players.some((player) => player.isCurrentUser) &&
+    hasMoreRows,
   )
-  const hasMoreRows = listPlayers.length > visibleCount
 
   const showStickyMobileYou = Boolean(
     user &&
-      currentUserPlayer &&
-      currentUserPlayer.rank >= 4 &&
-      !visibleListPlayers.some((p) => p.isCurrentUser),
+    currentUserPlayer &&
+    (currentUserPlayer.isUnrankedToday ||
+      (currentUserPlayer.rank >= 4 && !visibleListPlayers.some((p) => p.isCurrentUser))),
   )
 
   const isFilterLimited = timeframe !== 'today'
@@ -204,6 +305,13 @@ export function LeaderboardPage() {
                 <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{state.data.streakTimezone} (IST)</span>
               </Badge>
+              {user && state.data.totalPlayers > 0 && (
+                <Badge variant="neutral" data-testid="leaderboard-total-players">
+                  <span>
+                    TODAY&apos;S PLAYERS — {state.data.totalPlayers.toLocaleString('en-US')}
+                  </span>
+                </Badge>
+              )}
               {user && (
                 <Button
                   variant="secondary"
@@ -261,7 +369,7 @@ export function LeaderboardPage() {
           ) : players.length === 0 ? (
             <div className="space-y-6">
               <Podium players={[]} />
-              <YouCard isAuthenticated player={null} />
+              <YouCard isAuthenticated player={currentUserPlayer} />
               <EmptyState
                 icon={<Trophy className="size-5" aria-hidden="true" />}
                 title="No leaderboard entries yet"
@@ -288,14 +396,15 @@ export function LeaderboardPage() {
               {/* Right column: Ranked List (rank 4+) + Ranking Rules */}
               <div className="space-y-4">
                 <div className="overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface)]">
-                  <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3 sm:px-5">
+                  <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3 sm:px-5">
                     <div className="flex items-center gap-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
                       <span className="w-10">Rank</span>
                       <span>Player</span>
                     </div>
-                    <span className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
-                      Points / Tier
-                    </span>
+                    <div className="flex shrink-0 items-center gap-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)] sm:gap-4">
+                      <span className="text-right">Today&apos;s Accuracy</span>
+                      <span className="hidden w-8 text-center sm:inline">Tier</span>
+                    </div>
                   </div>
 
                   {visibleListPlayers.length > 0 ? (
@@ -311,16 +420,49 @@ export function LeaderboardPage() {
                     </div>
                   )}
 
-                  {hasMoreRows && (
+                  {isCurrentUserOutsideLoadedPages && currentUserPlayer && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] bg-[var(--accent-tint)] px-4 py-2.5 sm:px-5">
+                      <span className="font-mono text-xs text-[var(--text)]">
+                        You are ranked #{currentUserPlayer.rank} today
+                      </span>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={loadingMore}
+                        onClick={() => void loadMorePlayers(currentUserPlayer.rank)}
+                      >
+                        {loadingMore ? 'Loading…' : `Load to my rank (#${currentUserPlayer.rank})`}
+                      </Button>
+                    </div>
+                  )}
+
+                  {loadMoreError && (
+                    <div className="border-t border-[var(--danger-border)] px-4 py-2.5 text-center text-xs text-[var(--danger)] sm:px-5">
+                      {loadMoreError}
+                    </div>
+                  )}
+
+                  {hasMoreRows ? (
                     <div className="border-t border-[var(--border)] p-3 text-center">
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => setVisibleCount((prev) => prev + LOAD_MORE_STEP)}
+                        disabled={loadingMore}
+                        onClick={() => void loadMorePlayers()}
                       >
-                        Load more ({listPlayers.length - visibleCount} remaining)
+                        {loadingMore
+                          ? 'Loading more players…'
+                          : remainingCount > 0
+                            ? `Load more (${remainingCount.toLocaleString('en-US')} remaining)`
+                            : 'Load more players'}
                       </Button>
                     </div>
+                  ) : (
+                    players.length > 0 && (
+                      <div className="border-t border-[var(--border)] px-4 py-2.5 text-center font-mono text-[11px] text-[var(--text-muted)]">
+                        Showing all {state.data.totalPlayers.toLocaleString('en-US')} players
+                      </div>
+                    )
                   )}
                 </div>
 
@@ -335,9 +477,10 @@ export function LeaderboardPage() {
                       <span>Daily Ranking Rules · Client-Reported</span>
                     </div>
                     <p className="text-xs leading-5 text-[var(--text-muted)]">
-                      Ranked by <span className="font-medium text-[var(--text)]">1. Total points</span>
-                      , with earlier completion breaking exact ties. Games completed are displayed
-                      for information only and do not affect ranking. Scores are client-reported
+                      Ranked by{' '}
+                      <span className="font-medium text-[var(--text)]">1. Total points</span>, with
+                      earlier completion breaking exact ties. Games completed are displayed for
+                      information only and do not affect ranking. Scores are client-reported
                       (unverified) from completed sessions; abandoned or incomplete sessions do not
                       count.
                     </p>

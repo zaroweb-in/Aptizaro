@@ -30,7 +30,11 @@ function AppLayoutShell() {
 
       <main
         id="main-content"
-        className={isFocusMode ? 'flex flex-1 flex-col justify-center overflow-x-clip' : 'flex-1 overflow-x-clip'}
+        className={
+          isFocusMode
+            ? 'flex flex-1 flex-col justify-center overflow-x-clip'
+            : 'flex-1 overflow-x-clip'
+        }
       >
         <Outlet />
       </main>

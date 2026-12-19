@@ -17,6 +17,8 @@ export interface LeaderboardPlayer {
   readonly tier: LeaderboardTier
   readonly isCurrentUser: boolean
   readonly gamesCompleted: number
+  readonly accuracyPercent: number | null
+  readonly isUnrankedToday?: boolean
   readonly rankDelta?: number
 }
 
@@ -34,6 +36,14 @@ export function computeLeaderboardTier(rank: number, points: number): Leaderboar
   return 'rising'
 }
 
+function parseAccuracyValue(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null
+  if (typeof raw === 'string' && raw.trim() === '') return null
+  const num = Number(raw)
+  if (!Number.isFinite(num)) return null
+  return Math.max(0, Math.min(100, Math.round(num * 10) / 10))
+}
+
 export function mapLeaderboardEntryToPlayer(entry: DailyLeaderboardEntry): LeaderboardPlayer {
   const avatar = resolveUserAvatar(entry.user_id, entry.avatar_url)
   return {
@@ -46,7 +56,14 @@ export function mapLeaderboardEntryToPlayer(entry: DailyLeaderboardEntry): Leade
     tier: computeLeaderboardTier(entry.rank, entry.total_points),
     isCurrentUser: entry.is_current_user,
     gamesCompleted: entry.games_completed,
+    accuracyPercent: parseAccuracyValue(entry.today_accuracy_percent),
   }
+}
+
+export function formatAccuracyPercent(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
+  const rounded = Math.round(Math.max(0, Math.min(100, value)) * 10) / 10
+  return Number.isInteger(rounded) ? `${rounded}%` : `${rounded.toFixed(1)}%`
 }
 
 export function formatPoints(points: number): string {

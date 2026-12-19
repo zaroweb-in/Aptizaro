@@ -124,7 +124,9 @@ describe('GeoSudokuGame automatic endless progression & 6-minute timed run', () 
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
     expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByLabelText(/difficulty: (easy|medium|hard|expert)/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/automatic difficulty progression stages/i),
+    ).not.toBeInTheDocument()
     expect(screen.queryByText(/^symbols:$/i)).not.toBeInTheDocument()
     expect(screen.getAllByRole('gridcell')).toHaveLength(36)
 
@@ -282,9 +284,9 @@ describe('GeoSudokuGame automatic endless progression & 6-minute timed run', () 
     })
 
     const { unmount } = renderGeoSudoku()
-    expect(
-      await screen.findByRole('alert', {}, { timeout: 8000 }),
-    ).toHaveTextContent(/initial generator unavailable/i)
+    expect(await screen.findByRole('alert', {}, { timeout: 8000 })).toHaveTextContent(
+      /initial generator unavailable/i,
+    )
     expect(screen.getByRole('button', { name: /^start game$/i })).toBeInTheDocument()
 
     // Retry initial generation -> clears alert and stays on READY

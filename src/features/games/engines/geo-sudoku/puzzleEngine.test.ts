@@ -131,8 +131,7 @@ describe('Geo Sudoku Latin square generator, endless levels & validator', () => 
 
     // Build a genuinely ambiguous 4x4 grid where swapping two symbols yields 2 valid Latin squares
     const ambiguousGrid = basePuzzle.solutionGrid.map((row) => [...row]) as (
-      | typeof basePuzzle.correctAnswer
-      | null
+      typeof basePuzzle.correctAnswer | null
     )[][]
     const s0 = ambiguousGrid[0]![0]!
     const s1 = ambiguousGrid[0]![1]!
@@ -167,8 +166,7 @@ describe('Geo Sudoku Latin square generator, endless levels & validator', () => 
       seed: 42,
     })
     const overMaxGrid = expertPuzzle.solutionGrid.map((row) => [...row]) as (
-      | typeof expertPuzzle.correctAnswer
-      | null
+      typeof expertPuzzle.correctAnswer | null
     )[][]
     overMaxGrid[expertPuzzle.targetRow]![expertPuzzle.targetCol] = null
 
@@ -270,9 +268,7 @@ describe('Geo Sudoku Latin square generator, endless levels & validator', () => 
     expect(refined.clueCount).toBeGreaterThanOrEqual(8)
     expect(refined.clueCount).toBeLessThanOrEqual(10)
     expect(paddedGrid[expertPuzzle.targetRow]![expertPuzzle.targetCol]).toBeNull()
-    expect(
-      countGeoSudokuSolutions(paddedGrid, expertPuzzle.symbolPool, 2).solutionCount,
-    ).toBe(1)
+    expect(countGeoSudokuSolutions(paddedGrid, expertPuzzle.symbolPool, 2).solutionCount).toBe(1)
 
     // Endless retry mechanism recovers cleanly when an initial candidate throws
     let candidateCalls = 0

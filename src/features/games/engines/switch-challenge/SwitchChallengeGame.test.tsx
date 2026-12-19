@@ -162,7 +162,9 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
     fireEvent.click(screen.getByRole('button', { name: /^start game$/i }))
     expect(screen.getByText('ROUND 01')).toBeInTheDocument()
     expect(screen.getByLabelText(/difficulty: (easy|medium|hard)/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/automatic difficulty progression stages/i),
+    ).not.toBeInTheDocument()
 
     // Verify 4-column CSS grid digit layout on first selectable choice card (zero overlap / non-absolute)
     const choiceGrids = screen.getAllByTestId(/^choice-digits-L\d+-1$/)
@@ -248,7 +250,11 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
     // Submit wrong choice via keyboard shortcut (A / B / C), completing all layers if Hard
     const keyMap = ['a', 'b', 'c'] as const
     fireEvent.keyDown(window, { key: keyMap[wrongBtnIndex]! })
-    for (let extraLayer = 1; extraLayer < initial.winningSelectableOperators.length; extraLayer += 1) {
+    for (
+      let extraLayer = 1;
+      extraLayer < initial.winningSelectableOperators.length;
+      extraLayer += 1
+    ) {
       fireEvent.keyDown(window, { key: '1' })
     }
     expect(screen.getByText('Incorrect')).toBeInTheDocument()
@@ -265,9 +271,7 @@ describe('SwitchChallengeGame multi-layer progression, 4-column digit alignment 
       const group = retryGroups[idx]!
       const correctIndex = within(group)
         .getAllByRole('button')
-        .findIndex((b) =>
-          b.getAttribute('aria-label')?.endsWith(formatOperatorSpaced(op)),
-        )
+        .findIndex((b) => b.getAttribute('aria-label')?.endsWith(formatOperatorSpaced(op)))
       fireEvent.keyDown(window, { key: String(correctIndex + 1) })
     })
     expect(screen.getByText('Correct!')).toBeInTheDocument()

@@ -61,12 +61,7 @@ export function GameControls({
               </button>
             )}
 
-            {onHint && (
-              <HintCooldownButton
-                onClick={onHint}
-                disabled={!canUseHint || isSolving}
-              />
-            )}
+            {onHint && <HintCooldownButton onClick={onHint} disabled={!canUseHint || isSolving} />}
 
             {onSolve && (
               <button

@@ -53,7 +53,9 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
     expect(modeButtons).toHaveLength(3)
     expect(modeButtons.map((btn) => btn.dataset.modeOption)).toEqual(['easy', 'medium', 'hard'])
     expect(screen.queryByRole('button', { name: /expert/i })).not.toBeInTheDocument()
-    expect(screen.queryByLabelText(/automatic difficulty progression stages/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText(/automatic difficulty progression stages/i),
+    ).not.toBeInTheDocument()
 
     // Easy is selected by default
     expect(modeButtons[0]).toHaveAttribute('aria-pressed', 'true')
@@ -100,7 +102,9 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
     // Place one valid queen
     const firstBtn = screen
       .getAllByRole('gridcell')
-      .find((el) => el.getAttribute('data-cell-id') === `queens-cell-${firstSol!.row}-${firstSol!.col}`)!
+      .find(
+        (el) => el.getAttribute('data-cell-id') === `queens-cell-${firstSol!.row}-${firstSol!.col}`,
+      )!
     fireEvent.click(firstBtn)
     expect(firstBtn.getAttribute('data-state')).toBe('queen')
 
@@ -138,7 +142,9 @@ describe('QueensChallengeGame (Region Queens — open board)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^hint$/i }))
     const conflictHintStatus = screen.getByRole('status')
     expect(conflictHintStatus).toHaveAttribute('data-hint-kind', 'conflict')
-    expect(conflictHintStatus.textContent).toContain(`Row ${firstSol!.row + 1}, Column ${badCol + 1}`)
+    expect(conflictHintStatus.textContent).toContain(
+      `Row ${firstSol!.row + 1}, Column ${badCol + 1}`,
+    )
   })
 
   it('supports Mark X mode, removable queens, row/region/diagonal conflict tracking without reversing mismatches, and Completion Modal', () => {

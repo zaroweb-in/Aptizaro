@@ -282,6 +282,7 @@ export interface Database {
       get_daily_leaderboard: {
         Args: {
           p_limit?: number
+          p_offset?: number
         }
         Returns: {
           rank: number
@@ -293,6 +294,40 @@ export interface Database {
           last_completed_at: string
           activity_date: string
           streak_timezone: string
+          is_current_user: boolean
+          today_accuracy_percent?: number | null
+          total_players?: number
+        }[]
+      }
+      get_my_daily_leaderboard_entry: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          rank: number
+          user_id: string
+          display_name: string
+          avatar_url: string | null
+          games_completed: number
+          total_points: number
+          last_completed_at: string
+          activity_date: string
+          streak_timezone: string
+          is_current_user: boolean
+          today_accuracy_percent?: number | null
+          total_players?: number
+        }[]
+      }
+      get_daily_top_players: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          period: string
+          rank: number
+          user_id: string
+          display_name: string
+          avatar_url: string | null
+          games_completed: number
+          total_points: number
+          last_completed_at: string
+          activity_date: string
           is_current_user: boolean
         }[]
       }
@@ -311,3 +346,5 @@ export type RecordCompletedGameStatRow =
   Database['public']['Functions']['record_completed_game_stat']['Returns'][number]
 export type DailyLeaderboardEntry =
   Database['public']['Functions']['get_daily_leaderboard']['Returns'][number]
+export type DailyTopPlayerRpcRow =
+  Database['public']['Functions']['get_daily_top_players']['Returns'][number]

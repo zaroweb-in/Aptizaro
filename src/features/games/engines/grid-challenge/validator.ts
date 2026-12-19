@@ -173,7 +173,12 @@ export function validateSymmetryPattern(pattern: SymmetryPattern): PuzzleValidat
 
 export type GridPuzzleValidationScaling = Pick<
   GridChallengeLevelScaling,
-  'gridSize' | 'sequenceLength' | 'minTurns' | 'minBoundingSpan' | 'maxAdjacentRun' | 'allowLongJumps'
+  | 'gridSize'
+  | 'sequenceLength'
+  | 'minTurns'
+  | 'minBoundingSpan'
+  | 'maxAdjacentRun'
+  | 'allowLongJumps'
 >
 
 export function validateGridPuzzle(

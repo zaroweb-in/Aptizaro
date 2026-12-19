@@ -37,8 +37,7 @@ export function getRoundDifficultyBand(difficulty: RoundDifficulty): EndlessDiff
         shortLabel: 'Easy',
         minLevel: 1,
         maxLevel: null,
-        badgeClass:
-          'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]',
+        badgeClass: 'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]',
       }
     case 'medium':
       return {
@@ -47,8 +46,7 @@ export function getRoundDifficultyBand(difficulty: RoundDifficulty): EndlessDiff
         shortLabel: 'Medium',
         minLevel: 1,
         maxLevel: null,
-        badgeClass:
-          'border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning)]',
+        badgeClass: 'border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning)]',
       }
     case 'hard':
       return {
@@ -57,8 +55,7 @@ export function getRoundDifficultyBand(difficulty: RoundDifficulty): EndlessDiff
         shortLabel: 'Hard',
         minLevel: 1,
         maxLevel: null,
-        badgeClass:
-          'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger)]',
+        badgeClass: 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger)]',
       }
   }
 }
@@ -775,9 +772,8 @@ export function selectRandomGeoSudokuDifficulty(
 ): GeoSudokuDifficulty {
   const idx = Math.floor(rng() * GEO_SUDOKU_DIFFICULTIES.length)
   return (
-    GEO_SUDOKU_DIFFICULTIES[
-      Math.max(0, Math.min(idx, GEO_SUDOKU_DIFFICULTIES.length - 1))
-    ] ?? 'easy'
+    GEO_SUDOKU_DIFFICULTIES[Math.max(0, Math.min(idx, GEO_SUDOKU_DIFFICULTIES.length - 1))] ??
+    'easy'
   )
 }
 
@@ -789,8 +785,7 @@ export function getGeoSudokuDifficultyBand(difficulty: GeoSudokuDifficulty): End
       shortLabel: 'Expert',
       minLevel: 1,
       maxLevel: null,
-      badgeClass:
-        'border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent-text)]',
+      badgeClass: 'border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent-text)]',
     }
   }
   return getRoundDifficultyBand(difficulty)

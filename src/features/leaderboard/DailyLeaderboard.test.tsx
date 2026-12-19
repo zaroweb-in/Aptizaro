@@ -60,7 +60,8 @@ const hoisted = vi.hoisted(() => {
       // Shared daily leaderboard always evaluates against Asia/Kolkata
       const today = getTodayKey('Asia/Kolkata')
       const limit = typeof args.p_limit === 'number' ? args.p_limit : 50
-      const sorted = dailyRows
+      const offset = typeof args.p_offset === 'number' ? args.p_offset : 0
+      const fullSorted = dailyRows
         .filter((row) => row.activityDate === today && row.gamesCompleted > 0)
         .sort((a, b) => {
           if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints
@@ -68,10 +69,11 @@ const hoisted = vi.hoisted(() => {
           if (timeDiff !== 0) return timeDiff
           return a.userId.localeCompare(b.userId)
         })
-        .slice(0, limit)
+      const totalPlayers = fullSorted.length
+      const pageRows = fullSorted.slice(offset, offset + limit)
 
-      const entries: DailyLeaderboardEntry[] = sorted.map((row, index) => ({
-        rank: index + 1,
+      const entries: DailyLeaderboardEntry[] = pageRows.map((row, index) => ({
+        rank: offset + index + 1,
         user_id: row.userId,
         display_name: row.displayName,
         avatar_url: row.avatarUrl,
@@ -81,9 +83,54 @@ const hoisted = vi.hoisted(() => {
         activity_date: today,
         streak_timezone: 'Asia/Kolkata',
         is_current_user: row.userId === activeUserId,
+        total_players: totalPlayers,
       }))
 
       return { data: entries, error: null }
+    }
+
+    if (fnName === 'get_my_daily_leaderboard_entry') {
+      if (simulatePreMigration) {
+        return {
+          data: null,
+          error: {
+            code: 'PGRST202',
+            message:
+              'Could not find the function public.get_my_daily_leaderboard_entry() in the schema cache',
+          },
+        }
+      }
+
+      const today = getTodayKey('Asia/Kolkata')
+      const fullSorted = dailyRows
+        .filter((row) => row.activityDate === today && row.gamesCompleted > 0)
+        .sort((a, b) => {
+          if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints
+          const timeDiff = Date.parse(a.lastCompletedAt) - Date.parse(b.lastCompletedAt)
+          if (timeDiff !== 0) return timeDiff
+          return a.userId.localeCompare(b.userId)
+        })
+      const idx = fullSorted.findIndex((row) => row.userId === activeUserId)
+      if (idx === -1) return { data: [], error: null }
+      const row = fullSorted[idx]!
+      return {
+        data: [
+          {
+            rank: idx + 1,
+            user_id: row.userId,
+            display_name: row.displayName,
+            avatar_url: row.avatarUrl,
+            games_completed: row.gamesCompleted,
+            total_points: row.totalPoints,
+            last_completed_at: row.lastCompletedAt,
+            activity_date: today,
+            streak_timezone: 'Asia/Kolkata',
+            is_current_user: true,
+            total_players: fullSorted.length,
+          },
+        ],
+        error: null,
+      }
     }
 
     if (fnName === 'record_completed_game_stat') {
@@ -374,15 +421,17 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
       '3',
     ])
 
-    // Under podium avatars, only names are visible by default; points appear in PlayerPopover on hover/tap
+    // Under podium avatars, names and points are visible directly; extra stats appear in PlayerPopover on hover/tap
     expect(within(podium).getByText('Player B')).toBeInTheDocument()
     expect(within(podium).getByText('Rohan Das')).toBeInTheDocument()
     expect(within(podium).getByText('Ananya Sen')).toBeInTheDocument()
-    expect(within(podium).queryByText('1,129 pts')).not.toBeInTheDocument()
-
-    // Hover/tap 1st place avatar shows PlayerPopover with points, level, rank, and games
-    fireEvent.click(within(podium).getByRole('button', { name: /player b, rank #1/i }))
     expect(within(podium).getByText('1,129 pts')).toBeInTheDocument()
+    expect(within(podium).getByText('1,000 pts')).toBeInTheDocument()
+    expect(within(podium).getByText('999 pts')).toBeInTheDocument()
+
+    // Hover/tap 1st place avatar shows PlayerPopover with games and stats
+    fireEvent.click(within(podium).getByRole('button', { name: /player b, rank #1/i }))
+    expect(within(podium).getAllByText('1,129 pts').length).toBeGreaterThanOrEqual(2)
     expect(within(podium).getByText('5 games')).toBeInTheDocument()
 
     // FilterIconPopover replaces always-visible tabs
@@ -719,7 +768,7 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
     expect(within(podium).getByText('Ananya Sen')).toBeInTheDocument()
     expect(within(podium).getByText('Be the first')).toBeInTheDocument()
     fireEvent.click(within(podium).getByRole('button', { name: /backend top points, rank #1/i }))
-    expect(within(podium).getByText('1,400 pts')).toBeInTheDocument()
+    expect(within(podium).getAllByText('1,400 pts').length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText(/your rank #2/i)).toBeInTheDocument()
   })
 
@@ -797,5 +846,441 @@ describe('Daily Leaderboard (Today only) & Storage Optimization', () => {
     expect(migration3Sql).toContain(
       'GRANT EXECUTE ON FUNCTION public.get_daily_leaderboard(INTEGER) TO authenticated;',
     )
+  })
+
+  it('displays today accuracy percentages, renders — when unavailable, preserves ranking, and audits Migration 4', async () => {
+    hoisted.rpc.mockResolvedValueOnce({
+      data: [
+        {
+          rank: 1,
+          user_id: 'acc-p1',
+          display_name: 'High Score Lower Acc',
+          avatar_url: 'aptizaro:avatar:05',
+          games_completed: 2,
+          total_points: 1400,
+          last_completed_at: '2026-12-16T08:55:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: false,
+          today_accuracy_percent: 78,
+        },
+        {
+          rank: 2,
+          user_id: 'player-me',
+          display_name: 'Ananya Sen',
+          avatar_url: 'aptizaro:avatar:03',
+          games_completed: 3,
+          total_points: 950,
+          last_completed_at: '2026-12-16T08:20:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: true,
+          today_accuracy_percent: 92.5,
+        },
+        {
+          rank: 3,
+          user_id: 'acc-p3',
+          display_name: 'No Answered Yet',
+          avatar_url: 'aptizaro:avatar:07',
+          games_completed: 1,
+          total_points: 600,
+          last_completed_at: '2026-12-16T08:10:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: false,
+          today_accuracy_percent: null,
+        },
+        {
+          rank: 4,
+          user_id: 'acc-p4',
+          display_name: 'Fourth Player',
+          avatar_url: 'aptizaro:avatar:08',
+          games_completed: 2,
+          total_points: 450,
+          last_completed_at: '2026-12-16T08:05:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: false,
+          today_accuracy_percent: 85,
+        },
+        {
+          rank: 5,
+          user_id: 'acc-p5',
+          display_name: 'Fifth Player',
+          avatar_url: 'aptizaro:avatar:09',
+          games_completed: 1,
+          total_points: 300,
+          last_completed_at: '2026-12-16T08:00:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: false,
+          today_accuracy_percent: null,
+        },
+      ],
+      error: null,
+    })
+
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider value={makeAuthValue('player-me')}>
+          <LeaderboardPage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    )
+
+    const podium = await screen.findByRole('region', { name: /top 3 podium/i })
+    expect(screen.getByText(/today's accuracy/i)).toBeInTheDocument()
+
+    // Podium popover shows today's accuracy for #1 and "—" for #3
+    fireEvent.click(within(podium).getByRole('button', { name: /high score lower acc, rank #1/i }))
+    expect(within(podium).getByText('78%')).toBeInTheDocument()
+    fireEvent.click(within(podium).getByRole('button', { name: /no answered yet, rank #3/i }))
+    expect(within(podium).getByText('—')).toBeInTheDocument()
+
+    // YouCard shows current user's accuracy
+    const youCard = screen.getByRole('region', { name: /your leaderboard summary/i })
+    expect(within(youCard).getByText('92.5%')).toBeInTheDocument()
+
+    // Ranked rows preserve points-first order and display accuracy or "—"
+    const list = screen.getByRole('list', { name: /today's rankings/i })
+    const items = within(list).getAllByRole('listitem')
+    expect(within(items[0]!).getByText('#4')).toBeInTheDocument()
+    expect(within(items[0]!).getByText('85%')).toBeInTheDocument()
+    expect(within(items[1]!).getByText('#5')).toBeInTheDocument()
+    expect(within(items[1]!).getByText('—')).toBeInTheDocument()
+
+    // Audit Migration 4 SQL safety and formula
+    const migration4Sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261219000002_add_today_accuracy_to_daily_leaderboard.sql',
+      ),
+      'utf8',
+    ).replace(/\r\n/g, '\n')
+    const executableSql = migration4Sql
+      .split(/\r?\n/)
+      .filter((line) => !line.trimStart().startsWith('--'))
+      .join('\n')
+    expect(executableSql).not.toMatch(/DELETE\s+FROM/i)
+    expect(executableSql).not.toMatch(/\bTRUNCATE\b/i)
+    expect(migration4Sql).toContain('SUM(ga.correct_count)::NUMERIC')
+    expect(migration4Sql).toContain('NULLIF(SUM(ga.correct_count + ga.incorrect_count), 0)')
+    expect(migration4Sql).toContain("ga.status IN ('completed', 'expired')")
+    expect(migration4Sql).toContain("ga.verification_status <> 'rejected'")
+    expect(migration4Sql).toContain("AT TIME ZONE 'Asia/Kolkata'")
+    expect(migration4Sql).toContain('today_accuracy_percent NUMERIC(5,2)')
+    expect(migration4Sql).toContain("NOTIFY pgrst, 'reload schema';")
+  })
+
+  it('handles numeric, string, zero, null, empty-string, and missing RPC accuracy values accurately', async () => {
+    hoisted.rpc.mockResolvedValueOnce({
+      data: [
+        {
+          rank: 1,
+          user_id: 'diag-p1',
+          display_name: 'Numeric Decimal',
+          avatar_url: 'aptizaro:avatar:01',
+          games_completed: 2,
+          total_points: 900,
+          last_completed_at: '2026-12-16T08:50:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: false,
+          today_accuracy_percent: 82.5,
+        },
+        {
+          rank: 2,
+          user_id: 'diag-p2',
+          display_name: 'String Decimal',
+          avatar_url: 'aptizaro:avatar:02',
+          games_completed: 2,
+          total_points: 800,
+          last_completed_at: '2026-12-16T08:40:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: false,
+          today_accuracy_percent: '76.5' as unknown as number,
+        },
+        {
+          rank: 3,
+          user_id: 'diag-p3',
+          display_name: 'Exact Zero',
+          avatar_url: 'aptizaro:avatar:03',
+          games_completed: 1,
+          total_points: 700,
+          last_completed_at: '2026-12-16T08:30:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: false,
+          today_accuracy_percent: 0,
+        },
+        {
+          rank: 4,
+          user_id: 'diag-p4',
+          display_name: 'Null Value',
+          avatar_url: 'aptizaro:avatar:04',
+          games_completed: 1,
+          total_points: 600,
+          last_completed_at: '2026-12-16T08:20:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: false,
+          today_accuracy_percent: null,
+        },
+        {
+          rank: 5,
+          user_id: 'diag-p5',
+          display_name: 'Missing Field',
+          avatar_url: 'aptizaro:avatar:05',
+          games_completed: 1,
+          total_points: 500,
+          last_completed_at: '2026-12-16T08:10:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: false,
+        },
+        {
+          rank: 6,
+          user_id: 'diag-p6',
+          display_name: 'Empty String',
+          avatar_url: 'aptizaro:avatar:06',
+          games_completed: 1,
+          total_points: 400,
+          last_completed_at: '2026-12-16T08:05:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: false,
+          today_accuracy_percent: '' as unknown as number,
+        },
+        {
+          rank: 7,
+          user_id: 'player-me',
+          display_name: 'Ananya Sen',
+          avatar_url: 'aptizaro:avatar:07',
+          games_completed: 2,
+          total_points: 300,
+          last_completed_at: '2026-12-16T08:00:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: true,
+          today_accuracy_percent: 0,
+        },
+      ],
+      error: null,
+    })
+
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider value={makeAuthValue('player-me')}>
+          <LeaderboardPage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    )
+
+    const podium = await screen.findByRole('region', { name: /top 3 podium/i })
+    fireEvent.click(within(podium).getByRole('button', { name: /numeric decimal, rank #1/i }))
+    expect(within(podium).getByText('82.5%')).toBeInTheDocument()
+    fireEvent.click(within(podium).getByRole('button', { name: /string decimal, rank #2/i }))
+    expect(within(podium).getByText('76.5%')).toBeInTheDocument()
+    fireEvent.click(within(podium).getByRole('button', { name: /exact zero, rank #3/i }))
+    expect(within(podium).getByText('0%')).toBeInTheDocument()
+
+    const list = screen.getByRole('list', { name: /today's rankings/i })
+    const items = within(list).getAllByRole('listitem')
+    expect(within(items[0]!).getByText('—')).toBeInTheDocument()
+    expect(within(items[1]!).getByText('—')).toBeInTheDocument()
+    expect(within(items[2]!).getByText('—')).toBeInTheDocument()
+    expect(within(items[3]!).getByText('0%')).toBeInTheDocument()
+
+    const youCard = screen.getByRole('region', { name: /your leaderboard summary/i })
+    expect(within(youCard).getByText('0%')).toBeInTheDocument()
+  })
+
+  it('shows real daily summary in YouCard when signed-in user played today but is absent from RPC rows, and excludes abandoned/yesterday attempts', async () => {
+    const makeAttemptsQuery = (rows: unknown[]) => {
+      const builder = {
+        select: () => builder,
+        eq: () => builder,
+        in: () => builder,
+        neq: () => builder,
+        gte: () => builder,
+        lt: async () => ({ data: rows, error: null }),
+      }
+      return builder
+    }
+
+    // Case B: User completed 2 eligible attempts today (8/10 + 1/1 = 9/11 = 81.8%, 420 pts),
+    // but is missing from the RPC's returned top list.
+    hoisted.rpc.mockResolvedValueOnce({
+      data: [
+        {
+          rank: 1,
+          user_id: 'other-leader',
+          display_name: 'Top Leader',
+          avatar_url: 'aptizaro:avatar:05',
+          games_completed: 3,
+          total_points: 1500,
+          last_completed_at: '2026-12-16T08:50:00.000Z',
+          activity_date: '2026-12-16',
+          streak_timezone: 'Asia/Kolkata',
+          is_current_user: false,
+          today_accuracy_percent: 95,
+        },
+      ],
+      error: null,
+    })
+    hoisted.mockSupabase.from.mockReturnValueOnce(
+      makeAttemptsQuery([
+        {
+          id: 'att-1',
+          status: 'expired',
+          verification_status: 'unverified',
+          total_score: 300,
+          correct_count: 8,
+          incorrect_count: 2,
+          ended_at: '2026-12-16T07:00:00.000Z',
+        },
+        {
+          id: 'att-2',
+          status: 'completed',
+          verification_status: 'unverified',
+          total_score: 120,
+          correct_count: 1,
+          incorrect_count: 0,
+          ended_at: '2026-12-16T08:00:00.000Z',
+        },
+        {
+          id: 'att-abandoned',
+          status: 'abandoned',
+          verification_status: 'unverified',
+          total_score: 999,
+          correct_count: 0,
+          incorrect_count: 10,
+          ended_at: '2026-12-16T08:10:00.000Z',
+        },
+      ]),
+    )
+
+    const { unmount } = render(
+      <MemoryRouter>
+        <AuthContext.Provider value={makeAuthValue('player-me')}>
+          <LeaderboardPage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    )
+
+    const youCard = await screen.findByRole('region', { name: /your leaderboard summary/i })
+    expect(within(youCard).getByText('420')).toBeInTheDocument()
+    expect(within(youCard).getByText('81.8%')).toBeInTheDocument()
+    expect(within(youCard).getByText(/played today · 2 games/i)).toBeInTheDocument()
+    expect(
+      screen.queryByText(/complete a challenge today to claim your spot/i),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /play today/i })).not.toBeInTheDocument()
+    unmount()
+
+    // Case C: Only an abandoned attempt exists -> empty CTA is shown honestly
+    hoisted.rpc.mockResolvedValueOnce({ data: [], error: null })
+    hoisted.mockSupabase.from.mockReturnValueOnce(
+      makeAttemptsQuery([
+        {
+          id: 'att-only-abandoned',
+          status: 'abandoned',
+          verification_status: 'unverified',
+          total_score: 50,
+          correct_count: 1,
+          incorrect_count: 1,
+          ended_at: '2026-12-16T08:10:00.000Z',
+        },
+      ]),
+    )
+
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider value={makeAuthValue('player-me')}>
+          <LeaderboardPage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    )
+
+    expect(
+      await screen.findByText(/complete a challenge today to claim your spot on the board/i),
+    ).toBeInTheDocument()
+  })
+
+  it('paginates beyond 50 players with global ranks, total player count, Load more, and rank #75 current-user visibility', async () => {
+    for (let i = 1; i <= 75; i += 1) {
+      hoisted.dailyRows.push({
+        userId: i === 75 ? 'player-me' : `player-${String(i).padStart(3, '0')}`,
+        displayName: i === 75 ? 'Ananya Sen' : `Player ${i}`,
+        avatarUrl: null,
+        activityDate: '2026-12-16',
+        gamesCompleted: 1,
+        totalPoints: 1000 - i,
+        lastCompletedAt: '2026-12-16T08:00:00.000Z',
+      })
+    }
+
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider value={makeAuthValue('player-me')}>
+          <LeaderboardPage />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    )
+
+    // Total participants badge shows ALL 75 eligible players immediately on page 1
+    expect(await screen.findByTestId('leaderboard-total-players')).toHaveTextContent(
+      "TODAY'S PLAYERS — 75",
+    )
+
+    // Current user ranked #75 sees their real rank immediately in YouCard
+    const youCard = screen.getByRole('region', { name: /your leaderboard summary/i })
+    expect(within(youCard).getByText('Your rank #75')).toBeInTheDocument()
+    expect(within(youCard).getByText('925')).toBeInTheDocument()
+    expect(screen.queryByText(/complete a challenge today/i)).not.toBeInTheDocument()
+
+    // Page 1 has ranks 4..50 (47 list items; ranks 1..3 are on the podium)
+    const listBefore = screen.getByRole('list', { name: /today's rankings/i })
+    expect(within(listBefore).getAllByRole('listitem')).toHaveLength(47)
+
+    // Load page 2 via Load more (25 remaining)
+    const loadMoreBtn = screen.getByRole('button', { name: /load more \(25 remaining\)/i })
+    fireEvent.click(loadMoreBtn)
+
+    await waitFor(() => {
+      expect(screen.getByText('Showing all 75 players')).toBeInTheDocument()
+    })
+
+    const listAfter = screen.getByRole('list', { name: /today's rankings/i })
+    const itemsAfter = within(listAfter).getAllByRole('listitem')
+    expect(itemsAfter).toHaveLength(72)
+    // Page 2 started continuously at #51 (index 47 in list of ranks 4..75)
+    expect(within(itemsAfter[47]!).getByText('#51')).toBeInTheDocument()
+    expect(within(itemsAfter[71]!).getByText('#75')).toBeInTheDocument()
+    expect(within(itemsAfter[71]!).getByText('Ananya Sen')).toBeInTheDocument()
+
+    // Verify no duplicate ranks exist
+    const rankTexts = itemsAfter.map((item) => item.getAttribute('data-leaderboard-rank'))
+    expect(new Set(rankTexts).size).toBe(72)
+
+    // Audit Migration 5 SQL safety
+    const migration5Sql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        'supabase/migrations/20261219000003_paginate_daily_leaderboard.sql',
+      ),
+      'utf8',
+    ).replace(/\r\n/g, '\n')
+    const executableSql = migration5Sql
+      .split(/\r?\n/)
+      .filter((line) => !line.trimStart().startsWith('--'))
+      .join('\n')
+    expect(executableSql).not.toMatch(/DELETE\s+FROM/i)
+    expect(executableSql).not.toMatch(/\bTRUNCATE\b/i)
+    expect(migration5Sql).toContain('p_offset INTEGER DEFAULT 0')
+    expect(migration5Sql).toContain('COUNT(*) OVER () AS total_players')
+    expect(migration5Sql).toContain('get_my_daily_leaderboard_entry')
+    expect(migration5Sql).toContain("NOTIFY pgrst, 'reload schema';")
   })
 })

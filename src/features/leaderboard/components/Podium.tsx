@@ -4,6 +4,7 @@ import { UserAvatar } from '@/components/ui/UserAvatar'
 import { PlayerPopover } from '@/features/leaderboard/components/PlayerPopover'
 import {
   DEFAULT_PODIUM_ORDER,
+  formatPoints,
   type LeaderboardPlayer,
   type PodiumRankKey,
 } from '@/features/leaderboard/leaderboardHelpers'
@@ -109,10 +110,7 @@ export function Podium({ players, podiumOrder = DEFAULT_PODIUM_ORDER }: PodiumPr
                 className="lb-avatar-animate relative mb-3 flex w-full flex-col items-center text-center"
               >
                 {isFirst && (
-                  <Crown
-                    className="mb-1.5 size-4 text-[var(--lb-gold)]"
-                    aria-hidden="true"
-                  />
+                  <Crown className="mb-1.5 size-4 text-[var(--lb-gold)]" aria-hidden="true" />
                 )}
 
                 {player ? (
@@ -132,9 +130,7 @@ export function Podium({ players, podiumOrder = DEFAULT_PODIUM_ORDER }: PodiumPr
                         setActiveRank((prev) => (prev === meta.targetRank ? null : prev))
                       }
                       onClick={() =>
-                        setActiveRank((prev) =>
-                          prev === meta.targetRank ? null : meta.targetRank,
-                        )
+                        setActiveRank((prev) => (prev === meta.targetRank ? null : meta.targetRank))
                       }
                       style={{ ['--lb-glow-color' as string]: meta.glowColor }}
                       className={cn(
@@ -171,6 +167,11 @@ export function Podium({ players, podiumOrder = DEFAULT_PODIUM_ORDER }: PodiumPr
                 <p className="mt-2 w-full truncate px-1 text-[14px] font-medium text-[var(--text)]">
                   {player ? player.name : 'Be the first'}
                 </p>
+                {player && (
+                  <p className="mt-0.5 font-mono text-xs font-semibold tabular-nums text-[var(--text-muted)]">
+                    {formatPoints(player.points)} pts
+                  </p>
+                )}
               </div>
 
               {/* Podium Bar */}

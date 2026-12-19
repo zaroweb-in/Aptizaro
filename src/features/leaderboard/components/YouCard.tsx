@@ -2,6 +2,7 @@ import { Award, Crown, Lock, Medal, Sparkles } from 'lucide-react'
 import { ButtonLink } from '@/components/ui/Button'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 import {
+  formatAccuracyPercent,
   formatPoints,
   type LeaderboardPlayer,
   type LeaderboardTier,
@@ -15,16 +16,14 @@ export interface YouCardProps {
   readonly className?: string
 }
 
-const TIER_META: Record<
-  LeaderboardTier,
-  { readonly label: string; readonly colorClass: string }
-> = {
-  platinum: { label: 'Platinum', colorClass: 'text-[var(--lb-platinum)]' },
-  gold: { label: 'Gold', colorClass: 'text-[var(--lb-gold)]' },
-  silver: { label: 'Silver', colorClass: 'text-[var(--lb-silver)]' },
-  bronze: { label: 'Bronze', colorClass: 'text-[var(--lb-bronze)]' },
-  rising: { label: 'Rising', colorClass: 'text-[var(--lb-rising)]' },
-}
+const TIER_META: Record<LeaderboardTier, { readonly label: string; readonly colorClass: string }> =
+  {
+    platinum: { label: 'Platinum', colorClass: 'text-[var(--lb-platinum)]' },
+    gold: { label: 'Gold', colorClass: 'text-[var(--lb-gold)]' },
+    silver: { label: 'Silver', colorClass: 'text-[var(--lb-silver)]' },
+    bronze: { label: 'Bronze', colorClass: 'text-[var(--lb-bronze)]' },
+    rising: { label: 'Rising', colorClass: 'text-[var(--lb-rising)]' },
+  }
 
 function TierBadgeIcon({ tier, className }: { tier: LeaderboardTier; className?: string }) {
   if (tier === 'platinum' || tier === 'gold') {
@@ -36,12 +35,7 @@ function TierBadgeIcon({ tier, className }: { tier: LeaderboardTier; className?:
   return <Sparkles className={className} aria-hidden="true" />
 }
 
-export function YouCard({
-  isAuthenticated,
-  player,
-  compact = false,
-  className,
-}: YouCardProps) {
+export function YouCard({ isAuthenticated, player, compact = false, className }: YouCardProps) {
   if (!isAuthenticated) {
     return (
       <div
@@ -108,9 +102,10 @@ export function YouCard({
           </span>
           <span className="truncate text-sm font-semibold">{player.name}</span>
         </div>
-        <div className="flex shrink-0 items-center gap-3 font-mono text-xs font-semibold tabular-nums">
-          <span>#{player.rank}</span>
+        <div className="flex shrink-0 items-center gap-2.5 font-mono text-xs font-semibold tabular-nums">
+          <span>{player.isUnrankedToday ? 'Unranked' : `#${player.rank}`}</span>
           <span>{formatPoints(player.points)} pts</span>
+          <span>{formatAccuracyPercent(player.accuracyPercent)}</span>
         </div>
       </div>
     )
@@ -137,17 +132,30 @@ export function YouCard({
           />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[#0B0B0B]">{player.name}</p>
-            <p className="font-mono text-[11px] text-[#0B0B0B]/70">Your rank #{player.rank}</p>
+            <p className="font-mono text-[11px] text-[#0B0B0B]/70">
+              {player.isUnrankedToday
+                ? `Played today · ${player.gamesCompleted} ${player.gamesCompleted === 1 ? 'game' : 'games'}`
+                : `Your rank #${player.rank}`}
+            </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 border-t border-[#0B0B0B]/15 pt-3 sm:border-t-0 sm:pt-0">
+        <div className="grid grid-cols-4 gap-2.5 border-t border-[#0B0B0B]/15 pt-3 sm:gap-3 sm:border-t-0 sm:pt-0">
           <div>
             <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#0B0B0B]/70">
               Points
             </p>
             <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-[#0B0B0B]">
               {formatPoints(player.points)}
+            </p>
+          </div>
+
+          <div>
+            <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#0B0B0B]/70">
+              Accuracy
+            </p>
+            <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-[#0B0B0B]">
+              {formatAccuracyPercent(player.accuracyPercent)}
             </p>
           </div>
 
@@ -165,11 +173,11 @@ export function YouCard({
 
           <div>
             <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[#0B0B0B]/70">
-              Position
+              {player.isUnrankedToday ? 'Status' : 'Position'}
             </p>
             <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-sm font-semibold tabular-nums text-[#0B0B0B]">
               <Award className="size-3.5 text-[#0B0B0B]/80" aria-hidden="true" />
-              <span>#{player.rank}</span>
+              <span>{player.isUnrankedToday ? 'Played' : `#${player.rank}`}</span>
             </p>
           </div>
         </div>
