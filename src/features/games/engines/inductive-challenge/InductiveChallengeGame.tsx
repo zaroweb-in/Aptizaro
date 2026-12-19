@@ -16,6 +16,7 @@ import { GameScore } from '@/features/games/components/GameScore'
 import { GameTimer } from '@/features/games/components/GameTimer'
 import { RoundDifficultyBadge } from '@/features/games/components/RoundDifficultyBadge'
 import { GAME_SURFACE_CLASSES } from '@/features/games/components/gameSurfaceStyles'
+import { useGameFocusModeState } from '@/features/games/context/gameFocusMode'
 import { getGameAccentStyle } from '@/features/games/gameVisualConfig'
 import { useGameTimer } from '@/features/games/hooks/useGameTimer'
 import {
@@ -153,6 +154,11 @@ export function InductiveChallengeGame() {
 
   const [selectedDifficulty, setSelectedDifficulty] = useState<InductiveDifficulty>('easy')
   const [phase, setPhase] = useState<RunPhase>('READY')
+  useGameFocusModeState(
+    phase !== 'READY',
+    phase === 'PLAYING' || phase === 'REVIEW',
+    'Inductive Challenge',
+  )
   const [questionIndex, setQuestionIndex] = useState(0)
   const [selectedPair, setSelectedPair] = useState('')
   const [hintAvailable, setHintAvailable] = useState(true)

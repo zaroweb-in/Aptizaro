@@ -6,6 +6,7 @@ import { GameInstructions } from '@/features/games/components/GameInstructions'
 import { GameResultScreen } from '@/features/games/components/GameResultScreen'
 import { GAME_SURFACE_CLASSES } from '@/features/games/components/gameSurfaceStyles'
 import type { DisplayDifficulty } from '@/features/games/components/RoundDifficultyBadge'
+import { useGameFocusModeState } from '@/features/games/context/gameFocusMode'
 import { getGameAccentStyle } from '@/features/games/gameVisualConfig'
 import type { GameSlug } from '@/features/games/registry'
 import type { EndlessDifficultyBand } from '@/features/games/services/difficultyScalingEngine'
@@ -94,6 +95,10 @@ export function GameShell({
   children,
 }: GameShellProps) {
   const resolvedSlug = gameSlug ?? TITLE_TO_SLUG[title]
+  const isFocusMode = lifecycle !== 'READY' || isSessionComplete
+  const isRunActive = isFocusMode && !isSessionComplete
+  useGameFocusModeState(isFocusMode, isRunActive, title)
+
   return (
     <div
       style={resolvedSlug ? getGameAccentStyle(resolvedSlug) : undefined}

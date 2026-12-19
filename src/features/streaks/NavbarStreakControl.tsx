@@ -9,7 +9,11 @@ import {
 import { useUserStreaks } from '@/features/streaks/useUserStreaks'
 import { cn } from '@/lib/utils/cn'
 
-export function NavbarStreakControl() {
+export interface NavbarStreakControlProps {
+  onBeforeNavigate?: (to: string) => boolean
+}
+
+export function NavbarStreakControl({ onBeforeNavigate }: NavbarStreakControlProps = {}) {
   const { pathname } = useLocation()
   const { isSignedIn, overall, timeZone } = useUserStreaks()
   const [openPathname, setOpenPathname] = useState<string | null>(null)
@@ -153,7 +157,12 @@ export function NavbarStreakControl() {
             </span>
             <Link
               to="/profile#daily-streaks"
-              onClick={() => setOpenPathname(null)}
+              onClick={(event) => {
+                setOpenPathname(null)
+                if (onBeforeNavigate && !onBeforeNavigate('/profile#daily-streaks')) {
+                  event.preventDefault()
+                }
+              }}
               className="font-medium text-[var(--accent-text)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
               All streaks

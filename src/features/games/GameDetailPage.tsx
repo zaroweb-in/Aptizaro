@@ -13,6 +13,7 @@ import { useAuth } from '@/features/auth/useAuth'
 import { DifficultyIndicator } from '@/features/games/components/DifficultyIndicator'
 import { GameGuideSection } from '@/features/games/components/GameGuideSection'
 import { GamePreview } from '@/features/games/components/GamePreview'
+import { useGameFocusMode } from '@/features/games/context/gameFocusMode'
 import { getGameAccentStyle } from '@/features/games/gameVisualConfig'
 import { getGameBySlug } from '@/features/games/registry'
 import { SeoHead } from '@/features/seo/SeoHead'
@@ -52,6 +53,7 @@ export function GameDetailPage() {
   const { slug } = useParams<{ slug: string }>()
   const navigate = useNavigate()
   const { user, loading: authLoading } = useAuth()
+  const { isFocusMode } = useGameFocusMode()
   const game = getGameBySlug(slug)
 
   if (!game) {
@@ -123,9 +125,9 @@ export function GameDetailPage() {
     return (
       <>
         {head}
-        <section className="py-4 sm:py-6">
+        <section className={isFocusMode ? 'py-2 sm:py-3' : 'py-4 sm:py-6'}>
           <Container size={game.slug === 'grid-challenge' ? 'wide' : 'default'}>
-            <Breadcrumbs items={breadcrumbs} className="mb-3" />
+            {!isFocusMode && <Breadcrumbs items={breadcrumbs} className="mb-3" />}
 
             <Suspense fallback={<LoadingState label={`Loading ${game.name}...`} />}>
               {game.slug === 'geo-sudoku' ? (
@@ -143,7 +145,7 @@ export function GameDetailPage() {
               )}
             </Suspense>
 
-            <GameGuideSection game={game} />
+            {!isFocusMode && <GameGuideSection game={game} />}
           </Container>
         </section>
       </>
